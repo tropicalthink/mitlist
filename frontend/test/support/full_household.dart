@@ -1,3 +1,5 @@
+import 'package:mitlist/utils/cleaning_plan.dart' show cleaningDate;
+
 import 'fake_network.dart';
 import 'offline_app.dart';
 
@@ -152,6 +154,22 @@ class FullHousehold extends HouseholdServer {
         },
         'due_status': 'upcoming',
         'assigned_to_me': false,
+        'subtasks': const <dynamic>[],
+        // Mira did Sam's turn and was thanked; the one before was Sam's.
+        'marks': [
+          {
+            'id': 'dddddddd-dddd-dddd-dddd-dddddddddd01',
+            'by': Household.sam,
+            'on': cleaningDate(_now.subtract(const Duration(days: 9))),
+          },
+          {
+            'id': 'dddddddd-dddd-dddd-dddd-dddddddddd02',
+            'by': Household.me,
+            'for': Household.sam,
+            'on': cleaningDate(_now.subtract(const Duration(days: 2))),
+            'thanks': [Household.sam],
+          },
+        ],
       };
 
   @override

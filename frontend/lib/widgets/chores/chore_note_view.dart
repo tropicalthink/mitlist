@@ -159,8 +159,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
   }
 
   /// One of an area that several have for the week stands once for each.
-  static String _copyOf(NoteChore chore) =>
-      switch (chore.turn?.area?.holders) {
+  static String _copyOf(NoteChore chore) => switch (chore.turn?.area?.holders) {
         [final first, _, ...] when chore.holder != first => '-${chore.holder}',
         _ => '',
       };
@@ -372,18 +371,80 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
       theme.textTheme.bodyMedium!.fontWeight!.value >= FontWeight.w600.value;
 
   /// The sentence somebody reads first is written larger; with a lot to do
-  /// it makes room.
+  /// it makes room. Where it would start with a line of "You’ve got" and
+  /// nothing else, and a little smaller it does not, it is a little smaller.
   ({TextStyle style, FlowLine line}) _set(
       BuildContext context, NoteParagraph paragraph, double width) {
+    final sizes = switch (paragraph.part) {
+      NotePart.mine when _long(paragraph) => const [_less],
+      NotePart.mine => const [(24.0, 42.0, 0.0), (22.0, 39.0, 0.0), _less],
+      NotePart.others || NotePart.anyone => const [
+          (19.0, 38.0, 10.0),
+          (18.0, 37.0, 10.0),
+          (17.0, 36.0, 10.0)
+        ],
+      NotePart.thanks => const [(16.0, 30.0, 6.0)],
+    };
+    var at = 0;
+    if (sizes.length > 1 && MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
+      // What is written in one size stays in one size.
+      for (final other in widget.note.paragraphs) {
+        if (_larger(other) != _larger(paragraph) ||
+            other.part == NotePart.thanks) {
+          continue;
+        }
+        final fits = sizes.indexWhere((size) => _starts(
+            context, other, width, _setAt(context, other, width, size)));
+        at = math.max(at, fits);
+      }
+    }
+    return _setAt(context, paragraph, width, sizes[at]);
+  }
+
+  static bool _larger(NoteParagraph paragraph) =>
+      paragraph.part == NotePart.mine;
+
+  static const _less = (20.0, 36.0, 0.0);
+
+  /// Whether the first name stands in the first line, or is too long to
+  /// stand in one.
+  bool _starts(BuildContext context, NoteParagraph paragraph, double width,
+      ({TextStyle style, FlowLine line}) set) {
+    final sentence = paragraph.sentences.firstOrNull;
+    if (sentence == null) return true;
+    var room = width;
+    final pieces = notePieces(
+        AppLocalizations.of(context)!, sentence, widget.people,
+        whole: _whole.contains(paragraph.part));
+    for (final piece in pieces) {
+      switch (piece) {
+        case NoteWord(:final text):
+          room -= MarkedLines.of(TextSpan(text: text, style: set.style),
+                      maxWidth: double.infinity,
+                      scaler: MediaQuery.textScalerOf(context))
+                  .size
+                  .width +
+              set.line.space;
+        case NoteName(:final chore):
+          final at = _mark(chore, width, set.style).at;
+          // The comma or full stop behind it.
+          return at.lines.length > 1 || at.box.width + set.line.space <= room;
+        case NoteTail() || NoteMore():
+          return true;
+      }
+    }
+    return true;
+  }
+
+  ({TextStyle style, FlowLine line}) _setAt(
+      BuildContext context,
+      NoteParagraph paragraph,
+      double width,
+      (double size, double height, double before) set) {
     final theme = Theme.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     final bold = _bold(theme);
-    final (double size, double height, double before) =
-        switch (paragraph.part) {
-      NotePart.mine => _long(paragraph) ? (20, 36, 0) : (24, 42, 0),
-      NotePart.others || NotePart.anyone => (19, 38, 10),
-      NotePart.thanks => (16, 30, 6),
-    };
+    final (size, height, before) = set;
     var style = paragraph.part == NotePart.thanks
         ? theme.textTheme.bodyLarge!
         : theme.textTheme.headlineSmall!.copyWith(
@@ -399,12 +460,12 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
     // No word is broken: one wider than the page makes its sentence smaller.
     final fit = _fit(paragraph, style, scaler, width);
     if (fit < 1) style = style.copyWith(fontSize: style.fontSize! * fit);
-    final set = scaler.scale(style.fontSize!);
+    final written = scaler.scale(style.fontSize!);
     return (
       style: style,
       line: FlowLine(
-        height: set * height / size,
-        space: set * 0.27,
+        height: written * height / size,
+        space: written * 0.27,
         before: before,
       ),
     );
@@ -446,9 +507,8 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
 
   TextStyle _styleOf(NoteChore chore) {
     final width = _flow.currentContext?.size?.width ?? 320;
-    final paragraph = widget.note.paragraphs
-        .firstWhere((p) => p.chores
-            .any((c) => c.id == chore.id && c.holder == chore.holder));
+    final paragraph = widget.note.paragraphs.firstWhere((p) =>
+        p.chores.any((c) => c.id == chore.id && c.holder == chore.holder));
     return _set(context, paragraph, width).style;
   }
 
@@ -930,10 +990,8 @@ class _Thanked extends StatelessWidget {
           const TextSpan(text: '\u00a0'),
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: GivenAcorn.dropped(
-              size: MediaQuery.textScalerOf(context).scale(style.fontSize!) *
-                  1.15,
-            ),
+            // What stands in a text grows with the text by itself.
+            child: GivenAcorn.dropped(size: style.fontSize! * 1.15),
           ),
         ]),
         style: style,

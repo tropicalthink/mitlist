@@ -76,8 +76,27 @@ void main() {
               completedAt: DateTime.now().subtract(const Duration(days: 2)))),
     ]);
     await press(tester, find.text('Bins'));
+    // Two days on it is no slip any more, and one of the rare things.
+    await press(tester, find.byKey(const ValueKey('chore-turn-menu')));
     await press(tester, find.text(h.l10n.choreDetailUndoLast));
     expect(h.repo.undoneTurns, ['theos']);
+  });
+
+  testWidgets('done yesterday by mistake: open it, and one press more',
+      (tester) async {
+    taps = 0;
+    await h.pump(
+      tester,
+      userId: 'me',
+      size: const Size(360, 1000),
+      chores: [
+        rhythmChore('hall', 'Hall', due: 5, did: [('me', 1)]),
+      ],
+    );
+    await press(tester, find.text('Hall'));
+    await press(tester, find.text(h.l10n.choreDetailUndoLast));
+    expect(h.repo.calls.last, 'undo hall');
+    expect(taps, 2);
   });
 
   testWidgets('given, taken, another day, or theirs already: two',

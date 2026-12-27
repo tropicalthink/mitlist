@@ -45,9 +45,11 @@ class ChoreComingRow extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final due = turn.due;
     final putAway = !turn.chore.isActive;
-    final day = putAway || due == null
-        ? null
-        : toBeginningOfSentenceCase(choreDay(l10n, due));
+    final day = putAway
+        ? l10n.chorePutAwayTitle
+        : due == null
+            ? l10n.choreWhenNeeded
+            : toBeginningOfSentenceCase(choreDay(l10n, due), l10n.localeName);
     final small = suppliesIn
         ? l10n.momentSuppliesIn
         : choreHandedLine(l10n, turn, people);
@@ -67,16 +69,14 @@ class ChoreComingRow extends StatelessWidget {
       ink: pen?.ink ?? muted,
       maxLines: InkStrikeText.linesFor(context),
     );
-    final when = day == null
-        ? null
-        : Text(day, style: theme.textTheme.bodyMedium?.copyWith(color: muted));
-    // Large text: the day goes under the name instead of squeezing it.
-    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.35;
+    final when =
+        Text(day, style: theme.textTheme.bodyMedium?.copyWith(color: muted));
+    final stacked = _stacked(context);
     return _Row(
       label: [
         turn.name,
         if (small != null) small,
-        if (day != null) day,
+        day,
         if (whose != null) whose
       ].join(', '),
       onTap: onOpen,
@@ -90,11 +90,11 @@ class ChoreComingRow extends StatelessWidget {
               if (small != null)
                 Text(small,
                     style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-              if (stacked && when != null) when,
+              if (stacked) when,
             ],
           ),
         ),
-        if (!stacked && when != null) ...[
+        if (!stacked) ...[
           const SizedBox(width: MitlistSpacing.space3),
           when,
         ],
@@ -115,6 +115,12 @@ class ChoreComingRow extends StatelessWidget {
     );
   }
 }
+
+/// Large text: the day goes under the name instead of squeezing it. On the
+/// narrowest phones too, where an acorn stands in the row as well.
+bool _stacked(BuildContext context, {bool acorn = false}) =>
+    MediaQuery.textScalerOf(context).scale(1) > 1.35 ||
+    acorn && MediaQuery.sizeOf(context).width < 340;
 
 /// Nobody's in particular: the room a badge would have, empty.
 class _AnyoneBadge extends StatelessWidget {
@@ -156,8 +162,10 @@ List<DoneTurn> doneLately(
     });
 }
 
-/// Who did it, for whom, and an acorn: given with a press for what somebody
-/// else did, shown on what the reader was thanked for.
+/// What was done, when and by whom, as [ChoreComingRow] says what comes, and
+/// an acorn: given with a press for what somebody else did, shown on what
+/// the reader was thanked for. A second line only where there is more to
+/// say: whose turn it was, and who says thanks.
 class ChoreDoneRow extends StatelessWidget {
   const ChoreDoneRow({
     super.key,
@@ -182,88 +190,101 @@ class ChoreDoneRow extends StatelessWidget {
     final time = done.time;
     final mine = people.isMe(time.by);
     final by = people.called(l10n, time.by);
-    final other = time.turnOf;
-    final who = other == null
-        ? by
-        : people.isMe(other)
-            ? l10n.choreDidForYou(by)
-            : mine
-                ? l10n.choreYouDidFor(people.called(l10n, other))
-                : l10n.choreDidFor(by, people.called(l10n, other));
+    final day = choreDayBack(l10n, time.on);
+    final whose = switch (time.turnOf) {
+      null => null,
+      final other when people.isMe(other) => l10n.choreDidForYou(by),
+      final other when mine => l10n.choreYouDidFor(people.called(l10n, other)),
+      final other => l10n.choreDidFor(by, people.called(l10n, other)),
+    };
     final thankful = [
-      for (final id in time.thanks)
-        if (!people.isMe(id) && people.names[id] != null) id,
+      if (mine)
+        for (final id in time.thanks)
+          if (!people.isMe(id) && people.names[id] != null)
+            people.called(l10n, id),
     ];
-    final words = Padding(
-      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-      child: Row(
-        children: [
-          if (people.together) ...[
-            MemberBadge(
-              userId: time.by,
-              initials: people.initials(time.by),
-              roster: people.names.keys,
-              size: MitlistSpacing.space9,
-              faded: people.former.contains(time.by),
-            ),
-            const SizedBox(width: MitlistSpacing.space3),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  done.turn.name,
-                  maxLines: InkStrikeText.linesFor(context),
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                if (people.together)
-                  Text(
-                    who,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    final thanks =
+        thankful.isEmpty ? null : l10n.choreThanksFrom(thankful.join(', '));
+    final small = [
+      if (people.together && whose != null) whose,
+      if (thanks != null) thanks,
+    ];
+    final when =
+        Text(day, style: theme.textTheme.bodyMedium?.copyWith(color: muted));
+    final acorns = people.together && done.turn.current.sharesSubtasks;
+    final stacked = _stacked(context, acorn: acorns);
     return RuledRow(
       child: Row(
         children: [
           Expanded(
             child: AppTap(
               ink: true,
-              label:
-                  people.together ? '${done.turn.name}, $who' : done.turn.name,
+              label: [
+                done.turn.name,
+                day,
+                if (people.together) whose ?? by,
+                if (thanks != null) thanks,
+              ].join(', '),
               onTap: onOpen,
-              child: ConstrainedBox(
-                constraints:
-                    const BoxConstraints(minHeight: MitlistSpacing.space14),
-                child: words,
+              child: _RowRoom(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          done.turn.name,
+                          maxLines: InkStrikeText.linesFor(context),
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                        for (final line in small)
+                          Text(
+                            line,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: muted),
+                          ),
+                        if (stacked) when,
+                      ],
+                    ),
+                  ),
+                  if (!stacked) ...[
+                    const SizedBox(width: MitlistSpacing.space3),
+                    when,
+                  ],
+                  if (people.together) ...[
+                    const SizedBox(width: MitlistSpacing.space3),
+                    MemberBadge(
+                      userId: time.by,
+                      initials: people.initials(time.by),
+                      roster: people.names.keys,
+                      size: MitlistSpacing.space7,
+                      faded: people.former.contains(time.by),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
-          if (mine && thankful.isNotEmpty)
-            Semantics(
-              label: l10n.choreThanksFrom([
-                for (final id in thankful) people.called(l10n, id)
-              ].join(', ')),
-              child: const SizedBox.square(
-                dimension: MitlistSpacing.space11,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: GivenAcorn(),
-                ),
-              ),
-            ),
           if (onThanks case final thank? when !mine)
             _AcornButton(
               label: l10n.choreThanksFor(by, done.turn.name),
               given: time.thanks.any((id) => people.isMe(id)),
               onTap: thank,
+            )
+          // Where others can be thanked the badges stay in one column.
+          else if (acorns)
+            SizedBox.square(
+              dimension: MitlistSpacing.space11,
+              child: thankful.isEmpty
+                  ? null
+                  : const ExcludeSemantics(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: GivenAcorn(),
+                      ),
+                    ),
             ),
         ],
       ),
@@ -335,14 +356,23 @@ class _Row extends StatelessWidget {
           ink: true,
           label: label,
           onTap: onTap,
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(minHeight: MitlistSpacing.space14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-              child: Row(children: children),
-            ),
-          ),
+          child: _RowRoom(children: children),
+        ),
+      );
+}
+
+/// The height every row has, whatever is in it.
+class _RowRoom extends StatelessWidget {
+  const _RowRoom({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+          child: Row(children: children),
         ),
       );
 }

@@ -309,9 +309,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreSectionThisWeek => 'This week';
 
   @override
-  String get choreSectionLater => 'Later';
-
-  @override
   String choreDoneSnackbar(String choreTitle) {
     return '$choreTitle done';
   }
@@ -346,10 +343,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get choreFailedUpdateSubtask =>
       'Failed to update subtask. Please try again.';
-
-  @override
-  String get choreFailedAddSubtask =>
-      'Failed to add subtask. Please try again.';
 
   @override
   String get choreCreateListFirst => 'Create a shopping list first.';
@@ -560,9 +553,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get choreDetailDeleteBody =>
       'This will permanently delete this chore and its history.';
-
-  @override
-  String get choreDetailDeleteSubtask => 'Delete subtask';
 
   @override
   String get choreDetailSubtaskMarkNotDone => 'Mark subtask as not done';
@@ -7682,22 +7672,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreNotDoneYet => 'Not done yet';
 
   @override
-  String get choreWhyAlwaysYou => 'This one is always yours.';
-
-  @override
-  String choreWhyAlways(String name) {
-    return '$name always does this one.';
-  }
-
-  @override
-  String get choreWhyRoundYou => 'It goes round, and now it’s you.';
-
-  @override
-  String choreWhyRound(String name) {
-    return 'It goes round, and now it’s $name.';
-  }
-
-  @override
   String get choreWhyLeastYou =>
       'It goes to whoever had the least to do lately. This time that’s you.';
 
@@ -7740,6 +7714,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreTurnNotToday => 'Not today?';
 
   @override
+  String get choreTurnSomebodyElse => 'Somebody else?';
+
+  @override
   String get choreTurnTomorrow => 'Tomorrow';
 
   @override
@@ -7757,9 +7734,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreTurnTake => 'I’ll take it';
-
-  @override
-  String get choreTurnPlanLabel => 'Plan';
 
   @override
   String get chorePutAwayAction => 'Put it away';
@@ -7807,8 +7781,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get choreSuppliesRunOut =>
-      'Something run out? Tap it and it’s on the list.';
+  String get choreSuppliesRunOut => 'Something run out?';
 
   @override
   String choreSupplyAdded(String supply, String list) {
@@ -10700,6 +10673,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreComingEmpty => 'Nothing else coming up.';
+
+  @override
+  String get choreRest => 'Everything else';
+
+  @override
+  String get choreAll => 'All chores';
 
   @override
   String get choreWhoAlwaysYou => 'Always you';

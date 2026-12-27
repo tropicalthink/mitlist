@@ -314,9 +314,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreSectionThisWeek => 'Deze week';
 
   @override
-  String get choreSectionLater => 'Later';
-
-  @override
   String choreDoneSnackbar(String choreTitle) {
     return '$choreTitle gedaan';
   }
@@ -351,10 +348,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get choreFailedUpdateSubtask =>
       'Subtaak kon niet worden bijgewerkt. Probeer het opnieuw.';
-
-  @override
-  String get choreFailedAddSubtask =>
-      'Subtaak kon niet worden toegevoegd. Probeer het opnieuw.';
 
   @override
   String get choreCreateListFirst => 'Maak eerst een boodschappenlijst.';
@@ -567,9 +560,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get choreDetailDeleteBody =>
       'Dit klusje en de geschiedenis ervan worden definitief verwijderd.';
-
-  @override
-  String get choreDetailDeleteSubtask => 'Subtaak verwijderen';
 
   @override
   String get choreDetailSubtaskMarkNotDone =>
@@ -7753,22 +7743,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreNotDoneYet => 'Nog niet gedaan';
 
   @override
-  String get choreWhyAlwaysYou => 'Deze is altijd voor jou.';
-
-  @override
-  String choreWhyAlways(String name) {
-    return '$name doet deze altijd.';
-  }
-
-  @override
-  String get choreWhyRoundYou => 'Om de beurt, en nu ben jij.';
-
-  @override
-  String choreWhyRound(String name) {
-    return 'Om de beurt, en nu is het $name.';
-  }
-
-  @override
   String get choreWhyLeastYou =>
       'Hij gaat naar wie het laatst het minst te doen had. Dit keer ben jij dat.';
 
@@ -7812,6 +7786,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreTurnNotToday => 'Vandaag niet?';
 
   @override
+  String get choreTurnSomebodyElse => 'Iemand anders?';
+
+  @override
   String get choreTurnTomorrow => 'Morgen';
 
   @override
@@ -7829,9 +7806,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get choreTurnTake => 'Ik neem het over';
-
-  @override
-  String get choreTurnPlanLabel => 'Plan';
 
   @override
   String get chorePutAwayAction => 'Wegleggen';
@@ -7879,8 +7853,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get choreSuppliesRunOut =>
-      'Iets op? Tik erop en het staat op de lijst.';
+  String get choreSuppliesRunOut => 'Iets op?';
 
   @override
   String choreSupplyAdded(String supply, String list) {
@@ -10770,6 +10743,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get choreComingEmpty => 'Verder staat er niks gepland.';
+
+  @override
+  String get choreRest => 'Al het andere';
+
+  @override
+  String get choreAll => 'Alle klusjes';
 
   @override
   String get choreWhoAlwaysYou => 'Altijd jij';

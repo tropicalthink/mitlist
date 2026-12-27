@@ -283,10 +283,6 @@
   "@choreSectionThisWeek": {
     "description": "Section header for this week's chores"
   },
-  "choreSectionLater": "Plus tard",
-  "@choreSectionLater": {
-    "description": "Section header for future chores"
-  },
   "choreDoneSnackbar": "Fait : {choreTitle}",
   "@choreDoneSnackbar": {
     "choreDoneRecently": "Fait récemment",
@@ -324,10 +320,6 @@
   "choreFailedUpdateSubtask": "Impossible de modifier la sous-tâche. Réessaie.",
   "@choreFailedUpdateSubtask": {
     "description": "Error snackbar when subtask update fails"
-  },
-  "choreFailedAddSubtask": "Impossible d'ajouter la sous-tâche. Réessaie.",
-  "@choreFailedAddSubtask": {
-    "description": "Error snackbar when subtask creation fails"
   },
   "choreCreateListFirst": "Crée d'abord une liste de courses.",
   "@choreCreateListFirst": {
@@ -485,10 +477,6 @@
   "choreDetailDeleteBody": "Cela supprimera définitivement cette tâche et son historique.",
   "@choreDetailDeleteBody": {
     "description": "Dialog body for chore deletion"
-  },
-  "choreDetailDeleteSubtask": "Supprimer la sous-tâche",
-  "@choreDetailDeleteSubtask": {
-    "description": "Tooltip for deleting a subtask"
   },
   "choreDetailSubtaskMarkNotDone": "Marquer la sous-tâche comme non faite",
   "@choreDetailSubtaskMarkNotDone": {
@@ -5131,7 +5119,7 @@
   "choreDoneLatelyTitle": "Fait récemment",
   "choreComingTitle": "À venir",
   "choreWhenNeeded": "Quand il le faut",
-  "chorePutAwayTitle": "Mises de côté",
+  "chorePutAwayTitle": "Mise de côté",
   "choreLastDoneBy": "{days, plural, =0{Par {name} aujourd’hui} =1{Par {name} hier} other{Par {name} il y a {days} jours}}",
   "choreLastDoneByWeeks": "{weeks, plural, =1{Par {name} il y a une semaine} other{Par {name} il y a {weeks} semaines}}",
   "choreLastDoneByLong": "Par {name} il y a longtemps",
@@ -5139,10 +5127,6 @@
   "choreLastDoneYouWeeks": "{weeks, plural, =1{Par toi il y a une semaine} other{Par toi il y a {weeks} semaines}}",
   "choreLastDoneYouLong": "Par toi il y a longtemps",
   "choreNotDoneYet": "Pas encore fait",
-  "choreWhyAlwaysYou": "Celle-ci est toujours pour toi.",
-  "choreWhyAlways": "C’est toujours {name} qui la fait.",
-  "choreWhyRoundYou": "On tourne, et c’est à ton tour.",
-  "choreWhyRound": "On tourne, et c’est au tour de {name}.",
   "choreWhyLeastYou": "Elle va à qui a eu le moins à faire ces derniers temps. Cette fois, c’est toi.",
   "choreWhyLeast": "Elle va à qui a eu le moins à faire ces derniers temps. Cette fois, c’est {name}.",
   "choreWhyLotYou": "C’est tiré au sort, et c’est tombé sur toi.",
@@ -5153,12 +5137,12 @@
   "choreWhyNobody": "À personne en particulier. Qui a un moment.",
   "choreWhyWaiting": "Elle attend depuis un moment : elle est pour qui peut.",
   "choreTurnNotToday": "Pas aujourd’hui ?",
+  "choreTurnSomebodyElse": "Quelqu’un d’autre ?",
   "choreTurnTomorrow": "Demain",
   "choreTurnNextTime": "Pas cette fois",
   "choreTurnDidItBy": "{name} l’a fait",
   "choreTurnTakesBy": "{name} s’en charge",
   "choreTurnTake": "Je m’en charge",
-  "choreTurnPlanLabel": "Rythme",
   "chorePutAwayAction": "Mettre de côté",
   "choreTakeUpAction": "La reprendre",
   "chorePutAwayWhy": "Mise de côté pour l’instant. Ce n’est le tour de personne tant que vous ne la reprenez pas.",
@@ -5169,7 +5153,7 @@
   "choreToastPutAway": "{chore} : mise de côté",
   "choreToastTakenUp": "{chore} : de retour dans le plan",
   "choreToastDoneBy": "{chore} : fait par {name}",
-  "choreSuppliesRunOut": "Il manque quelque chose ? Touche-le et il est sur la liste.",
+  "choreSuppliesRunOut": "Il manque quelque chose ?",
   "choreSupplyAdded": "{supply} est sur {list}",
   "choreStartAgain": "Repartir d’aujourd’hui",
   "choreStartedAgain": "Réparties sur les prochains jours",
@@ -5795,6 +5779,8 @@
   "choreThanksFrom": "Remerciements : {names}",
   "choreLatelyEmpty": "Rien pour l’instant.",
   "choreComingEmpty": "Rien d’autre de prévu.",
+  "choreRest": "Tout le reste",
+  "choreAll": "Toutes les tâches",
   "choreWhoAlwaysYou": "Toujours toi",
   "chorePutOutOn": "À sortir le {day}",
   "choreSuppliesLead": "Fournitures :",

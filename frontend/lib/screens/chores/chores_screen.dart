@@ -74,7 +74,6 @@ import '../../widgets/chip.dart';
 import '../../widgets/chores/chore_note_view.dart';
 import '../../widgets/chores/chore_parts.dart';
 import '../../widgets/chores/plan_table.dart';
-import '../../widgets/day_heading.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/load_error_state.dart';
@@ -197,9 +196,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   final Map<String, (Object, Widget)> _rows = {};
 
   /// Parts of the tab the person opened on this visit.
-  bool _laterOpen = false;
-  bool _neededOpen = false;
-  bool _putAwayOpen = false;
+  bool _restOpen = false;
 
   /// The tab asked something on this visit and got its answer: no other
   /// question follows it.
@@ -456,7 +453,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     _thanks = null;
     _under = null;
     _suggests = _read = false;
-    _laterOpen = _neededOpen = _putAwayOpen = _asked = false;
+    _restOpen = _asked = false;
     _askShown = null;
     _startAgainQuiet = null;
     _zoneFilter = null;
@@ -2039,37 +2036,48 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     if (picked != null && mounted) setState(() => _zoneFilter = picked.zone);
   }
 
-  /// What is not today's: the week ahead, and folded what comes later, what
-  /// has no day and what is put away.
+  /// The week ahead, and in one fold every other chore there is, today's
+  /// too: whatever is done with a chore, a press on its row gets there.
   List<MovingRow> _comingRows(
       AppLocalizations l10n, List<ChoreTurn> turns, String? about) {
     final supplies = _watchSuppliesIn(_groupId!);
     final coming = <ChoreTurn>[];
-    final later = <ChoreTurn>[];
-    final needed = <ChoreTurn>[];
-    final putAway = <ChoreTurn>[];
+    final rest = <ChoreTurn>[];
     for (final t in turns) {
-      if (t.over || t.isNow || t.area != null) continue;
+      if (t.over || t.area != null) continue;
       if (t.place == ChorePlace.putAway) {
         // What went into the plan is there.
-        if (t.chore.restsInPlan == null) putAway.add(t);
+        if (about == null && t.chore.restsInPlan == null) rest.add(t);
       } else if (t.due == null) {
-        needed.add(t);
+        if (about == null) rest.add(t);
+      } else if (t.isNow) {
+        // Of one person only what comes: the note has what is theirs today.
+        if (about == null) rest.add(t);
       } else if (about == null || t.holder == about) {
-        (t.place == ChorePlace.later ? later : coming).add(t);
+        (t.place == ChorePlace.later ? rest : coming).add(t);
       }
     }
+    // Today's, then by their day, then what has none, then what is put away.
+    int order(ChoreTurn t) => t.place == ChorePlace.putAway
+        ? 3
+        : t.due == null
+            ? 2
+            : t.isNow
+                ? 0
+                : 1;
     int byDay(ChoreTurn a, ChoreTurn b) {
-      final day = a.ahead!.compareTo(b.ahead!);
-      if (day != 0) return day;
-      if (a.mine != b.mine) return a.mine ? -1 : 1;
+      final kind = order(a) - order(b);
+      if (kind != 0) return kind;
+      if (order(a) == 1) {
+        final day = a.ahead!.compareTo(b.ahead!);
+        if (day != 0) return day;
+      }
+      if (order(a) < 2 && a.mine != b.mine) return a.mine ? -1 : 1;
       return _byName(a, b);
     }
 
     coming.sort(byDay);
-    later.sort(byDay);
-    needed.sort(_byName);
-    putAway.sort(_byName);
+    rest.sort(byDay);
     MovingRow row(ChoreTurn t) => (
           id: 'chore-${_names[t.id] ?? t.id}',
           build: () => _kept(
@@ -2084,34 +2092,26 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
                 ),
               ),
         );
-    List<MovingRow> fold(String id, String title, List<ChoreTurn> turns,
-            bool open, VoidCallback toggle) =>
-        [
-          if (turns.isNotEmpty) ...[
-            (
-              id: id,
-              build: () => ChoreFoldHead(
-                    title: title,
-                    count: turns.length,
-                    open: open,
-                    onToggle: () => setState(toggle),
-                  ),
-            ),
-            if (open) ...turns.map(row),
-          ],
-        ];
 
     return [
-      if (coming.isEmpty && later.isEmpty && needed.isEmpty && putAway.isEmpty)
+      if (coming.isEmpty && rest.isEmpty)
         _nothingHere('chores-coming-empty', l10n.choreComingEmpty),
       ...coming.map(row),
-      ...fold('chores-later', l10n.choreSectionLater, later, _laterOpen,
-          () => _laterOpen = !_laterOpen),
+      if (rest.isNotEmpty) ...[
+        (
+          id: 'chores-rest',
+          build: () => ChoreFoldHead(
+                title: coming.isEmpty && about == null
+                    ? l10n.choreAll
+                    : l10n.choreRest,
+                count: rest.length,
+                open: _restOpen,
+                onToggle: () => setState(() => _restOpen = !_restOpen),
+              ),
+        ),
+        if (_restOpen) ...rest.map(row),
+      ],
       if (about == null) ...[
-        ...fold('chores-needed', l10n.choreWhenNeeded, needed, _neededOpen,
-            () => _neededOpen = !_neededOpen),
-        ...fold('chores-put-away', l10n.chorePutAwayTitle, putAway,
-            _putAwayOpen, () => _putAwayOpen = !_putAwayOpen),
         if (_plansOffered)
           (
             id: 'chores-make-plan',
@@ -2179,7 +2179,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   static int _byName(ChoreTurn a, ChoreTurn b) =>
       a.name.toLowerCase().compareTo(b.name.toLowerCase());
 
-  /// Who did what, day by day, four weeks back.
+  /// What was done, when and by whom, four weeks back.
   List<MovingRow> _latelyRows(AppLocalizations l10n, List<ChoreTurn> turns,
       String? about, DateTime now) {
     final done = [
@@ -2191,20 +2191,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     }
     final rows = <MovingRow>[];
     final seen = <String, int>{};
-    DateTime? day;
     for (final one in done) {
-      if (one.time.on != day) {
-        final first = day == null;
-        final on = day = one.time.on;
-        rows.add((
-          id: 'day-${on.toIso8601String()}',
-          build: () => Padding(
-                padding: EdgeInsets.fromLTRB(MitlistSpacing.md,
-                    first ? MitlistSpacing.sm : 0, MitlistSpacing.md, 0),
-                child: DayHeading(on, first: first),
-              ),
-        ));
-      }
       // Done twice on one day, and an older server names no turn.
       final name = '${one.turn.id}-${one.time.on.toIso8601String()}';
       final nth = seen[name] = (seen[name] ?? 0) + 1;

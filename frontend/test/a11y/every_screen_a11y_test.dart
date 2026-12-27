@@ -193,6 +193,10 @@ final _screens = <_Screen>[
       [() => find.textContaining('Market run')]),
   _pressed('Chore', (_) => const ChoresScreen(),
       [() => find.textContaining('Take out the bins')]),
+  _cleaning('Chores done lately', [() => find.text('Zuletzt erledigt')],
+      cleaning: Cleaning.offered),
+  _cleaning('Every chore', [() => find.byKey(const ValueKey('chores-rest'))],
+      cleaning: Cleaning.offered),
   _cleaning('Cleaning plan', const []),
   _cleaning(
       'An area this week', [_planned('cell-${FullHousehold.areaId(1)}-0')]),

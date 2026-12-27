@@ -8,9 +8,6 @@ import '../../moments/pieces/ink_strike_text.dart';
 import '../../moments/pieces/ink_stroke.dart';
 import '../../theme/spacing.dart';
 import '../../utils/chore_words.dart';
-import '../../utils/keeps_typing.dart';
-import '../app_icon.dart';
-import '../app_input.dart';
 import '../app_tap.dart';
 
 /// The subtasks of a chore, ticked with the pen of whoever does them: under
@@ -23,7 +20,6 @@ class ChoreParts extends StatefulWidget {
     required this.parts,
     required this.people,
     required this.onTick,
-    this.onDelete,
     this.noteOf,
     this.style,
   });
@@ -34,7 +30,6 @@ class ChoreParts extends StatefulWidget {
   /// A subtask was pressed. [all] says that this ticks the last one.
   final void Function(ChoreSubtask part, bool ticked, {required bool all})
       onTick;
-  final ValueChanged<ChoreSubtask>? onDelete;
 
   /// What there is to say about one of them, under its words.
   final String? Function(ChoreSubtask part)? noteOf;
@@ -89,73 +84,55 @@ class _ChorePartsState extends State<ChoreParts> {
                 theme: theme,
                 own: _pressed.containsKey(part.id),
               );
-              return Row(
-                children: [
-                  Expanded(
-                    child: AppTap(
-                      button: false,
-                      checked: ticked,
-                      label: note == null ? part.title : '${part.title}, $note',
-                      hint: ticked
-                          ? l10n.choreDetailSubtaskMarkNotDone
-                          : l10n.choreDetailSubtaskMarkDone,
-                      onTap: () => _press(part),
-                      child: Row(
-                        children: [
-                          // The words press it as well as the box.
-                          IgnorePointer(
-                            child: AtTheEdge(
-                              child: InkCheck(
-                                value: ticked,
-                                hand: ink.hand,
-                                ink: ink.ink,
-                                own: ink.own,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: MitlistSpacing.sm),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  InkStrikeText(
-                                    text: part.title,
-                                    struck: ticked,
-                                    style: style,
-                                    hand: ink.hand,
-                                    ink: ink.ink,
-                                    delay: InkStroke.strokeTime(1) * 0.5,
-                                    maxLines: InkStrikeText.linesFor(context),
-                                  ),
-                                  if (note != null)
-                                    Text(
-                                      note,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                              color: theme.colorScheme
-                                                  .onSurfaceVariant),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+              return AppTap(
+                button: false,
+                checked: ticked,
+                label: note == null ? part.title : '${part.title}, $note',
+                hint: ticked
+                    ? l10n.choreDetailSubtaskMarkNotDone
+                    : l10n.choreDetailSubtaskMarkDone,
+                onTap: () => _press(part),
+                child: Row(
+                  children: [
+                    // The words press it as well as the box.
+                    IgnorePointer(
+                      child: AtTheEdge(
+                        child: InkCheck(
+                          value: ticked,
+                          hand: ink.hand,
+                          ink: ink.ink,
+                          own: ink.own,
+                        ),
                       ),
                     ),
-                  ),
-                  if (widget.onDelete case final delete?)
-                    IconButton(
-                      icon: AppIcon(
-                        name: 'xMark',
-                        size: 20,
-                        color: theme.colorScheme.onSurfaceVariant,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: MitlistSpacing.sm),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            InkStrikeText(
+                              text: part.title,
+                              struck: ticked,
+                              style: style,
+                              hand: ink.hand,
+                              ink: ink.ink,
+                              delay: InkStroke.strokeTime(1) * 0.5,
+                              maxLines: InkStrikeText.linesFor(context),
+                            ),
+                            if (note != null)
+                              Text(
+                                note,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant),
+                              ),
+                          ],
+                        ),
                       ),
-                      tooltip: l10n.choreDetailDeleteSubtask,
-                      onPressed: () => delete(part),
                     ),
-                ],
+                  ],
+                ),
               );
             },
           ),
@@ -187,81 +164,4 @@ class AtTheEdge extends StatelessWidget {
           child: child,
         ),
       );
-}
-
-/// One more subtask, written right under the others: Return adds it and is
-/// ready for the next.
-class ChorePartField extends StatefulWidget {
-  const ChorePartField({
-    super.key,
-    required this.onAdd,
-    this.autofocus = false,
-    this.style,
-  });
-
-  final ValueChanged<String> onAdd;
-  final bool autofocus;
-  final TextStyle? style;
-
-  @override
-  State<ChorePartField> createState() => _ChorePartFieldState();
-}
-
-class _ChorePartFieldState extends State<ChorePartField> {
-  final _title = TextEditingController();
-
-  @override
-  void dispose() {
-    _title.dispose();
-    super.dispose();
-  }
-
-  void _add(String _) {
-    final title = _title.text.trim();
-    if (title.isEmpty) return FocusScope.of(context).unfocus();
-    _title.clear();
-    widget.onAdd(title);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final style = widget.style ?? theme.textTheme.bodyLarge;
-    return Row(
-      children: [
-        AtTheEdge(
-          child: Center(child: AppIcon(name: 'plus', size: 22, color: muted)),
-        ),
-        Expanded(
-          child: FieldName(
-            name: l10n.choreDetailNewSubtask,
-            controller: _title,
-            child: TextField(
-              controller: _title,
-              autofocus: widget.autofocus,
-              style: style,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: keepsTyping(),
-              onSubmitted: _add,
-              // Keeps the focus.
-              onEditingComplete: () {},
-              decoration: InputDecoration(
-                hintText: l10n.choreDetailNewSubtask,
-                hintStyle: style?.copyWith(color: muted),
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: MitlistSpacing.space3),
-                isDense: true,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }

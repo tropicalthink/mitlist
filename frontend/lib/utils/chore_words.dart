@@ -98,6 +98,18 @@ String choreDay(AppLocalizations l10n, DateTime day, {DateTime? now}) {
   return DateFormat.MMMd(l10n.localeName).format(day);
 }
 
+/// The day something was done, standing by itself: "Today", "Yesterday", the
+/// weekday within the week behind, else the date.
+String choreDayBack(AppLocalizations l10n, DateTime day, {DateTime? now}) {
+  final ago = daysBetween(day, now ?? DateTime.now());
+  if (ago <= 0) return l10n.expenseToday;
+  if (ago == 1) return l10n.expenseYesterday;
+  return ago < 7
+      ? toBeginningOfSentenceCase(
+          DateFormat.EEEE(l10n.localeName).format(day), l10n.localeName)
+      : DateFormat.MMMd(l10n.localeName).format(day);
+}
+
 /// Who did it last and how long ago: "Ana did it 8 days ago". Days while
 /// they can be counted, then weeks, then only that it is a while.
 String choreLastWords(
@@ -185,7 +197,8 @@ String? choreHandedLine(
   return null;
 }
 
-/// Why the turn is whose it is, in one sentence.
+/// Why the turn is whose it is, in one sentence, where the plan alone does
+/// not say it.
 String? choreWhyWords(
     AppLocalizations l10n, ChoreTurn turn, ChorePeople people) {
   if (turn.place == ChorePlace.putAway) return l10n.chorePutAwayWhy;
@@ -213,14 +226,13 @@ String? choreWhyWords(
           : people.isMe(fromId)
               ? l10n.choreWhyGivenAway(name)
               : l10n.choreWhyGiven(name, from);
-    case ChoreWhy.always:
-      return mine ? l10n.choreWhyAlwaysYou : l10n.choreWhyAlways(name);
     case ChoreWhy.least:
       return mine ? l10n.choreWhyLeastYou : l10n.choreWhyLeast(name);
     case ChoreWhy.lot:
       return mine ? l10n.choreWhyLotYou : l10n.choreWhyLot(name);
-    case ChoreWhy.round:
-      return mine ? l10n.choreWhyRoundYou : l10n.choreWhyRound(name);
+    // The plan says it, and nothing about this turn is special.
+    case ChoreWhy.always || ChoreWhy.round:
+      return null;
   }
 }
 

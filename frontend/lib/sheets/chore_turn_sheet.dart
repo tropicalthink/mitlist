@@ -16,17 +16,20 @@ import '../utils/chore_day.dart';
 import '../utils/chore_rhythm_label.dart';
 import '../utils/chore_turn.dart';
 import '../utils/chore_words.dart';
-import '../utils/friendly_error.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_button_pair.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/chip.dart';
 import '../widgets/day_heading.dart';
 import '../widgets/link_row.dart';
 import '../widgets/chores/chore_parts.dart';
 import '../widgets/chores/person_chip.dart';
+import '../widgets/chores/plan_table.dart' show PlanWord;
 import '../widgets/member_search.dart';
+import '../widgets/whole_words.dart';
 import 'area_week_sheet.dart';
 import 'chore_creation_sheet.dart';
 
@@ -128,22 +131,16 @@ Future<void> openChoreTurn(
               .tickSubtaskOfflineFirst(now.chore, part.id, ticked,
                   me: people.me)
               .onError((_, __) => failed(l10n.choreFailedUpdateSubtask)),
-          onAddPart: (title) => repo
-              .addSubtaskOfflineFirst(now.chore, title)
-              .then<void>((_) {})
-              .onError((_, __) => failed(l10n.choreFailedAddSubtask)),
-          onDeletePart: (part) => repo
-              .deleteSubtaskOfflineFirst(now.chore, part.id)
-              .onError((Object e, _) => failed(friendlyErrorMessage(e, l10n))),
         );
       },
     ),
   );
 }
 
-/// One chore's turn: why it is whose and who did it last, done with one
-/// press, and what is still missing for it. Then another day, another
-/// person, somebody who did it already, and what the chore's plan is.
+/// One chore's turn: why it is whose and who did it last, its subtasks, and
+/// done with one press. Then another day, another person, and what has run
+/// out. What the chore is made of is changed in its form; the rare rest is
+/// one menu.
 class ChoreTurnSheet extends StatefulWidget {
   const ChoreTurnSheet({
     super.key,
@@ -158,8 +155,6 @@ class ChoreTurnSheet extends StatefulWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onTick,
-    required this.onAddPart,
-    required this.onDeletePart,
   });
 
   final ChoreTurn turn;
@@ -177,8 +172,6 @@ class ChoreTurnSheet extends StatefulWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final void Function(ChoreSubtask part, bool ticked) onTick;
-  final ValueChanged<String> onAddPart;
-  final ValueChanged<ChoreSubtask> onDeletePart;
 
   @override
   State<ChoreTurnSheet> createState() => _ChoreTurnSheetState();
@@ -187,8 +180,10 @@ class ChoreTurnSheet extends StatefulWidget {
 class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
   final _added = <String>{};
 
-  /// The first subtask is being written.
-  bool _firstPart = false;
+  /// What a name in the row of people means: they did it, or they take it.
+  /// Until somebody says, a housemate's turn is asked who did it, one's own
+  /// who takes it.
+  bool? _did;
   Timer? _allTicked;
 
   @override
@@ -211,8 +206,6 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodyMedium
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final turn = widget.turn;
     final people = widget.people;
     final putAway = turn.place == ChorePlace.putAway;
@@ -226,10 +219,12 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     if (turn.holder case final holder? when others.remove(holder)) {
       others.insert(0, holder);
     }
-    final takers = [
-      for (final id in others)
-        if (id != turn.holder) id,
-    ];
+    // Done just now, or yesterday, perhaps by mistake: that is taken back in
+    // sight. Later it is one of the rare things.
+    final last = turn.last;
+    final fresh = last != null &&
+        !turn.isNow &&
+        daysBetween(last.on, DateTime.now()) <= 1;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -241,6 +236,10 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         if (notes.isNotEmpty) _Notes(notes),
+        if (parts.isNotEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          ChoreParts(parts: parts, people: people, onTick: _tick),
+        ],
         const SizedBox(height: MitlistSpacing.md),
         _wide(AppButton(
           size: AppButtonSize.lg,
@@ -261,20 +260,19 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
               onPressed: () => widget.onGive(people.me!),
             )),
           ),
-        if (parts.isNotEmpty || _firstPart) ...[
-          ListHeading(l10n.choreDetailSubtasks),
-          ChoreParts(
-            parts: parts,
-            people: people,
-            onTick: _tick,
-            onDelete: widget.onDeletePart,
+        if (!putAway && turn.canMove) ..._otherDays(l10n),
+        if (!putAway)
+          ..._somebodyElse(
+            l10n,
+            takers: [
+              if (turn.canMove)
+                for (final id in others)
+                  if (id != turn.holder) id,
+            ],
+            doers: turn.knowsPlan ? others : const [],
           ),
-          ChorePartField(autofocus: _firstPart, onAdd: widget.onAddPart),
-        ],
         if (turn.chore.supplies.isNotEmpty) ...[
-          ListHeading(l10n.choreDetailSupplies),
-          Text(l10n.choreSuppliesRunOut, style: muted),
-          const SizedBox(height: MitlistSpacing.sm),
+          ListHeading(l10n.choreSuppliesRunOut),
           Wrap(
             spacing: MitlistSpacing.sm,
             runSpacing: MitlistSpacing.sm,
@@ -282,6 +280,9 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
               for (final supply in turn.chore.supplies)
                 AppChip(
                   label: supply,
+                  leading: _added.contains(supply)
+                      ? null
+                      : const AppIcon(name: 'plus', size: 16),
                   selected: _added.contains(supply),
                   onSelected: _added.contains(supply)
                       ? null
@@ -293,45 +294,8 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
             ],
           ),
         ],
-        if (!putAway && turn.canMove) ..._otherDays(l10n),
-        if (!putAway && turn.canMove && takers.isNotEmpty)
-          ..._people(
-            l10n.choreGiveTo,
-            takers,
-            said: l10n.choreTurnTakesBy,
-            onTap: widget.onGive,
-          ),
-        if (!putAway && turn.knowsPlan && others.isNotEmpty)
-          ..._people(
-            l10n.choreDoneByOther,
-            others,
-            said: l10n.choreTurnDidItBy,
-            onTap: widget.onDone,
-          ),
-        ListHeading(l10n.choreTurnPlanLabel),
-        Text(_plan(l10n), style: muted),
-        const SizedBox(height: MitlistSpacing.xs),
-        LinkRow(
-          icon: 'pencil',
-          label: l10n.choreEditTitle,
-          chevron: false,
-          onTap: widget.onEdit,
-        ),
-        if (parts.isEmpty && !_firstPart)
-          LinkRow(
-            icon: 'plus',
-            label: l10n.choreDetailNewSubtask,
-            chevron: false,
-            onTap: () => setState(() => _firstPart = true),
-          ),
-        if (!putAway && turn.chore.frequency != 'none')
-          LinkRow(
-            icon: 'archiveBox',
-            label: l10n.chorePutAwayAction,
-            chevron: false,
-            onTap: () => widget.onPlanned(false),
-          ),
-        if (turn.last != null)
+        const SizedBox(height: MitlistSpacing.md),
+        if (fresh)
           LinkRow(
             icon: 'arrowUturnLeft',
             label: l10n.choreDetailUndoLast,
@@ -339,27 +303,114 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
             onTap: widget.onUndo,
           ),
         LinkRow(
-          icon: 'trash',
-          label: l10n.choreDetailDeleteTitleDialog,
-          chevron: false,
-          color: theme.colorScheme.error,
-          onTap: _confirmDelete,
+          icon: 'pencil',
+          label: l10n.choreEditTitle,
+          subtitle: _plan(l10n),
+          onTap: widget.onEdit,
+          button: PopupMenuButton<VoidCallback>(
+            key: const ValueKey('chore-turn-menu'),
+            tooltip: l10n.commonOptions,
+            icon: AppIcon(
+              name: 'ellipsisVertical',
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            // Its dots end where everything else in the sheet does; at large
+            // text they stand under the words.
+            padding: EdgeInsets.zero,
+            style: IconButton.styleFrom(
+              alignment: AppButtonPair.stacks(context)
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+            ),
+            onSelected: (run) => run(),
+            itemBuilder: (_) => [
+              if (last != null && !fresh)
+                PopupMenuItem(
+                  value: widget.onUndo,
+                  child: Text(l10n.choreDetailUndoLast),
+                ),
+              if (!putAway && turn.chore.frequency != 'none')
+                PopupMenuItem(
+                  value: () => widget.onPlanned(false),
+                  child: Text(l10n.chorePutAwayAction),
+                ),
+              PopupMenuItem(
+                value: _confirmDelete,
+                child: Text(
+                  l10n.choreDetailDeleteTitleDialog,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  /// One button per person, under what pressing a name says.
-  List<Widget> _people(
-    String label,
-    List<String> ids, {
-    required String Function(String name) said,
-    required ValueChanged<String> onTap,
+  /// Who takes it, or has done it already. With one other person both are
+  /// said outright; with more there is one row of names, under what pressing
+  /// a name means and the word that makes it mean the other.
+  List<Widget> _somebodyElse(
+    AppLocalizations l10n, {
+    required List<String> takers,
+    required List<String> doers,
   }) {
-    final l10n = AppLocalizations.of(context)!;
     final people = widget.people;
+    if (takers.isEmpty && doers.isEmpty) return const [];
+    if (takers.length == 1 && doers.length == 1) {
+      final name = people.called(l10n, takers.single);
+      return [
+        ListHeading(l10n.choreTurnSomebodyElse),
+        Wrap(
+          spacing: MitlistSpacing.sm,
+          runSpacing: MitlistSpacing.sm,
+          children: [
+            AppChip(
+              label: l10n.choreTurnTakesBy(name),
+              onSelected: (_) => widget.onGive(takers.single),
+            ),
+            AppChip(
+              label: l10n.choreTurnDidItBy(name),
+              onSelected: (_) => widget.onDone(doers.single),
+            ),
+          ],
+        ),
+      ];
+    }
+    final both = takers.isNotEmpty && doers.isNotEmpty;
+    final did = both ? _did ?? !widget.turn.mine : doers.isNotEmpty;
+    final ids = did ? doers : takers;
+    final title = did ? l10n.choreDoneByOther : l10n.choreGiveTo;
     return [
-      ListHeading(label),
+      if (!both)
+        ListHeading(title)
+      else
+        // As high as what is pressed in it, and its words where every other
+        // heading has them.
+        Padding(
+          padding: const EdgeInsets.only(top: MitlistSpacing.space3),
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: MitlistSpacing.md,
+              children: [
+                Semantics(
+                  header: true,
+                  child: WholeWords(title,
+                      style: Theme.of(context).textTheme.titleMedium),
+                ),
+                PlanWord(
+                  did ? l10n.choreGiveTo : l10n.choreDoneByOther,
+                  key: const ValueKey('chore-turn-other-way'),
+                  onTap: () => setState(() => _did = !did),
+                ),
+              ],
+            ),
+          ),
+        ),
       // With a search where a dozen or more live.
       HouseholdPeopleList(
         wrap: true,
@@ -368,12 +419,16 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
           for (final id in ids) (id: id, name: people.fullNames[id] ?? ''),
         ],
         first: ids.take(1),
-        itemBuilder: (context, id) => PersonChip(
-          id: id,
-          people: people,
-          semanticLabel: said(people.called(l10n, id)),
-          onTap: () => onTap(id),
-        ),
+        itemBuilder: (context, id) {
+          final name = people.called(l10n, id);
+          return PersonChip(
+            id: id,
+            people: people,
+            semanticLabel:
+                did ? l10n.choreTurnDidItBy(name) : l10n.choreTurnTakesBy(name),
+            onTap: () => did ? widget.onDone(id) : widget.onGive(id),
+          );
+        },
       ),
     ];
   }
@@ -468,7 +523,9 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     ].where((s) => s.isNotEmpty).join(' · ');
   }
 
-  Future<void> _confirmDelete() async {
+  void _confirmDelete() => unawaited(_askDelete());
+
+  Future<void> _askDelete() async {
     final l10n = AppLocalizations.of(context)!;
     // The sheet lives in its tab's navigator, the dialog in the root one.
     void close(bool yes) => Navigator.of(context, rootNavigator: true).pop(yes);

@@ -94,14 +94,60 @@ void main() {
     ]);
     // Mine first within a day.
     expect(coming(tester), ['Beds', 'Floors']);
-    // What is weeks away, and what was put away, wait behind a line each.
+    // Every other chore waits behind one line, and says there when it is.
     expect(find.text('Oven'), findsNothing);
     expect(find.text('Attic'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('chores-later')));
+    expect(find.text(h.l10n.choreRest), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('chores-rest')));
     await h.settle(tester);
-    await tester.tap(find.byKey(const ValueKey('chores-put-away')));
+    expect(coming(tester), [
+      ...['Beds', 'Floors'],
+      ...['Bathroom', 'Dishes', 'Bins', 'Hall', 'Oven', 'Attic'],
+    ]);
+    expect(find.text('Today'), findsNWidgets(4));
+    expect(find.text(h.l10n.chorePutAwayTitle), findsOneWidget);
+  });
+
+  testWidgets('"You’ve got" does not stand on a line of its own for a little',
+      (tester) async {
+    Future<double> below(String name, {double scale = 1}) async {
+      await tester.pumpWidget(const SizedBox());
+      await h.pump(
+        tester,
+        userId: 'me',
+        chores: [rhythmChore('kitchen', name)],
+        size: const Size(390, 844),
+        textScale: scale,
+      );
+      return tester.getCenter(h.mark('kitchen')).dy -
+          tester.getCenter(find.text('got').first).dy;
+    }
+
+    // Every letter of the font here is as wide as it is high.
+    expect(await below('Hall'), closeTo(0, 2));
+    // At the size of the first sentence it is a little too wide.
+    expect(await below('Kitchen'), closeTo(0, 2));
+    // These would have to be written much smaller.
+    expect(await below('Bathroom'), greaterThan(20));
+    expect(await below('Kitchen', scale: 2), greaterThan(20));
+  });
+
+  // Everything a held chore opens, without knowing that it can be held.
+  testWidgets('every chore’s sheet is reached with presses that are seen',
+      (tester) async {
+    await open(tester, [
+      rhythmChore('bins', 'Bins'),
+      rhythmChore('gutter', 'Gutter', frequency: 'adaptive', due: null),
+    ]);
+    expect(find.text(h.l10n.choreComingEmpty), findsNothing);
+    await tester.tap(find.text(h.l10n.choreAll));
     await h.settle(tester);
-    expect(coming(tester), ['Beds', 'Floors', 'Oven', 'Attic']);
+    expect(coming(tester), ['Bins', 'Gutter']);
+    expect(find.text(h.l10n.choreWhenNeeded), findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.byType(ChoreComingRow), matching: find.text('Bins')));
+    await h.settle(tester);
+    expect(find.text(h.l10n.choreTurnNotToday), findsOneWidget);
   });
 
   testWidgets(
@@ -658,8 +704,7 @@ void main() {
       await tester.tap(find.text(h.l10n.choreDoneLatelyTitle));
       await h.settle(tester);
       expect(find.text(h.l10n.choreDidForYou('Theo')), findsOneWidget);
-      expect(find.bySemanticsLabel(h.l10n.choreThanksFrom('Theo')),
-          findsOneWidget);
+      expect(find.text(h.l10n.choreThanksFrom('Theo')), findsOneWidget);
       final acorn =
           find.bySemanticsLabel(h.l10n.choreThanksFor('Theo', 'Hall'));
       expect(acorn, findsOneWidget, reason: 'nobody thanks themselves');
@@ -712,7 +757,8 @@ void main() {
         rhythmChore('bins', 'Bins', who: theoId, did: [('me', 7)]),
       ]);
       await openTurn(tester, 'bins');
-      expect(find.textContaining(h.l10n.choreWhyRound('Theo')), findsOneWidget);
+      expect(find.textContaining(h.l10n.choreSomeonesTurn('Theo')),
+          findsOneWidget);
       await tester.tap(find.text(h.l10n.choreTurnTake));
       await h.settle(tester);
       expect(calls(), ['hand bins me']);
@@ -781,12 +827,14 @@ void main() {
         rhythmChore('attic', 'Attic', active: false, due: null),
       ]);
       await openTurn(tester, 'oven');
-      await tester.ensureVisible(find.text(h.l10n.chorePutAwayAction));
+      await tester.ensureVisible(find.byKey(const ValueKey('chore-turn-menu')));
+      await tester.tap(find.byKey(const ValueKey('chore-turn-menu')));
+      await h.settle(tester);
       await tester.tap(find.text(h.l10n.chorePutAwayAction));
       await h.settle(tester);
       expect(calls(), ['put away oven']);
 
-      await tester.tap(find.byKey(const ValueKey('chores-put-away')));
+      await tester.tap(find.byKey(const ValueKey('chores-rest')));
       await h.settle(tester);
       await tester.tap(find.text('Attic'));
       await h.settle(tester);
@@ -837,16 +885,16 @@ void main() {
         [rhythmChore('bins', 'Bins'), rhythmChore('hall', 'Hall', due: 3)],
         item: 'hall',
       );
-      expect(find.text(h.l10n.choreGiveTo), findsOneWidget);
+      expect(find.text(h.l10n.choreDetailMarkDone), findsOneWidget);
       expect(find.textContaining('Hall'), findsWidgets);
       await tester.binding.handlePopRoute();
       await h.settle(tester);
-      expect(find.text(h.l10n.choreGiveTo), findsNothing);
+      expect(find.text(h.l10n.choreDetailMarkDone), findsNothing);
       expect('${h.router.state.uri}', '/chores');
       // And the next link is a new one.
       h.router.go('/chores?item=bins');
       await h.settle(tester);
-      expect(find.text(h.l10n.choreGiveTo), findsOneWidget);
+      expect(find.text(h.l10n.choreDetailMarkDone), findsOneWidget);
     });
 
     testWidgets('a link to a chore that is gone is only the tab',
@@ -891,7 +939,8 @@ void main() {
   });
 
   group('done lately', () {
-    testWidgets('who did what, day by day, nothing counted', (tester) async {
+    testWidgets('what was done, when and by whom, nothing counted',
+        (tester) async {
       await open(tester, [
         rhythmChore('bins', 'Bins', due: 5, did: [('me', 2), (theoId, 30)]),
         rhythmChore('dishes', 'Dishes',
@@ -913,12 +962,14 @@ void main() {
         ],
         reason: 'four weeks back, no further',
       );
-      expect(find.byType(DayHeading), findsNWidgets(3));
+      // The day stands in the row, as for what comes.
+      expect(find.byType(DayHeading), findsNothing);
+      expect(find.text('Yesterday'), findsOneWidget);
       expect(find.textContaining(RegExp('%|×')), findsNothing);
       // A row opens its chore.
       await tester.tap(find.text('Bins'));
       await h.settle(tester);
-      expect(find.text(h.l10n.choreGiveTo), findsOneWidget);
+      expect(find.text(h.l10n.choreDetailMarkDone), findsOneWidget);
     });
   });
 

@@ -650,12 +650,6 @@ abstract class AppLocalizations {
   /// **'This week'**
   String get choreSectionThisWeek;
 
-  /// Section header for future chores
-  ///
-  /// In en, this message translates to:
-  /// **'Later'**
-  String get choreSectionLater;
-
   /// Snackbar when a chore is marked done
   ///
   /// In en, this message translates to:
@@ -709,12 +703,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to update subtask. Please try again.'**
   String get choreFailedUpdateSubtask;
-
-  /// Error snackbar when subtask creation fails
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to add subtask. Please try again.'**
-  String get choreFailedAddSubtask;
 
   /// Snackbar when trying to add supplies without a list
   ///
@@ -991,12 +979,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This will permanently delete this chore and its history.'**
   String get choreDetailDeleteBody;
-
-  /// Tooltip for deleting a subtask
-  ///
-  /// In en, this message translates to:
-  /// **'Delete subtask'**
-  String get choreDetailDeleteSubtask;
 
   /// Toggle subtask to undone
   ///
@@ -12197,7 +12179,7 @@ abstract class AppLocalizations {
   /// **'When it’s needed'**
   String get choreWhenNeeded;
 
-  /// Heading over chores that are not planned now
+  /// At the end of a chore’s row, where others say their day: it is not planned now
   ///
   /// In en, this message translates to:
   /// **'Put away'**
@@ -12244,30 +12226,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not done yet'**
   String get choreNotDoneYet;
-
-  /// Why a turn is the reader's: the chore has one person
-  ///
-  /// In en, this message translates to:
-  /// **'This one is always yours.'**
-  String get choreWhyAlwaysYou;
-
-  /// Why a turn is someone's: the chore has one person
-  ///
-  /// In en, this message translates to:
-  /// **'{name} always does this one.'**
-  String choreWhyAlways(String name);
-
-  /// Why a turn is the reader's: it goes round
-  ///
-  /// In en, this message translates to:
-  /// **'It goes round, and now it’s you.'**
-  String get choreWhyRoundYou;
-
-  /// Why a turn is someone's: it goes round
-  ///
-  /// In en, this message translates to:
-  /// **'It goes round, and now it’s {name}.'**
-  String choreWhyRound(String name);
 
   /// Why a turn is the reader's: by how much everyone had to do lately
   ///
@@ -12329,6 +12287,12 @@ abstract class AppLocalizations {
   /// **'Not today?'**
   String get choreTurnNotToday;
 
+  /// A chore’s sheet in a home of two, over “Theo takes it” and “Theo did it”. Stands like “Not today?”.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody else?'**
+  String get choreTurnSomebodyElse;
+
   /// A choice: the turn moves to tomorrow
   ///
   /// In en, this message translates to:
@@ -12358,12 +12322,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I’ll take it'**
   String get choreTurnTake;
-
-  /// Label of a chore's plan: how often and who
-  ///
-  /// In en, this message translates to:
-  /// **'Plan'**
-  String get choreTurnPlanLabel;
 
   /// Button: the chore is no longer planned but kept
   ///
@@ -12428,7 +12386,7 @@ abstract class AppLocalizations {
   /// Over a chore's supplies: a tap puts one on the shopping list
   ///
   /// In en, this message translates to:
-  /// **'Something run out? Tap it and it’s on the list.'**
+  /// **'Something run out?'**
   String get choreSuppliesRunOut;
 
   /// Toast: one of a chore's supplies was put on a list
@@ -16184,6 +16142,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing else coming up.'**
   String get choreComingEmpty;
+
+  /// The Chores tab, under what comes up this week: a row that opens every other chore of the household (today’s, later ones, those without a day, those put away), each saying when it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything else'**
+  String get choreRest;
+
+  /// The Chores tab where nothing comes up this week: the row that opens every chore of the household. With something above it the same row says “Everything else”.
+  ///
+  /// In en, this message translates to:
+  /// **'All chores'**
+  String get choreAll;
 
   /// Who does a chore, when it is one person's and that is the reader. See choreWhoAlways.
   ///

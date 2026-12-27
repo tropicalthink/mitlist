@@ -169,10 +169,10 @@ void main() {
 
   test('a turn says why it is whose it is', () {
     String? why(CurrentChore c) => choreWhyWords(en, _turn(c), _people());
-    expect(why(_chore(did: const [('ana', 7)])), en.choreWhyRoundYou);
+    // Going round, or always one person's: the plan says that itself.
+    expect(why(_chore(did: const [('ana', 7)])), isNull);
+    expect(why(_chore(who: 'ana', people: const ['ana'])), isNull);
     expect(why(_chore(type: 'who-least-did-first')), en.choreWhyLeastYou);
-    expect(why(_chore(who: 'ana', people: const ['ana'])),
-        en.choreWhyAlways('Ana'));
     expect(why(_chore(handedFrom: 'ana', handedReason: 'taken')),
         en.choreWhyTakenYou('Ana'));
     expect(why(_chore(who: 'ben', handedFrom: 'me', handedReason: 'given')),

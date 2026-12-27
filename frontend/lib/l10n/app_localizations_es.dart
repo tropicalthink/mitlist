@@ -313,9 +313,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreSectionThisWeek => 'Esta semana';
 
   @override
-  String get choreSectionLater => 'Más adelante';
-
-  @override
   String choreDoneSnackbar(String choreTitle) {
     return 'Hecha: $choreTitle';
   }
@@ -350,10 +347,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get choreFailedUpdateSubtask =>
       'No se pudo actualizar la subtarea. Inténtalo de nuevo.';
-
-  @override
-  String get choreFailedAddSubtask =>
-      'No se pudo añadir la subtarea. Inténtalo de nuevo.';
 
   @override
   String get choreCreateListFirst => 'Crea primero una lista de la compra.';
@@ -564,9 +557,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get choreDetailDeleteBody =>
       'Esta tarea y su historial se eliminarán para siempre.';
-
-  @override
-  String get choreDetailDeleteSubtask => 'Eliminar subtarea';
 
   @override
   String get choreDetailSubtaskMarkNotDone => 'Marcar subtarea como no hecha';
@@ -7662,7 +7652,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreWhenNeeded => 'Cuando haga falta';
 
   @override
-  String get chorePutAwayTitle => 'Guardadas';
+  String get chorePutAwayTitle => 'Guardada';
 
   @override
   String choreLastDoneBy(String name, num days) {
@@ -7742,22 +7732,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreNotDoneYet => 'Sin hacer todavía';
 
   @override
-  String get choreWhyAlwaysYou => 'Esta siempre es tuya.';
-
-  @override
-  String choreWhyAlways(String name) {
-    return 'Esta siempre la hace $name.';
-  }
-
-  @override
-  String get choreWhyRoundYou => 'Va por turnos y ahora te toca a ti.';
-
-  @override
-  String choreWhyRound(String name) {
-    return 'Va por turnos y ahora le toca a $name.';
-  }
-
-  @override
   String get choreWhyLeastYou =>
       'Le toca a quien ha tenido menos que hacer últimamente. Esta vez, a ti.';
 
@@ -7800,6 +7774,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreTurnNotToday => '¿Hoy no?';
 
   @override
+  String get choreTurnSomebodyElse => '¿Otra persona?';
+
+  @override
   String get choreTurnTomorrow => 'Mañana';
 
   @override
@@ -7817,9 +7794,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get choreTurnTake => 'Lo hago yo';
-
-  @override
-  String get choreTurnPlanLabel => 'Plan';
 
   @override
   String get chorePutAwayAction => 'Guardarla';
@@ -7867,8 +7841,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get choreSuppliesRunOut =>
-      '¿Se ha acabado algo? Tócalo y estará en la lista.';
+  String get choreSuppliesRunOut => '¿Se ha acabado algo?';
 
   @override
   String choreSupplyAdded(String supply, String list) {
@@ -10780,6 +10753,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get choreComingEmpty => 'No hay nada más previsto.';
+
+  @override
+  String get choreRest => 'Todo lo demás';
+
+  @override
+  String get choreAll => 'Todas las tareas';
 
   @override
   String get choreWhoAlwaysYou => 'Siempre tú';

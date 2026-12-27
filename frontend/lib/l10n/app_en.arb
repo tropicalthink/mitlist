@@ -384,10 +384,6 @@
   "@choreSectionThisWeek": {
     "description": "Section header for this week's chores"
   },
-  "choreSectionLater": "Later",
-  "@choreSectionLater": {
-    "description": "Section header for future chores"
-  },
   "choreDoneSnackbar": "{choreTitle} done",
   "@choreDoneSnackbar": {
     "description": "Snackbar when a chore is marked done",
@@ -438,10 +434,6 @@
   "choreFailedUpdateSubtask": "Failed to update subtask. Please try again.",
   "@choreFailedUpdateSubtask": {
     "description": "Error snackbar when subtask update fails"
-  },
-  "choreFailedAddSubtask": "Failed to add subtask. Please try again.",
-  "@choreFailedAddSubtask": {
-    "description": "Error snackbar when subtask creation fails"
   },
   "choreCreateListFirst": "Create a shopping list first.",
   "@choreCreateListFirst": {
@@ -666,10 +658,6 @@
   "choreDetailDeleteBody": "This will permanently delete this chore and its history.",
   "@choreDetailDeleteBody": {
     "description": "Dialog body for chore deletion"
-  },
-  "choreDetailDeleteSubtask": "Delete subtask",
-  "@choreDetailDeleteSubtask": {
-    "description": "Tooltip for deleting a subtask"
   },
   "choreDetailSubtaskMarkNotDone": "Mark subtask as not done",
   "@choreDetailSubtaskMarkNotDone": {
@@ -9218,7 +9206,7 @@
   },
   "chorePutAwayTitle": "Put away",
   "@chorePutAwayTitle": {
-    "description": "Heading over chores that are not planned now"
+    "description": "At the end of a chore’s row, where others say their day: it is not planned now"
   },
   "choreLastDoneBy": "{days, plural, =0{{name} did it today} =1{{name} did it yesterday} other{{name} did it {days} days ago}}",
   "@choreLastDoneBy": {
@@ -9282,32 +9270,6 @@
   "choreNotDoneYet": "Not done yet",
   "@choreNotDoneYet": {
     "description": "On a chore nobody has done so far"
-  },
-  "choreWhyAlwaysYou": "This one is always yours.",
-  "@choreWhyAlwaysYou": {
-    "description": "Why a turn is the reader's: the chore has one person"
-  },
-  "choreWhyAlways": "{name} always does this one.",
-  "@choreWhyAlways": {
-    "description": "Why a turn is someone's: the chore has one person",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "choreWhyRoundYou": "It goes round, and now it’s you.",
-  "@choreWhyRoundYou": {
-    "description": "Why a turn is the reader's: it goes round"
-  },
-  "choreWhyRound": "It goes round, and now it’s {name}.",
-  "@choreWhyRound": {
-    "description": "Why a turn is someone's: it goes round",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "choreWhyLeastYou": "It goes to whoever had the least to do lately. This time that’s you.",
   "@choreWhyLeastYou": {
@@ -9377,6 +9339,10 @@
   "@choreTurnNotToday": {
     "description": "Over the choices to put a turn off"
   },
+  "choreTurnSomebodyElse": "Somebody else?",
+  "@choreTurnSomebodyElse": {
+    "description": "A chore’s sheet in a home of two, over “Theo takes it” and “Theo did it”. Stands like “Not today?”."
+  },
   "choreTurnTomorrow": "Tomorrow",
   "@choreTurnTomorrow": {
     "description": "A choice: the turn moves to tomorrow"
@@ -9406,10 +9372,6 @@
   "choreTurnTake": "I’ll take it",
   "@choreTurnTake": {
     "description": "Button on a housemate's turn: the reader takes it over"
-  },
-  "choreTurnPlanLabel": "Plan",
-  "@choreTurnPlanLabel": {
-    "description": "Label of a chore's plan: how often and who"
   },
   "chorePutAwayAction": "Put it away",
   "@chorePutAwayAction": {
@@ -9498,7 +9460,7 @@
       }
     }
   },
-  "choreSuppliesRunOut": "Something run out? Tap it and it’s on the list.",
+  "choreSuppliesRunOut": "Something run out?",
   "@choreSuppliesRunOut": {
     "description": "Over a chore's supplies: a tap puts one on the shopping list"
   },
@@ -13425,6 +13387,14 @@
   "choreComingEmpty": "Nothing else coming up.",
   "@choreComingEmpty": {
     "description": "Under Coming up on the Chores tab, when no other chore is planned"
+  },
+  "choreRest": "Everything else",
+  "@choreRest": {
+    "description": "The Chores tab, under what comes up this week: a row that opens every other chore of the household (today’s, later ones, those without a day, those put away), each saying when it is."
+  },
+  "choreAll": "All chores",
+  "@choreAll": {
+    "description": "The Chores tab where nothing comes up this week: the row that opens every chore of the household. With something above it the same row says “Everything else”."
   },
   "choreWhoAlwaysYou": "Always you",
   "@choreWhoAlwaysYou": {
