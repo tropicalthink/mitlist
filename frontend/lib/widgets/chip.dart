@@ -7,6 +7,7 @@ class AppChip extends StatelessWidget {
   const AppChip({
     super.key,
     required this.label,
+    this.detail,
     this.selected = false,
     this.onSelected,
     this.onLongPress,
@@ -17,6 +18,9 @@ class AppChip extends StatelessWidget {
   });
 
   final String label;
+
+  /// What there is to know of it, quieter, after its name.
+  final String? detail;
   final bool selected;
   final ValueChanged<bool>? onSelected;
 
@@ -89,6 +93,21 @@ class AppChip extends StatelessWidget {
                   ?.copyWith(color: foregroundColor),
             ),
           ),
+          if (detail case final detail?) ...[
+            const SizedBox(width: MitlistSpacing.space2),
+            Flexible(
+              child: Text(
+                detail,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: foregroundColor),
+              ),
+            ),
+          ],
         ],
       ),
     );

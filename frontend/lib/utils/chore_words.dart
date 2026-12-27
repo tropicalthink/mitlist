@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../l10n/app_localizations.dart';
 import '../models/chore_models.dart';
 import '../models/group_models.dart' show GroupMemberProfile;
+import 'area_week.dart';
 import 'calendar_days.dart';
 import 'chore_day.dart';
 import 'chore_turn.dart';
@@ -222,3 +223,9 @@ String? choreWhyWords(
       return mine ? l10n.choreWhyRoundYou : l10n.choreWhyRound(name);
   }
 }
+
+/// Nobody got to it in the last round of the plan. It names nobody.
+String areaLeftWords(AppLocalizations l10n, AreaWeek area) =>
+    (area.plan?.everyWeeks ?? 1) == 1
+        ? l10n.areaNotDone
+        : l10n.areaNotDoneBefore;

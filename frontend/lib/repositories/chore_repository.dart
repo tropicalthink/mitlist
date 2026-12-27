@@ -1687,14 +1687,18 @@ class ChoreRepository {
   /// Makes the household's cleaning plan [planId] or changes it: [request] as
   /// the server takes it, and in [show] what the server knows by itself (who
   /// is away, when the week ends there).
-  Future<void> saveCleaningPlan(
+  Future<Map<String, dynamic>?> saveCleaningPlan(
     String groupId,
     String planId,
     Map<String, dynamic> request, {
     Map<String, dynamic> show = const {},
-  }) =>
-      _queuePlanOp(_savePlanOpType, groupId, planId,
-          {'request': request, if (show.isNotEmpty) 'show': show});
+  }) async {
+    Map<String, dynamic>? kept;
+    await _queuePlanOp(_savePlanOpType, groupId, planId,
+        {'request': request, if (show.isNotEmpty) 'show': show},
+        before: (entries) => kept = keptOfCleaning(entries));
+    return kept;
+  }
 
   /// Stops the plan. The answer starts it again ([startCleaningPlanAgain]);
   /// null when there was none.

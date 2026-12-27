@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -25,15 +26,18 @@ import '../../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
+import '../../providers/oauth_provider.dart';
 import '../../providers/thread_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/chore_actions.dart';
 import '../../services/group_id_validator.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart' show SseEvent;
+import '../../sheets/area_week_sheet.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../sheets/chore_turn_sheet.dart';
 import '../../sheets/chore_zones_sheet.dart';
+import '../../sheets/cleaning_plan_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/active_group_context.dart';
@@ -47,6 +51,7 @@ import '../../utils/chore_note.dart';
 import '../../utils/chore_starter.dart';
 import '../../utils/chore_turn.dart';
 import '../../utils/chore_words.dart';
+import '../../utils/cleaning_draft.dart';
 import '../../utils/cleaning_plan.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/connection_trouble.dart';
@@ -68,8 +73,10 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/chores/chore_note_view.dart';
 import '../../widgets/chores/chore_parts.dart';
+import '../../widgets/chores/plan_table.dart';
 import '../../widgets/day_heading.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/link_row.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/moving_rows.dart';
@@ -78,7 +85,10 @@ import 'chore_lines.dart';
 import 'chore_rows.dart';
 import 'chore_starter_screen.dart';
 
-enum _ChoreMenuAction { starter, away, manageZones }
+enum _ChoreMenuAction { starter, plan, away, manageZones }
+
+/// What stands under the note.
+enum _Under { coming, lately, plan }
 
 /// The household's chores as a note to the reader: whose they are today in a
 /// few sentences that write themselves anew, and under it what comes up or
@@ -140,8 +150,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   /// The housemate whose badge is pressed.
   String? _about;
 
-  /// Under the note: what was done, instead of what comes up.
-  bool _lately = false;
+  /// What was picked to stand under the note; null for what the household
+  /// lives by: its plan where it has one, else what comes up.
+  _Under? _under;
 
   /// What to press in a home without chores, for as long as this visit
   /// lasts.
@@ -443,7 +454,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     _writeAnew();
     _open = _about = null;
     _thanks = null;
-    _lately = _suggests = _read = false;
+    _under = null;
+    _suggests = _read = false;
     _laterOpen = _neededOpen = _putAwayOpen = _asked = false;
     _askShown = null;
     _startAgainQuiet = null;
@@ -873,6 +885,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     final gid = _groupId;
     final turn = _turn(id);
     if (gid == null || turn == null || _crossed.containsKey(id)) return;
+    if (turn.area != null) return _openArea(turn);
     await openChoreTurn(
       context,
       ref,
@@ -884,6 +897,67 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     );
   }
 
+  /// A week of an area of the plan: the open one, or the one from [on].
+  Future<void> _openArea(ChoreTurn area, {DateTime? on}) => openAreaWeek(
+        context,
+        ref,
+        groupId: _groupId!,
+        area: area.chore,
+        people: _people,
+        on: on,
+        onDone: () => _done(area.id),
+        onTick: (part, ticked, {required all}) =>
+            _tick(area, part, ticked, all: all),
+        onSwap: (plan, week, a, b) async {
+          final now = _turn(area.id)?.area;
+          if (now != null && week == _plan?.weekOn) return _swap(now, a, b);
+          await _actions.swap(plan, week, a, b);
+        },
+        onChange: _writePlan,
+        afterChange: () => _settle(const {}),
+      );
+
+  /// The household's cleaning plan, written or changed.
+  Future<void> _writePlan() async {
+    MomentDirector.of(context).touch();
+    final gid = _groupId;
+    if (gid == null) return;
+    final repo = await ref.read(choreRepositoryProvider.future);
+    final chores = await repo.getCurrentChoresOnce(gid);
+    if (!mounted || _groupId != gid) return;
+    final answer = await CleaningPlanSheet.show(
+      context,
+      groupId: gid,
+      living: _order,
+      people: _people,
+      chores: chores,
+      zones: _activeZones() ?? const [],
+      away: _away ?? const [],
+    );
+    if (!mounted || _groupId != gid) return;
+    final plan = cleaningPlanOf(chores);
+    if (answer is CleaningDraft) {
+      if (!answer.changed) return;
+      setState(() {
+        _under = null;
+        _zoneFilter = null;
+      });
+      await _actions.savePlan(answer);
+    } else if (answer == CleaningPlanSheet.stop && plan != null) {
+      await _actions.stopPlan(plan);
+    } else {
+      return;
+    }
+    await _settle(const {});
+  }
+
+  /// A plan can be made: the server has them, the household has none, and
+  /// there is somebody to swap with.
+  bool get _plansOffered =>
+      _plan == null &&
+      _order.length > 1 &&
+      (ref.watch(cleaningPlanOfferedProvider).valueOrNull ?? false);
+
   Future<void> _tick(ChoreTurn turn, ChoreSubtask part, bool ticked,
       {required bool all}) async {
     final id = turn.id;
@@ -892,18 +966,11 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     _allTicked?.cancel();
     if (all) {
       // The last one drawn, then the chore.
-      _allTicked = Timer(const Duration(milliseconds: 420), () {
+      _allTicked = Timer(MitlistAnimations.lastPart, () {
         if (mounted) unawaited(_done(id));
       });
     }
-    try {
-      final repo = await ref.read(choreRepositoryProvider.future);
-      await repo.tickSubtaskOfflineFirst(turn.chore, part.id, ticked,
-          me: _myUserId);
-    } catch (e, st) {
-      reportSilentFailure(e, st);
-      if (mounted) AppToast.error(context, _l10n.choreFailedUpdateSubtask);
-    }
+    await _actions.tick(turn, part, ticked);
   }
 
   /// Thanks for what somebody did, or taken back.
@@ -975,7 +1042,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     // The new one is on screen, wherever it is filed.
     setState(() {
       _zoneFilter = null;
-      _lately = false;
+      _under = _Under.coming;
     });
     await _paintCreated();
   }
@@ -1180,13 +1247,16 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   Future<void> _openStarter() async {
     final gid = _groupId;
     if (gid == null) return;
-    await ChoreStarterScreen.open(
+    final plans = _plansOffered;
+    final answer = await ChoreStarterScreen.open(
       context,
       groupId: gid,
       existingChoreNames: [for (final c in _current) c.chore.name],
       order: _order,
       away: _away ?? const [],
+      offersPlan: plans,
     );
+    if (answer == ChoreStarterScreen.plan && mounted) await _writePlan();
   }
 
   /// Who lives here, in the order a rotation goes.
@@ -1625,6 +1695,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
           switch (action) {
             case _ChoreMenuAction.starter:
               _openStarter();
+            case _ChoreMenuAction.plan:
+              _writePlan();
             case _ChoreMenuAction.away:
               _setAway();
             case _ChoreMenuAction.manageZones:
@@ -1636,6 +1708,11 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
             value: _ChoreMenuAction.starter,
             child: Text(l10n.choreStarterOpen),
           ),
+          if (_plan != null || _plansOffered)
+            PopupMenuItem(
+              value: _ChoreMenuAction.plan,
+              child: Text(_plan == null ? l10n.planMake : l10n.planChange),
+            ),
           // Only on a server with away mode, and with someone to pass turns
           // to.
           if (_away != null && _people.names.length > 1)
@@ -1672,6 +1749,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
           if (c.turn != null) c.id,
     };
     final any = turns.isNotEmpty;
+    final under = switch (_under) {
+      _Under.plan || null => _plan == null ? _Under.coming : _Under.plan,
+      final picked => picked,
+    };
     final zones = [
       for (final zone in _activeZones() ?? const <String>[])
         if (turns.any((t) => t.chore.category == zone)) zone,
@@ -1702,17 +1783,23 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         const SliverToBoxAdapter(child: Divider(height: 1)),
         SliverToBoxAdapter(
           child: _Chips(
-            lately: _lately,
-            onLately: (lately) => setState(() => _lately = lately),
+            under: under,
+            plan: _plan != null,
+            onUnder: (picked) => setState(() => _under = picked),
             zone: zone,
-            onZone: filters ? () => _pickZone(zones, zone) : null,
+            // The plan is whole.
+            onZone: filters && under != _Under.plan
+                ? () => _pickZone(zones, zone)
+                : null,
           ),
         ),
         MovingRows(
-          view: (_groupId, _lately, zone, about),
-          rows: _lately
-              ? _latelyRows(l10n, shown, about, now)
-              : _comingRows(l10n, shown, about),
+          view: (_groupId, under, zone, about),
+          rows: switch (under) {
+            _Under.lately => _latelyRows(l10n, shown, about, now),
+            _Under.plan => [_planTable(l10n, _plan!, turns)],
+            _Under.coming => _comingRows(l10n, shown, about),
+          },
         ),
       ],
     ];
@@ -1789,6 +1876,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
           people: _people,
           onTick: (part, ticked, {required all}) =>
               _tick(turn, part, ticked, all: all),
+          noteOf: (part) => turn.area?.leftOver(part) ?? false
+              ? areaLeftWords(l10n, turn.area!)
+              : null,
         ),
         const SizedBox(height: MitlistSpacing.sm),
         Wrap(
@@ -1838,10 +1928,22 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
             ],
           ),
           const SizedBox(height: MitlistSpacing.md),
-          AppButton(
-            text: l10n.choreStarterOpen,
-            variant: AppButtonVariant.outline,
-            onPressed: _openStarter,
+          Wrap(
+            spacing: MitlistSpacing.sm,
+            runSpacing: MitlistSpacing.sm,
+            children: [
+              AppButton(
+                text: l10n.choreStarterOpen,
+                variant: AppButtonVariant.outline,
+                onPressed: _openStarter,
+              ),
+              if (_plansOffered)
+                AppButton(
+                  text: l10n.planMake,
+                  variant: AppButtonVariant.outline,
+                  onPressed: _writePlan,
+                ),
+            ],
           ),
         ],
       ),
@@ -1949,7 +2051,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     for (final t in turns) {
       if (t.over || t.isNow || t.area != null) continue;
       if (t.place == ChorePlace.putAway) {
-        putAway.add(t);
+        // What went into the plan is there.
+        if (t.chore.restsInPlan == null) putAway.add(t);
       } else if (t.due == null) {
         needed.add(t);
       } else if (about == null || t.holder == about) {
@@ -1998,10 +2101,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
           ],
         ];
 
-    if (coming.isEmpty && later.isEmpty && needed.isEmpty && putAway.isEmpty) {
-      return [_nothingHere('chores-coming-empty', l10n.choreComingEmpty)];
-    }
     return [
+      if (coming.isEmpty && later.isEmpty && needed.isEmpty && putAway.isEmpty)
+        _nothingHere('chores-coming-empty', l10n.choreComingEmpty),
       ...coming.map(row),
       ...fold('chores-later', l10n.choreSectionLater, later, _laterOpen,
           () => _laterOpen = !_laterOpen),
@@ -2010,9 +2112,57 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
             () => _neededOpen = !_neededOpen),
         ...fold('chores-put-away', l10n.chorePutAwayTitle, putAway,
             _putAwayOpen, () => _putAwayOpen = !_putAwayOpen),
+        if (_plansOffered)
+          (
+            id: 'chores-make-plan',
+            build: () => LinkRow(
+                  label: l10n.planMake,
+                  subtitle: l10n.planWhy,
+                  chevron: false,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                  onTap: _writePlan,
+                ),
+          ),
       ],
     ];
   }
+
+  /// Who has what of the cleaning plan, this week and the next three.
+  MovingRow _planTable(
+          AppLocalizations l10n, CleaningPlan plan, List<ChoreTurn> turns) =>
+      (
+        id: 'plan',
+        build: () {
+          final areas = {
+            for (final t in turns)
+              if (t.area != null) t.id: t,
+          };
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+            child: PlanTable(
+              plan: plan,
+              people: _people,
+              names: {
+                for (final t in areas.values) t.id: t.name,
+              },
+              now: {
+                for (final MapEntry(key: id, value: t) in areas.entries)
+                  id: (
+                    who: t.area!.holders,
+                    doneBy: _crossed[id]?.by ?? t.area!.done?.by,
+                  ),
+              },
+              corner: PlanWord(l10n.commonChange,
+                  label: l10n.planChange, onTap: _writePlan),
+              onCell: (area, ahead) => unawaited(_openArea(
+                areas[area]!,
+                on: ahead == 0 ? null : plan.week(ahead).on,
+              )),
+            ),
+          );
+        },
+      );
 
   MovingRow _nothingHere(String id, String words) => (
         id: id,
@@ -2090,20 +2240,59 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
 }
 
 /// What the rows under the note show, and where in the home.
-class _Chips extends StatelessWidget {
+class _Chips extends StatefulWidget {
   const _Chips({
-    required this.lately,
-    required this.onLately,
+    required this.under,
+    required this.plan,
+    required this.onUnder,
     required this.zone,
     required this.onZone,
   });
 
-  final bool lately;
-  final ValueChanged<bool> onLately;
+  final _Under under;
+
+  /// The household has a cleaning plan.
+  final bool plan;
+  final ValueChanged<_Under> onUnder;
   final String? zone;
 
   /// Null where there is nothing to narrow.
   final VoidCallback? onZone;
+
+  @override
+  State<_Chips> createState() => _ChipsState();
+}
+
+class _ChipsState extends State<_Chips> {
+  final _chips = {for (final under in _Under.values) under: GlobalKey()};
+
+  @override
+  void initState() {
+    super.initState();
+    _show();
+  }
+
+  @override
+  void didUpdateWidget(_Chips old) {
+    super.didUpdateWidget(old);
+    if (old.under != widget.under) _show();
+  }
+
+  /// What is on is in sight, on a narrow phone too.
+  void _show() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final at = _chips[widget.under]!.currentContext;
+        final chip = at?.findRenderObject();
+        if (!mounted || at == null || chip == null) return;
+        final position = Scrollable.of(at).position;
+        final line = RenderAbstractViewport.of(chip);
+        final last = line.getOffsetToReveal(chip, 1).offset + MitlistSpacing.md;
+        final first =
+            line.getOffsetToReveal(chip, 0).offset - MitlistSpacing.md;
+        final to = math
+            .min(math.max(position.pixels, last), first)
+            .clamp(position.minScrollExtent, position.maxScrollExtent);
+        if (to != position.pixels) position.jumpTo(to);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -2119,20 +2308,23 @@ class _Chips extends StatelessWidget {
       child: Row(
         spacing: MitlistSpacing.sm,
         children: [
-          AppChip(
-            label: l10n.choreComingTitle,
-            selected: !lately,
-            onSelected: (_) => onLately(false),
-          ),
-          AppChip(
-            label: l10n.choreDoneLatelyTitle,
-            selected: lately,
-            onSelected: (_) => onLately(true),
-          ),
-          if (onZone case final pick?)
+          for (final (under, label) in [
+            (_Under.coming, l10n.choreComingTitle),
+            (_Under.lately, l10n.choreDoneLatelyTitle),
+            if (widget.plan) (_Under.plan, l10n.planTab),
+          ])
+            KeyedSubtree(
+              key: _chips[under],
+              child: AppChip(
+                label: label,
+                selected: under == widget.under,
+                onSelected: (_) => widget.onUnder(under),
+              ),
+            ),
+          if (widget.onZone case final pick?)
             AppChip(
-              label: zone ?? l10n.choreZoneAll,
-              selected: zone != null,
+              label: widget.zone ?? l10n.choreZoneAll,
+              selected: widget.zone != null,
               onSelected: (_) => pick(),
             ),
         ],

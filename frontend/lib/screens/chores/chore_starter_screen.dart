@@ -19,6 +19,7 @@ import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/chore_icon.dart';
 import '../../widgets/fitting_title.dart';
+import '../../widgets/link_row.dart';
 import '../../widgets/mitlist_app_bar.dart';
 
 /// Common chores by room, the usual ones ticked: a home's chores set up in
@@ -31,9 +32,13 @@ class ChoreStarterScreen extends ConsumerStatefulWidget {
     this.existingChoreNames = const [],
     this.order = const [],
     this.away = const [],
+    this.offersPlan = false,
   });
 
   final String groupId;
+
+  /// Whoever would rather share the cleaning by areas finds the way here.
+  final bool offersPlan;
 
   /// Who lives here, in the order a rotation goes, and who is away: each
   /// chore says at once with whom it starts.
@@ -43,25 +48,31 @@ class ChoreStarterScreen extends ConsumerStatefulWidget {
   /// The household's chores, so the page leaves out what it already has.
   final List<String> existingChoreNames;
 
-  /// Opens the page; resolves the number of chores added (0 when none).
-  static Future<int> open(
+  /// What the page answers when a cleaning plan is wanted instead.
+  static const Object plan = #plan;
+
+  /// Opens the page; resolves the number of chores added (0 when none), or
+  /// [plan].
+  static Future<Object> open(
     BuildContext context, {
     required String groupId,
     List<String> existingChoreNames = const [],
     List<String> order = const [],
     List<MemberAway> away = const [],
+    bool offersPlan = false,
   }) async {
-    final added = await Navigator.of(context).push<int>(
+    final answer = await Navigator.of(context).push<Object>(
       MaterialPageRoute(
         builder: (_) => ChoreStarterScreen(
           groupId: groupId,
           existingChoreNames: existingChoreNames,
           order: order,
           away: away,
+          offersPlan: offersPlan,
         ),
       ),
     );
-    return added ?? 0;
+    return answer ?? 0;
   }
 
   @override
@@ -179,6 +190,12 @@ class _ChoreStarterScreenState extends ConsumerState<ChoreStarterScreen> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          if (widget.offersPlan)
+            LinkRow(
+              label: l10n.planMake,
+              subtitle: l10n.planWhy,
+              onTap: () => Navigator.of(context).pop(ChoreStarterScreen.plan),
+            ),
           for (final r in rooms) ...[
             const SizedBox(height: MitlistSpacing.lg),
             Semantics(

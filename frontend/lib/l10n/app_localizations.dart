@@ -15843,6 +15843,270 @@ abstract class AppLocalizations {
   /// **'The plan couldn’t be changed. Try again.'**
   String get planFailed;
 
+  /// The chip that shows the cleaning plan, beside "Coming up" and "Done lately".
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get planTab;
+
+  /// The heading of the open week in the cleaning plan's table, beside dates. Very little room.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get planNow;
+
+  /// The last row of the cleaning plan's table: whoever has no area that week.
+  ///
+  /// In en, this message translates to:
+  /// **'Week off'**
+  String get planWeekOff;
+
+  /// Screen reader: an area of the cleaning plan that nobody has yet.
+  ///
+  /// In en, this message translates to:
+  /// **'nobody yet'**
+  String get planNobody;
+
+  /// Screen reader: who has an area of the cleaning plan this week.
+  ///
+  /// In en, this message translates to:
+  /// **'{area}, now: {who}'**
+  String planCellNow(String area, String who);
+
+  /// Screen reader: who has an area of the cleaning plan in a week to come.
+  ///
+  /// In en, this message translates to:
+  /// **'{area}, {from} to {until}: {who}'**
+  String planCell(String area, String from, String until, String who);
+
+  /// Screen reader: {name} has done the area this week. Goes into planCellNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, done'**
+  String planCellDone(String name);
+
+  /// Under a part of an area in the cleaning plan that was left the week before. Names nobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done last week'**
+  String get areaNotDone;
+
+  /// As areaNotDone, in a plan that swaps every two or four weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done last time'**
+  String get areaNotDoneBefore;
+
+  /// The cleaning plan: who gets the area the week after. {names} are first names.
+  ///
+  /// In en, this message translates to:
+  /// **'Then it goes to {names}.'**
+  String areaThen(String names);
+
+  /// The same where the reader gets it.
+  ///
+  /// In en, this message translates to:
+  /// **'Then it’s yours.'**
+  String get areaThenYou;
+
+  /// Over the people to swap a week of the cleaning plan with, each with the area they have then.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap with'**
+  String get areaSwapTitle;
+
+  /// The same where two housemates share the area: for {name}.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} swaps with'**
+  String areaSwapTitleOf(String name);
+
+  /// Screen reader: a housemate's area is swapped with the reader's.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap with you'**
+  String get areaSwapWithYou;
+
+  /// Screen reader: the first and last day of a week in the cleaning plan.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {until}'**
+  String planDates(String from, String until);
+
+  /// Opens the cleaning plan to change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the plan'**
+  String get planChange;
+
+  /// The household's cleaning plan: everyone has an area for the week, then all swap.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning plan'**
+  String get planTitle;
+
+  /// Under "Make a cleaning plan": what it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone takes an area for the week, then you all swap.'**
+  String get planWhy;
+
+  /// Opens the cleaning plan, already filled in, to start it.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a cleaning plan'**
+  String get planMake;
+
+  /// The button under the new cleaning plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the plan'**
+  String get planStart;
+
+  /// A toast with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan has started'**
+  String get planStarted;
+
+  /// A toast with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan changed'**
+  String get planChanged;
+
+  /// Ends the cleaning plan; the chores that went into it are back.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the plan'**
+  String get planStop;
+
+  /// A toast with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan has stopped'**
+  String get planStopped;
+
+  /// The sentence of the cleaning plan: {every} is planEveryWeeks, {day} a weekday; both are pressed to change them. No punctuation right after either.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap {every} on {day}'**
+  String planSwapEvery(String every, String day);
+
+  /// Goes into planSwapEvery, and alone on a chip.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{every week} other{every {count} weeks}}'**
+  String planEveryWeeks(int count);
+
+  /// {who} is planEveryone or a list of first names, pressed to change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Who’s in: {who}'**
+  String planWho(String who);
+
+  /// Screen reader: what the blank in planWho is about.
+  ///
+  /// In en, this message translates to:
+  /// **'Who’s in'**
+  String get planWhoLabel;
+
+  /// Goes into planWho: whoever lives there, also who moves in later.
+  ///
+  /// In en, this message translates to:
+  /// **'everyone'**
+  String get planEveryone;
+
+  /// The last row of the table where two share an area instead of weeks off.
+  ///
+  /// In en, this message translates to:
+  /// **'No weeks off'**
+  String get planNoWeekOff;
+
+  /// A choice in the cleaning plan, for more people than areas.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks off in between'**
+  String get planOffTitle;
+
+  /// Under planOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'There are more of you than areas, so everyone gets a week off in turn.'**
+  String get planOffWhy;
+
+  /// The other choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Two share an area'**
+  String get planShareTitle;
+
+  /// Under planShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody sits out: whoever has no area joins somebody.'**
+  String get planShareWhy;
+
+  /// Weekly chores of the household that say the same as an area. They rest while the plan runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes into the plan: {chores}.'**
+  String planTakes(String chores);
+
+  /// Beside planTakes: those chores stay as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep separate'**
+  String get planTakesKeep;
+
+  /// After planTakesKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays separate: {chores}.'**
+  String planKeeps(String chores);
+
+  /// Beside planKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Put into the plan'**
+  String get planTakesPut;
+
+  /// Under the plan while it is changed.
+  ///
+  /// In en, this message translates to:
+  /// **'This week stays as it is.'**
+  String get planStays;
+
+  /// The same where the open week is not a week long. {day} is a short date.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays as it is until {day}.'**
+  String planStaysUntil(String day);
+
+  /// Takes an area out of the plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {area}'**
+  String planAreaRemove(String area);
+
+  /// Screen reader: the field for an area of one's own.
+  ///
+  /// In en, this message translates to:
+  /// **'New area'**
+  String get planAreaNew;
+
+  /// In that field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Cellar'**
+  String get planAreaHint;
+
+  /// A chip: name an area or a subtask of one's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get planOther;
+
   /// Button under the subtasks of a chore on the note: opens everything about its turn. Also what a long press does.
   ///
   /// In en, this message translates to:

@@ -307,6 +307,40 @@ class SentenceLine extends StatelessWidget {
       );
 }
 
+/// A sentence with blanks in it. [words] has a [gap] where each goes.
+class WrittenSentence extends StatelessWidget {
+  const WrittenSentence({super.key, required this.words, required this.blanks});
+
+  final String words;
+  final List<Widget> blanks;
+
+  /// Stands in [words] for the blank at [i].
+  static String gap(int i) => String.fromCharCode(_gaps + i);
+  static const int _gaps = 0xE000;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = writtenStyle(context);
+    final plain = style.copyWith(
+      fontWeight: FontWeight.w500,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      // As wide as a space is.
+      spacing: MediaQuery.textScalerOf(context).scale(style.fontSize!) * 0.27,
+      children: [
+        for (final word in words.split(' '))
+          if (word.length == 1 && word.codeUnitAt(0) >= _gaps)
+            blanks[word.codeUnitAt(0) - _gaps]
+          else
+            // The blanks say what they are about.
+            ExcludeSemantics(child: Text(word, style: plain)),
+      ],
+    );
+  }
+}
+
 /// A subtask as it is written: an empty box and the words beside it. The
 /// last one is the line the [next] goes on.
 class WrittenPart extends StatelessWidget {

@@ -10554,6 +10554,173 @@ class AppLocalizationsNl extends AppLocalizations {
       'Het rooster kon niet worden gewijzigd. Probeer het opnieuw.';
 
   @override
+  String get planTab => 'Rooster';
+
+  @override
+  String get planNow => 'Nu';
+
+  @override
+  String get planWeekOff => 'Vrij';
+
+  @override
+  String get planNobody => 'nog niemand';
+
+  @override
+  String planCellNow(String area, String who) {
+    return '$area, nu: $who';
+  }
+
+  @override
+  String planCell(String area, String from, String until, String who) {
+    return '$area, $from tot en met $until: $who';
+  }
+
+  @override
+  String planCellDone(String name) {
+    return '$name, gedaan';
+  }
+
+  @override
+  String get areaNotDone => 'Vorige week niet gedaan';
+
+  @override
+  String get areaNotDoneBefore => 'Vorige keer niet gedaan';
+
+  @override
+  String areaThen(String names) {
+    return 'Daarna: $names.';
+  }
+
+  @override
+  String get areaThenYou => 'Daarna ben jij aan de beurt.';
+
+  @override
+  String get areaSwapTitle => 'Ruilen met';
+
+  @override
+  String areaSwapTitleOf(String name) {
+    return '$name ruilt met';
+  }
+
+  @override
+  String get areaSwapWithYou => 'Ruilen met jou';
+
+  @override
+  String planDates(String from, String until) {
+    return '$from tot en met $until';
+  }
+
+  @override
+  String get planChange => 'Rooster wijzigen';
+
+  @override
+  String get planTitle => 'Schoonmaakrooster';
+
+  @override
+  String get planWhy =>
+      'Iedereen neemt een week een ruimte voor z’n rekening, daarna wisselen jullie.';
+
+  @override
+  String get planMake => 'Schoonmaakrooster maken';
+
+  @override
+  String get planStart => 'Rooster starten';
+
+  @override
+  String get planStarted => 'Het rooster loopt';
+
+  @override
+  String get planChanged => 'Rooster gewijzigd';
+
+  @override
+  String get planStop => 'Stoppen met het rooster';
+
+  @override
+  String get planStopped => 'Het rooster is gestopt';
+
+  @override
+  String planSwapEvery(String every, String day) {
+    return 'Wisselen $every op $day';
+  }
+
+  @override
+  String planEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'om de $count weken',
+      one: 'elke week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planWho(String who) {
+    return 'Wie doet mee: $who';
+  }
+
+  @override
+  String get planWhoLabel => 'Wie doet mee';
+
+  @override
+  String get planEveryone => 'iedereen';
+
+  @override
+  String get planNoWeekOff => 'Niemand vrij';
+
+  @override
+  String get planOffTitle => 'Af en toe een week vrij';
+
+  @override
+  String get planOffWhy =>
+      'Jullie zijn met meer mensen dan ruimtes, dus om de beurt is er iemand vrij.';
+
+  @override
+  String get planShareTitle => 'Met z’n tweeën in één ruimte';
+
+  @override
+  String get planShareWhy =>
+      'Niemand slaat over: wie geen ruimte heeft, doet met iemand mee.';
+
+  @override
+  String planTakes(String chores) {
+    return 'Gaat mee in het rooster: $chores.';
+  }
+
+  @override
+  String get planTakesKeep => 'Apart houden';
+
+  @override
+  String planKeeps(String chores) {
+    return 'Blijft apart: $chores.';
+  }
+
+  @override
+  String get planTakesPut => 'In het rooster zetten';
+
+  @override
+  String get planStays => 'Deze week blijft zoals hij is.';
+
+  @override
+  String planStaysUntil(String day) {
+    return 'Tot $day blijft het zoals het is.';
+  }
+
+  @override
+  String planAreaRemove(String area) {
+    return '$area verwijderen';
+  }
+
+  @override
+  String get planAreaNew => 'Nieuwe ruimte';
+
+  @override
+  String get planAreaHint => 'bijv. Kelder';
+
+  @override
+  String get planOther => 'Iets anders';
+
+  @override
   String get choreNoteOpen => 'Meer';
 
   @override

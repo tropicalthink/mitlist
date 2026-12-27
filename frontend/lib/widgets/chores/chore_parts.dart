@@ -24,6 +24,7 @@ class ChoreParts extends StatefulWidget {
     required this.people,
     required this.onTick,
     this.onDelete,
+    this.noteOf,
     this.style,
   });
 
@@ -34,6 +35,9 @@ class ChoreParts extends StatefulWidget {
   final void Function(ChoreSubtask part, bool ticked, {required bool all})
       onTick;
   final ValueChanged<ChoreSubtask>? onDelete;
+
+  /// What there is to say about one of them, under its words.
+  final String? Function(ChoreSubtask part)? noteOf;
   final TextStyle? style;
 
   @override
@@ -73,6 +77,7 @@ class _ChorePartsState extends State<ChoreParts> {
             key: ValueKey('chore-part-${part.id}'),
             builder: (context) {
               final ticked = _ticked(part);
+              final note = ticked ? null : widget.noteOf?.call(part);
               final by = part.completed && part.tickedBy != null
                   ? part.tickedBy
                   : widget.people.me;
@@ -90,7 +95,7 @@ class _ChorePartsState extends State<ChoreParts> {
                     child: AppTap(
                       button: false,
                       checked: ticked,
-                      label: part.title,
+                      label: note == null ? part.title : '${part.title}, $note',
                       hint: ticked
                           ? l10n.choreDetailSubtaskMarkNotDone
                           : l10n.choreDetailSubtaskMarkDone,
@@ -112,14 +117,27 @@ class _ChorePartsState extends State<ChoreParts> {
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                   vertical: MitlistSpacing.sm),
-                              child: InkStrikeText(
-                                text: part.title,
-                                struck: ticked,
-                                style: style,
-                                hand: ink.hand,
-                                ink: ink.ink,
-                                delay: InkStroke.strokeTime(1) * 0.5,
-                                maxLines: InkStrikeText.linesFor(context),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  InkStrikeText(
+                                    text: part.title,
+                                    struck: ticked,
+                                    style: style,
+                                    hand: ink.hand,
+                                    ink: ink.ink,
+                                    delay: InkStroke.strokeTime(1) * 0.5,
+                                    maxLines: InkStrikeText.linesFor(context),
+                                  ),
+                                  if (note != null)
+                                    Text(
+                                      note,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                              color: theme.colorScheme
+                                                  .onSurfaceVariant),
+                                    ),
+                                ],
                               ),
                             ),
                           ),

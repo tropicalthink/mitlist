@@ -16,6 +16,8 @@ import 'package:mitlist/providers/chore_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart'
+    show cleaningPlanOfferedProvider;
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/screens/chores/chores_screen.dart';
@@ -586,6 +588,8 @@ class ChoresHarness {
     ThemeMode? mode,
     Widget Function(Widget child)? wrap,
     String? item,
+    ChoreRepository? choreRepo,
+    bool plans = false,
   }) async {
     final messenger = tester.binding.defaultBinaryMessenger;
     haptics.clear();
@@ -626,7 +630,9 @@ class ChoresHarness {
           currentUserIdProvider.overrideWith((ref) async => userId),
           cachedGroupsProvider
               .overrideWith((ref) async => [group ?? choresGroup]),
-          choreRepositoryProvider.overrideWith((ref) async => repo),
+          choreRepositoryProvider
+              .overrideWith((ref) async => choreRepo ?? repo),
+          cleaningPlanOfferedProvider.overrideWith((ref) async => plans),
           groupRepositoryProvider.overrideWith((ref) async => groups),
           choreServiceProviderAsync
               .overrideWith((ref) async => OfflineChoreService(away: away)),

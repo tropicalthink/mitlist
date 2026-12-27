@@ -194,9 +194,13 @@ class _CountStepperState extends State<CountStepper> {
 
 /// A new zone, named where the others stand.
 class NewZoneField extends StatefulWidget {
-  const NewZoneField({super.key, required this.hint, required this.onDone});
+  const NewZoneField(
+      {super.key, required this.hint, this.name, required this.onDone});
 
   final String hint;
+
+  /// What is named, for a screen reader; a zone when null.
+  final String? name;
 
   /// Return, or somewhere else pressed; empty when there is to be none.
   final ValueChanged<String> onDone;
@@ -240,7 +244,7 @@ class _NewZoneFieldState extends State<NewZoneField> {
             ),
             child: IntrinsicWidth(
               child: FieldName(
-                name: l10n.sheetGroupSettingsAddZone,
+                name: widget.name ?? l10n.sheetGroupSettingsAddZone,
                 controller: _name,
                 child: TextField(
                   controller: _name,

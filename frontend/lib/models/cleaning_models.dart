@@ -197,6 +197,18 @@ class CleaningPlan {
     );
   }
 
+  /// Who of [people] is at home from [from] to [until] and has none of the
+  /// areas somebody [holds].
+  List<String> offIn(
+      Iterable<List<String>> holds, DateTime from, DateTime until) {
+    final busy = {for (final who in holds) ...who};
+    final gone = awayIn(from, until);
+    return [
+      for (final id in people)
+        if (!busy.contains(id) && !gone.contains(id)) id,
+    ];
+  }
+
   /// Who of [people] is away for most of the days from [from] to [until].
   Set<String> awayIn(DateTime from, DateTime until) => {
         for (final id in people)

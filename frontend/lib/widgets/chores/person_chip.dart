@@ -15,6 +15,7 @@ class PersonChip extends StatelessWidget {
     required this.id,
     required this.people,
     required this.onTap,
+    this.detail,
     this.selected = false,
     this.semanticLabel,
   });
@@ -22,6 +23,7 @@ class PersonChip extends StatelessWidget {
   final String id;
   final ChorePeople people;
   final VoidCallback onTap;
+  final String? detail;
   final bool selected;
   final String? semanticLabel;
 
@@ -31,6 +33,7 @@ class PersonChip extends StatelessWidget {
         label: isBigHousehold(people.living.length) && !people.isMe(id)
             ? people.fullNames[id]!
             : people.called(AppLocalizations.of(context)!, id),
+        detail: detail,
         semanticLabel: semanticLabel,
         selected: selected,
         leadingSize: MitlistSpacing.space6,

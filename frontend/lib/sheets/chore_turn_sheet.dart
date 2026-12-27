@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../models/chore_models.dart';
 import '../providers/chore_provider.dart';
 import '../services/chore_actions.dart';
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/calendar_days.dart';
 import '../utils/chore_day.dart';
@@ -26,13 +27,15 @@ import '../widgets/link_row.dart';
 import '../widgets/chores/chore_parts.dart';
 import '../widgets/chores/person_chip.dart';
 import '../widgets/member_search.dart';
+import 'area_week_sheet.dart';
 import 'chore_creation_sheet.dart';
 
 /// Opens a chore's turn wherever a chore is shown: all of it is on the
 /// device, so it opens at once and works offline, and it follows the
 /// household while it is open. [onDone] and [beforeChange], called right
 /// before the turn moves, are for a screen that shows it happen;
-/// [afterChange] is called once anything is written.
+/// [afterChange] is called once anything is written. An area of the cleaning
+/// plan opens as its week.
 Future<void> openChoreTurn(
   BuildContext context,
   WidgetRef ref, {
@@ -44,6 +47,17 @@ Future<void> openChoreTurn(
   VoidCallback? afterChange,
   bool canDrag = false,
 }) async {
+  if (turn.current.isArea) {
+    return openAreaWeek(
+      context,
+      ref,
+      groupId: groupId,
+      area: turn.chore,
+      people: people,
+      onDone: onDone,
+      afterChange: afterChange,
+    );
+  }
   final actions = ChoreActions(context, ref, groupId: groupId, people: people);
   final repo = await ref.read(choreRepositoryProvider.future);
   if (!context.mounted) return;
@@ -188,7 +202,7 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     widget.onTick(part, ticked);
     if (!all || widget.turn.place == ChorePlace.putAway) return;
     // The last one drawn, then the chore.
-    _allTicked = Timer(const Duration(milliseconds: 420), () {
+    _allTicked = Timer(MitlistAnimations.lastPart, () {
       if (mounted) widget.onDone(null);
     });
   }

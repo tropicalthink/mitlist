@@ -76,6 +76,10 @@ class MitlistAnimations {
   // nothing runs.
   static const Duration inkDry = Duration(milliseconds: 600);
 
+  // The last subtask of a chore is seen ticked for this long before the chore
+  // itself is crossed off.
+  static const Duration lastPart = Duration(milliseconds: 420);
+
   // A ticked line holds its place while the pen draws the tick and the
   // strike, then settles into the ticked group. Scaled by tempo.
   static const Duration inkSettleHold = Duration(milliseconds: 460);

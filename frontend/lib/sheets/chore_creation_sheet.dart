@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -48,10 +47,10 @@ import '../widgets/app_toast.dart';
 import '../widgets/chip.dart';
 import '../widgets/chores/choices.dart';
 import '../widgets/chores/person_chip.dart';
+import '../widgets/chores/pressed_blanks.dart';
 import '../widgets/chores/writing.dart';
 import '../widgets/item_icon.dart';
 import '../widgets/member_search.dart';
-import '../widgets/motion_size.dart';
 import '../widgets/steady_page.dart';
 
 /// How often a chore comes round, as the server names it.
@@ -167,25 +166,20 @@ class ChoreCreationSheet extends ConsumerStatefulWidget {
   ConsumerState<ChoreCreationSheet> createState() => _ChoreCreationSheetState();
 }
 
-class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
+class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet>
+    with PressedBlanks<_Blank, ChoreCreationSheet> {
   final _name = TextEditingController();
   final _notes = TextEditingController();
   final _supply = TextEditingController();
   final _nameFocus = FocusNode();
   final _notesFocus = FocusNode();
   final _supplyFocus = FocusNode();
-  final _tray = GlobalKey();
-  final _blanks = {for (final blank in _Blank.values) blank: GlobalKey()};
 
-  /// What is being chosen, and what is being written; never both.
-  _Blank? _open;
+  /// What is being written, while nothing is chosen ([open]).
   _Writing? _writing;
 
   /// What has a place in the note although nothing stands there yet.
   final Set<_Writing> _added = {};
-
-  /// The first frame has been shown: what comes from now on arrives.
-  bool _shown = false;
 
   /// A chore comes back; one that does not is the exception.
   _Rhythm _rhythm = _weekly;
@@ -287,7 +281,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     for (final focus in [_nameFocus, _notesFocus, _supplyFocus]) {
       focus.addListener(_focusMoved);
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _shown = true);
     unawaited(_load());
   }
 
@@ -605,74 +598,17 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   // ---- Choosing --------------------------------------------------------------
 
   void _toggle(_Blank blank) {
-    final byKeys =
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     final typing = _typing;
     _tidy();
-    setState(() {
-      _open = _open == blank ? null : blank;
+    toggle(blank, typing: typing, opening: () {
       _writing = null;
       _namingZone = false;
       if (blank == _Blank.often) _ownRhythm = !_usualRhythms.contains(_rhythm);
     });
-    MomentDirector.of(context).touch();
-    if (typing) FocusManager.instance.primaryFocus?.unfocus();
-    if (_open == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _open != blank) return;
-      _bringIntoView(_blanks[blank]!);
-      final tray = _tray.currentContext;
-      if (tray == null) return;
-      // Whoever pressed with a key, or hears the page, goes on in the
-      // choices; Escape brings them back.
-      if (byKeys && !typing) {
-        Focus.of(tray).traversalDescendants.firstOrNull?.requestFocus();
-      }
-      if (MediaQuery.accessibleNavigationOf(context)) {
-        tray.findRenderObject()?.sendSemanticsEvent(const FocusSemanticEvent());
-      }
-    });
-  }
-
-  /// The part of the sentence that is being said differently stays in sight
-  /// when its choices take the room under it.
-  void _bringIntoView(GlobalKey key) {
-    Future<void> show() async {
-      final at = key.currentContext;
-      if (!mounted || at == null || !at.mounted) return;
-      await Scrollable.ensureVisible(
-        at,
-        duration: MitlistAnimations.resolve(
-            context, SpringCurve.settleTime(MitlistSprings.snap)),
-        curve: const SpringCurve(MitlistSprings.snap),
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
-    }
-
-    // Once the choices have all their room.
-    final wait = MitlistAnimations.resolve(context, MitlistAnimations.fast);
-    if (wait == Duration.zero) {
-      unawaited(show());
-    } else {
-      unawaited(Future<void>.delayed(wait, show));
-    }
   }
 
   /// Closes the choices; what was chosen stands in the sentence.
-  void _close() {
-    final blank = _open;
-    if (blank == null) return;
-    setState(() {
-      _open = null;
-      _namingZone = false;
-    });
-    if (MediaQuery.accessibleNavigationOf(context)) {
-      _blanks[blank]!
-          .currentContext
-          ?.findRenderObject()
-          ?.sendSemanticsEvent(const FocusSemanticEvent());
-    }
-  }
+  void _close() => close(() => _namingZone = false);
 
   void _choose(VoidCallback change, {bool close = true}) {
     MomentDirector.of(context).touch();
@@ -810,12 +746,12 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
             : _parts.any((part) => part.focus.hasFocus)
                 ? _Writing.parts
                 : null;
-    final open = _typing ? null : _open;
-    if (writing == _writing && open == _open) return;
+    final chosen = _typing ? null : open;
+    if (writing == _writing && chosen == open) return;
     final left = _writing;
     setState(() {
       _writing = writing;
-      _open = open;
+      open = chosen;
     });
     if (left != null && left != writing) _tidy(left);
   }
@@ -837,7 +773,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     MomentDirector.of(context).touch();
     setState(() {
       _added.add(what);
-      _open = null;
+      open = null;
       if (what == _Writing.parts && _parts.isEmpty) {
         _parts.add(_follow(_Part()));
       }
@@ -1197,14 +1133,14 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     final height = MediaQuery.sizeOf(context).height;
     return CallbackShortcuts(
       bindings: {
-        if (_open != null)
+        if (open != null)
           const SingleActivator(LogicalKeyboardKey.escape): _close,
       },
       child: SteadyPage(
         // Room to write from the start, so that the sheet does not grow at
         // every line, and for the tallest choices under a whole sentence.
         least: (height * 0.9).clamp(0, 640) - MitlistSpacing.xxl,
-        footAtRest: _open == null &&
+        footAtRest: open == null &&
             _writing != _Writing.parts &&
             _writing != _Writing.supplies,
         onTapBeside: _tapBeside,
@@ -1225,73 +1161,18 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     );
   }
 
-  /// What can be chosen, and the button right under it: beside it where the
-  /// keyboard of a phone on its side leaves no height for both.
-  Widget _foot(AppLocalizations l10n) {
-    final height = MediaQuery.sizeOf(context).height -
-        MediaQuery.viewInsetsOf(context).bottom;
-    final beside = height < 320 && MediaQuery.sizeOf(context).width > 480;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Divider(height: 1),
-        Flexible(
-          child: Flex(
-            direction: beside ? Axis.horizontal : Axis.vertical,
-            mainAxisSize: beside ? MainAxisSize.max : MainAxisSize.min,
-            crossAxisAlignment:
-                beside ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                fit: beside ? FlexFit.tight : FlexFit.loose,
-                child: SingleChildScrollView(
-                  child: MotionSize(
-                    child: KeyedSubtree(
-                      key: ValueKey((_open, _writing)),
-                      child: Arriving(
-                        arrives: _shown,
-                        child: Focus(
-                          canRequestFocus: false,
-                          skipTraversal: true,
-                          child: Semantics(
-                            key: _tray,
-                            container: true,
-                            explicitChildNodes: true,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: MitlistSpacing.space3),
-                              child: _choices(l10n),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  beside ? MitlistSpacing.sm : MitlistSpacing.lg,
-                  0,
-                  MitlistSpacing.lg,
-                  beside ? 0 : MitlistSpacing.lg,
-                ),
-                child: AppButton(
-                  size: beside ? AppButtonSize.md : AppButtonSize.lg,
-                  text: _existing != null
-                      ? (_isSaving ? l10n.commonSaving : l10n.commonSave)
-                      : (_isSaving ? l10n.commonAdding : l10n.choreAddChore),
-                  isLoading: _isSaving,
-                  onPressed: _save,
-                ),
-              ),
-            ],
-          ),
+  Widget _foot(AppLocalizations l10n) => foot(
+        state: (open, _writing),
+        choices: _choices(l10n),
+        button: ({required beside}) => AppButton(
+          size: beside ? AppButtonSize.md : AppButtonSize.lg,
+          text: _existing != null
+              ? (_isSaving ? l10n.commonSaving : l10n.commonSave)
+              : (_isSaving ? l10n.commonAdding : l10n.choreAddChore),
+          isLoading: _isSaving,
+          onPressed: _save,
         ),
-      ],
-    );
-  }
+      );
 
   void _tapBeside() {
     _tidy();
@@ -1376,7 +1257,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
 
   Widget _line(String key, Widget child, {double above = 0}) => Arriving(
         key: ValueKey('chore-line-$key'),
-        arrives: _shown,
+        arrives: shown,
         child: Padding(
           padding: EdgeInsets.only(top: above),
           child: child,
@@ -1418,20 +1299,20 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   }
 
   Widget _blank(_Blank blank, String what, String words) => KeyedSubtree(
-        key: _blanks[blank],
+        key: keyOf(blank),
         child: SentenceBlank(
           key: ValueKey('chore-blank-${blank.name}'),
           what: what,
           words: words,
-          open: _open == blank,
+          open: open == blank,
           onTap: () => _toggle(blank),
         ),
       );
 
   List<Widget> _sentence(AppLocalizations l10n) {
     final bins = _onDays && ChoreCatalog.guess(_name.text)?.kind?.id == 'bins';
-    final zone = _zone != null || _open == _Blank.zone;
-    final effort = _open == _Blank.effort ||
+    final zone = _zone != null || open == _Blank.zone;
+    final effort = open == _Blank.effort ||
         (_existing == null ? _effortChosen : _effort != null) && _shared;
     return [
       SentenceLine(blanks: [
@@ -1617,23 +1498,16 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
 
   // ---- What can be chosen, right over the button -----------------------------
 
-  static const _side = EdgeInsets.symmetric(horizontal: MitlistSpacing.lg);
+  Widget _chips(List<Widget> chips) => ChipsOver(children: chips);
 
-  Widget _chips(List<Widget> chips) => Padding(
-        padding: _side,
-        child: Wrap(
-          spacing: MitlistSpacing.sm,
-          runSpacing: MitlistSpacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: chips,
-        ),
-      );
-
-  Widget _choices(AppLocalizations l10n) => switch (_open) {
+  Widget _choices(AppLocalizations l10n) => switch (open) {
         _Blank.often => _often(l10n),
-        _Blank.day => _dayRow(l10n),
+        _Blank.day => DayRow(
+            selected: (day) => _weekdays.contains(choreWeekdays[day - 1]),
+            onTap: (day) => _pickDay(choreWeekdays[day - 1]),
+          ),
         _Blank.who => _whoChips(l10n),
-        _Blank.order => _rowsOf([
+        _Blank.order => RowsOver(rows: [
             for (final (order, hint) in [
               ('round-robin', l10n.choreCreationAssignHintTurns),
               ('who-least-did-first', l10n.choreCreationAssignHintLeast),
@@ -1783,48 +1657,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     ]);
   }
 
-  Widget _dayRow(AppLocalizations l10n) {
-    final days = _weekdays;
-    final chips = [
-      for (final (i, short) in [
-        l10n.choreDayMon,
-        l10n.choreDayTue,
-        l10n.choreDayWed,
-        l10n.choreDayThu,
-        l10n.choreDayFri,
-        l10n.choreDaySat,
-        l10n.choreDaySun,
-      ].indexed)
-        DayChip(
-          label: short,
-          // 1 January 2024 was a Monday.
-          name:
-              DateFormat.EEEE(l10n.localeName).format(DateTime(2024, 1, 1 + i)),
-          selected: days.contains(choreWeekdays[i]),
-          onTap: () => _pickDay(choreWeekdays[i]),
-        ),
-    ];
-    return Padding(
-      padding: _side,
-      child: LayoutBuilder(
-        builder: (context, room) {
-          final each = room.maxWidth / 7;
-          // The whole week in one line where a finger still fits each day.
-          if (each < MitlistSpacing.space11 ||
-              MediaQuery.textScalerOf(context).scale(10) > 12) {
-            return Wrap(
-              spacing: MitlistSpacing.sm,
-              runSpacing: MitlistSpacing.sm,
-              children: chips,
-            );
-          }
-          return Row(
-              children: [for (final chip in chips) Expanded(child: chip)]);
-        },
-      ),
-    );
-  }
-
   Widget _whoChips(AppLocalizations l10n) {
     Widget person(String id) => PersonChip(
           id: id,
@@ -1890,18 +1722,4 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
             onSelected: (_) => setState(() => _namingZone = true),
           ),
       ]);
-
-  Widget _rowsOf(List<Widget> rows) => Padding(
-        padding: _side,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, row) in rows.indexed) ...[
-              if (i > 0) const Divider(height: 1),
-              row,
-            ],
-          ],
-        ),
-      );
 }

@@ -10484,6 +10484,173 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planFailed => 'The plan couldn’t be changed. Try again.';
 
   @override
+  String get planTab => 'Plan';
+
+  @override
+  String get planNow => 'Now';
+
+  @override
+  String get planWeekOff => 'Week off';
+
+  @override
+  String get planNobody => 'nobody yet';
+
+  @override
+  String planCellNow(String area, String who) {
+    return '$area, now: $who';
+  }
+
+  @override
+  String planCell(String area, String from, String until, String who) {
+    return '$area, $from to $until: $who';
+  }
+
+  @override
+  String planCellDone(String name) {
+    return '$name, done';
+  }
+
+  @override
+  String get areaNotDone => 'Not done last week';
+
+  @override
+  String get areaNotDoneBefore => 'Not done last time';
+
+  @override
+  String areaThen(String names) {
+    return 'Then it goes to $names.';
+  }
+
+  @override
+  String get areaThenYou => 'Then it’s yours.';
+
+  @override
+  String get areaSwapTitle => 'Swap with';
+
+  @override
+  String areaSwapTitleOf(String name) {
+    return '$name swaps with';
+  }
+
+  @override
+  String get areaSwapWithYou => 'Swap with you';
+
+  @override
+  String planDates(String from, String until) {
+    return '$from to $until';
+  }
+
+  @override
+  String get planChange => 'Change the plan';
+
+  @override
+  String get planTitle => 'Cleaning plan';
+
+  @override
+  String get planWhy =>
+      'Everyone takes an area for the week, then you all swap.';
+
+  @override
+  String get planMake => 'Make a cleaning plan';
+
+  @override
+  String get planStart => 'Start the plan';
+
+  @override
+  String get planStarted => 'The plan has started';
+
+  @override
+  String get planChanged => 'Plan changed';
+
+  @override
+  String get planStop => 'Stop the plan';
+
+  @override
+  String get planStopped => 'The plan has stopped';
+
+  @override
+  String planSwapEvery(String every, String day) {
+    return 'Swap $every on $day';
+  }
+
+  @override
+  String planEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'every $count weeks',
+      one: 'every week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planWho(String who) {
+    return 'Who’s in: $who';
+  }
+
+  @override
+  String get planWhoLabel => 'Who’s in';
+
+  @override
+  String get planEveryone => 'everyone';
+
+  @override
+  String get planNoWeekOff => 'No weeks off';
+
+  @override
+  String get planOffTitle => 'Weeks off in between';
+
+  @override
+  String get planOffWhy =>
+      'There are more of you than areas, so everyone gets a week off in turn.';
+
+  @override
+  String get planShareTitle => 'Two share an area';
+
+  @override
+  String get planShareWhy =>
+      'Nobody sits out: whoever has no area joins somebody.';
+
+  @override
+  String planTakes(String chores) {
+    return 'Goes into the plan: $chores.';
+  }
+
+  @override
+  String get planTakesKeep => 'Keep separate';
+
+  @override
+  String planKeeps(String chores) {
+    return 'Stays separate: $chores.';
+  }
+
+  @override
+  String get planTakesPut => 'Put into the plan';
+
+  @override
+  String get planStays => 'This week stays as it is.';
+
+  @override
+  String planStaysUntil(String day) {
+    return 'It stays as it is until $day.';
+  }
+
+  @override
+  String planAreaRemove(String area) {
+    return 'Remove $area';
+  }
+
+  @override
+  String get planAreaNew => 'New area';
+
+  @override
+  String get planAreaHint => 'e.g. Cellar';
+
+  @override
+  String get planOther => 'Something else';
+
+  @override
   String get choreNoteOpen => 'More';
 
   @override

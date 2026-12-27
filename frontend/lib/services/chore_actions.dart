@@ -21,6 +21,7 @@ import '../utils/chore_hints.dart';
 import '../utils/chore_next_due.dart';
 import '../utils/chore_turn.dart';
 import '../utils/chore_words.dart';
+import '../utils/cleaning_draft.dart';
 import '../utils/friendly_error.dart';
 import '../utils/loaded_prefs.dart';
 import '../utils/silent_failure.dart';
@@ -181,6 +182,60 @@ class ChoreActions {
     );
     return true;
   }
+
+  /// Makes the plan [draft] has written, or changes the one that runs.
+  Future<bool> savePlan(CleaningDraft draft) async {
+    final was = draft.was;
+    Map<String, dynamic>? kept;
+    final ok = await _write(
+        (repo) async => kept = await repo.saveCleaningPlan(
+            groupId, draft.id, draft.request,
+            show: draft.show),
+        failed: (l) => l.planFailed);
+    if (!ok || !context.mounted) return ok;
+    _said(
+      was == null ? _l10n.planStarted : _l10n.planChanged,
+      () => unawaited(_write((repo) async {
+        if (was == null) {
+          await repo.stopCleaningPlan(groupId, draft.id);
+          return;
+        }
+        // What went out of it comes back as it was.
+        await repo.saveCleaningPlan(groupId, draft.id, draft.undo, show: {
+          ...draft.showBefore,
+          if (kept?['kept'] case final areas?) 'kept': areas,
+        });
+        for (final chore in draft.taken) {
+          await repo.setActiveOfflineFirst(chore, active: true);
+        }
+      }, failed: (l) => l.planFailed)),
+    );
+    return true;
+  }
+
+  /// The plan ends; the chores that went into it are the household's again.
+  Future<bool> stopPlan(CleaningPlan plan) async {
+    Map<String, dynamic>? kept;
+    final ok = await _write(
+        (repo) async => kept = await repo.stopCleaningPlan(groupId, plan.id),
+        failed: (l) => l.planFailed);
+    if (!ok || !context.mounted) return ok;
+    if (kept case final kept?) {
+      _said(
+        _l10n.planStopped,
+        () => unawaited(_write(
+            (repo) => repo.startCleaningPlanAgain(groupId, plan.id, kept),
+            failed: (l) => l.planFailed)),
+      );
+    }
+    return true;
+  }
+
+  /// [part] of the chore [turn] is ticked, or to do again.
+  Future<bool> tick(ChoreTurn turn, ChoreSubtask part, bool ticked) => _write(
+      (repo) => repo.tickSubtaskOfflineFirst(turn.chore, part.id, ticked,
+          me: people.me),
+      failed: (l) => l.choreFailedUpdateSubtask);
 
   /// Off the household's plate without being forgotten, or back on it.
   Future<void> setPlanned(Chore chore, {required bool planned}) async {

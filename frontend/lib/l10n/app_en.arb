@@ -13079,6 +13079,265 @@
   "@planFailed": {
     "description": "A change to the cleaning plan could not be written on the device."
   },
+  "planTab": "Plan",
+  "@planTab": {
+    "description": "The chip that shows the cleaning plan, beside \"Coming up\" and \"Done lately\"."
+  },
+  "planNow": "Now",
+  "@planNow": {
+    "description": "The heading of the open week in the cleaning plan's table, beside dates. Very little room."
+  },
+  "planWeekOff": "Week off",
+  "@planWeekOff": {
+    "description": "The last row of the cleaning plan's table: whoever has no area that week."
+  },
+  "planNobody": "nobody yet",
+  "@planNobody": {
+    "description": "Screen reader: an area of the cleaning plan that nobody has yet."
+  },
+  "planCellNow": "{area}, now: {who}",
+  "@planCellNow": {
+    "description": "Screen reader: who has an area of the cleaning plan this week.",
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "planCell": "{area}, {from} to {until}: {who}",
+  "@planCell": {
+    "description": "Screen reader: who has an area of the cleaning plan in a week to come.",
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "until": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "planCellDone": "{name}, done",
+  "@planCellDone": {
+    "description": "Screen reader: {name} has done the area this week. Goes into planCellNow.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "areaNotDone": "Not done last week",
+  "@areaNotDone": {
+    "description": "Under a part of an area in the cleaning plan that was left the week before. Names nobody."
+  },
+  "areaNotDoneBefore": "Not done last time",
+  "@areaNotDoneBefore": {
+    "description": "As areaNotDone, in a plan that swaps every two or four weeks."
+  },
+  "areaThen": "Then it goes to {names}.",
+  "@areaThen": {
+    "description": "The cleaning plan: who gets the area the week after. {names} are first names.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "areaThenYou": "Then it’s yours.",
+  "@areaThenYou": {
+    "description": "The same where the reader gets it."
+  },
+  "areaSwapTitle": "Swap with",
+  "@areaSwapTitle": {
+    "description": "Over the people to swap a week of the cleaning plan with, each with the area they have then."
+  },
+  "areaSwapTitleOf": "{name} swaps with",
+  "@areaSwapTitleOf": {
+    "description": "The same where two housemates share the area: for {name}.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "areaSwapWithYou": "Swap with you",
+  "@areaSwapWithYou": {
+    "description": "Screen reader: a housemate's area is swapped with the reader's."
+  },
+  "planDates": "{from} to {until}",
+  "@planDates": {
+    "description": "Screen reader: the first and last day of a week in the cleaning plan.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "until": {
+        "type": "String"
+      }
+    }
+  },
+  "planChange": "Change the plan",
+  "@planChange": {
+    "description": "Opens the cleaning plan to change it."
+  },
+  "planTitle": "Cleaning plan",
+  "@planTitle": {
+    "description": "The household's cleaning plan: everyone has an area for the week, then all swap."
+  },
+  "planWhy": "Everyone takes an area for the week, then you all swap.",
+  "@planWhy": {
+    "description": "Under \"Make a cleaning plan\": what it is."
+  },
+  "planMake": "Make a cleaning plan",
+  "@planMake": {
+    "description": "Opens the cleaning plan, already filled in, to start it."
+  },
+  "planStart": "Start the plan",
+  "@planStart": {
+    "description": "The button under the new cleaning plan."
+  },
+  "planStarted": "The plan has started",
+  "@planStarted": {
+    "description": "A toast with Undo."
+  },
+  "planChanged": "Plan changed",
+  "@planChanged": {
+    "description": "A toast with Undo."
+  },
+  "planStop": "Stop the plan",
+  "@planStop": {
+    "description": "Ends the cleaning plan; the chores that went into it are back."
+  },
+  "planStopped": "The plan has stopped",
+  "@planStopped": {
+    "description": "A toast with Undo."
+  },
+  "planSwapEvery": "Swap {every} on {day}",
+  "@planSwapEvery": {
+    "description": "The sentence of the cleaning plan: {every} is planEveryWeeks, {day} a weekday; both are pressed to change them. No punctuation right after either.",
+    "placeholders": {
+      "every": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "planEveryWeeks": "{count, plural, =1{every week} other{every {count} weeks}}",
+  "@planEveryWeeks": {
+    "description": "Goes into planSwapEvery, and alone on a chip.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planWho": "Who’s in: {who}",
+  "@planWho": {
+    "description": "{who} is planEveryone or a list of first names, pressed to change it.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "planWhoLabel": "Who’s in",
+  "@planWhoLabel": {
+    "description": "Screen reader: what the blank in planWho is about."
+  },
+  "planEveryone": "everyone",
+  "@planEveryone": {
+    "description": "Goes into planWho: whoever lives there, also who moves in later."
+  },
+  "planNoWeekOff": "No weeks off",
+  "@planNoWeekOff": {
+    "description": "The last row of the table where two share an area instead of weeks off."
+  },
+  "planOffTitle": "Weeks off in between",
+  "@planOffTitle": {
+    "description": "A choice in the cleaning plan, for more people than areas."
+  },
+  "planOffWhy": "There are more of you than areas, so everyone gets a week off in turn.",
+  "@planOffWhy": {
+    "description": "Under planOffTitle."
+  },
+  "planShareTitle": "Two share an area",
+  "@planShareTitle": {
+    "description": "The other choice."
+  },
+  "planShareWhy": "Nobody sits out: whoever has no area joins somebody.",
+  "@planShareWhy": {
+    "description": "Under planShareTitle."
+  },
+  "planTakes": "Goes into the plan: {chores}.",
+  "@planTakes": {
+    "description": "Weekly chores of the household that say the same as an area. They rest while the plan runs.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "planTakesKeep": "Keep separate",
+  "@planTakesKeep": {
+    "description": "Beside planTakes: those chores stay as they are."
+  },
+  "planKeeps": "Stays separate: {chores}.",
+  "@planKeeps": {
+    "description": "After planTakesKeep.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "planTakesPut": "Put into the plan",
+  "@planTakesPut": {
+    "description": "Beside planKeeps."
+  },
+  "planStays": "This week stays as it is.",
+  "@planStays": {
+    "description": "Under the plan while it is changed."
+  },
+  "planStaysUntil": "It stays as it is until {day}.",
+  "@planStaysUntil": {
+    "description": "The same where the open week is not a week long. {day} is a short date.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "planAreaRemove": "Remove {area}",
+  "@planAreaRemove": {
+    "description": "Takes an area out of the plan.",
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "planAreaNew": "New area",
+  "@planAreaNew": {
+    "description": "Screen reader: the field for an area of one's own."
+  },
+  "planAreaHint": "e.g. Cellar",
+  "@planAreaHint": {
+    "description": "In that field."
+  },
+  "planOther": "Something else",
+  "@planOther": {
+    "description": "A chip: name an area or a subtask of one's own."
+  },
   "choreNoteOpen": "More",
   "@choreNoteOpen": {
     "description": "Button under the subtasks of a chore on the note: opens everything about its turn. Also what a long press does."
