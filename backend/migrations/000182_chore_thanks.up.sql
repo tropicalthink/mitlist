@@ -1,5 +1,5 @@
 -- Who said thanks for a done turn: once each, and gone with the turn.
-SET lock_timeout = '60s';
+SET lock_timeout = '2s';
 CREATE TABLE IF NOT EXISTS chore_thanks (
     assignment_id UUID NOT NULL REFERENCES chore_assignments(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

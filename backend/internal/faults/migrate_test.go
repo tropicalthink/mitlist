@@ -60,7 +60,12 @@ func TestMigratingUnderLoad(t *testing.T) {
 	defer dump.Close(ctx)
 	reading, err := dump.Begin(ctx)
 	require.NoError(t, err)
-	_, err = reading.Exec(ctx, "LOCK TABLE meal_plans, users, groups, lists, list_items IN ACCESS SHARE MODE")
+	// Every table, whatever this release changes; without schema_migrations,
+	// as the migration would wait for that one first and touch no other.
+	var tables string
+	require.NoError(t, reading.QueryRow(ctx, `SELECT string_agg(format('%I', tablename), ', ') FROM pg_tables
+		WHERE schemaname = 'public' AND tablename <> 'schema_migrations'`).Scan(&tables))
+	_, err = reading.Exec(ctx, "LOCK TABLE "+tables+" IN ACCESS SHARE MODE")
 	require.NoError(t, err)
 
 	stop := make(chan struct{})
