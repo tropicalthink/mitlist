@@ -398,7 +398,7 @@ func (wk *week) passes(end time.Time) {
 			shift time.Duration
 		}{
 			{"list-notification-digest", 0, 0}, {"activity-notification-digest", 0, 0}, {"pinwall-reminder", 0, 0}, {"list-reminder", 0, 0},
-			{"member-claims", 10 * time.Minute, 0},
+			{"member-claims", 10 * time.Minute, 0}, {"chore-days", 15 * time.Minute, 0},
 			{"recurring-expense", time.Hour, 0}, {"chore-reminder", time.Hour, 0}, {"weekly-summary", time.Hour, 0},
 			{"member-stays", time.Hour, 5 * time.Minute}, {"onboarding-tips", time.Hour, 20 * time.Minute},
 			{"chore-scheduler", 24 * time.Hour, 5 * time.Minute}, {"guest-cleanup", 24 * time.Hour, 195 * time.Minute},

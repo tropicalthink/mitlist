@@ -1283,7 +1283,7 @@ func (l *life) leaks(who, path string, a answer, may func(kind string) bool) {
 // Time
 // ---------------------------------------------------------------------------
 
-var jobNames = []string{"chore-scheduler", "recurring-expense", "chore-reminder", "weekly-summary", "pinwall-reminder", "list-reminder",
+var jobNames = []string{"chore-scheduler", "chore-days", "recurring-expense", "chore-reminder", "weekly-summary", "pinwall-reminder", "list-reminder",
 	"list-notification-digest", "activity-notification-digest", "member-stays", "member-claims", "guest-cleanup", "abandoned-households",
 	"dead-row-prune", "product-events-prune", "attachment-cleanup", "billing-webhook-prune"}
 

@@ -155,7 +155,7 @@ func learnOne(p Plan, reader uuid.UUID, shares map[uuid.UUID]Share, now time.Tim
 		}
 	}
 	if quiet := daysFrom(quietSince, now); quiet >= enough {
-		if asked(OfferPutAway) || collected(p.Name) {
+		if asked(OfferPutAway) || Collected(p.Name) {
 			return nil
 		}
 		return &Offer{Kind: OfferPutAway, QuietDays: quiet}
@@ -164,7 +164,7 @@ func learnOne(p Plan, reader uuid.UUID, shares map[uuid.UUID]Share, now time.Tim
 	if days := realRhythm(marks, planned); days > 0 && len(p.Rule.PeriodConfig) < 2 && !asked(OfferRhythm) {
 		return &Offer{Kind: OfferRhythm, EveryDays: days, Times: len(marks)}
 	}
-	if day, times := realWeekday(marks, p.Rule); day != "" && !asked(OfferWeekday) && !collected(p.Name) {
+	if day, times := realWeekday(marks, p.Rule); day != "" && !asked(OfferWeekday) && !Collected(p.Name) {
 		return &Offer{Kind: OfferWeekday, Weekday: day, Times: times}
 	}
 	if times := always(marks, reader); times > 0 && len(p.People) > 1 && slices.Contains(p.People, reader) &&
@@ -312,7 +312,7 @@ func IsWeekday(day string) bool { return slices.Contains(weekdays[:], day) }
 // (the bins) keeps its day whatever happened: it is collected all the same.
 func JustDone(rule Rule, name string, done, due time.Time) bool {
 	return NormalizeFrequency(rule.Frequency) == FrequencyWeekly && len(rule.PeriodConfig) == 1 &&
-		daysFrom(done, due)*2 < 7*max(rule.Interval, 1) && !collected(name)
+		daysFrom(done, due)*2 < 7*max(rule.Interval, 1) && !Collected(name)
 }
 
 // collectedWords name what is put out for somebody to fetch, in the app's
@@ -325,7 +325,19 @@ var collectedWords = []string{
 	"reciclaje",
 }
 
-func collected(name string) bool {
+// Fetched reports whether a chore that came due on due is gone by now (times in
+// the household's zone): the bins are collected on their day whether or not
+// somebody put them out, so once it is over the next turn is the one to do.
+func Fetched(name, frequency string, due, now time.Time) bool {
+	switch NormalizeFrequency(frequency) {
+	case "weekly", "monthly":
+		return Day(due).Before(Day(now)) && Collected(name)
+	}
+	return false
+}
+
+// Collected reports whether a chore puts something out for somebody to fetch.
+func Collected(name string) bool {
 	for _, word := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
 		return r == ' ' || r == '-' || r == '/' || r == ',' || r == '\'' || r == '’'
 	}) {

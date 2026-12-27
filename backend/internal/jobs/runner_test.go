@@ -12,13 +12,14 @@ func TestRunner_RegisterAll(t *testing.T) {
 	r := NewRunner(nil, nil, log)
 	r.RegisterAll()
 
-	assert.Len(t, r.jobs, 13)
+	assert.Len(t, r.jobs, 14)
 
 	expected := map[string]struct {
 		schedule string
 		enabled  bool
 	}{
 		"chore-scheduler":      {"1 0 * * *", true},
+		"chore-days":           {"*/15 * * * *", true},
 		"recurring-expense":    {"0 * * * *", true},
 		"chore-reminder":       {"0 * * * *", true},
 		"weekly-summary":       {"0 * * * *", true},
@@ -67,7 +68,7 @@ func TestRunner_RegisterAll_WithDispatcherRegistersListDigest(t *testing.T) {
 	r := NewRunnerWithDispatcher(nil, &capturedDispatch{}, log)
 	r.RegisterAll()
 
-	assert.Len(t, r.jobs, 14)
+	assert.Len(t, r.jobs, 15)
 	found := false
 	for _, job := range r.jobs {
 		if job.Name == "list-notification-digest" {

@@ -191,6 +191,10 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// DELETE /chores/{id}/turns/{turn_id}/thanks say it and take it back.
 		// The subtasks are to do again with the next turn.
 		"chore_note": true,
+		// PUT and DELETE /cleaning-plans/{id} and its swaps, and
+		// GET /chores/current?include=cleaning, which answers the chores and
+		// the household's cleaning plan as one object (plans/076).
+		"cleaning_plan": true,
 		// POST /expenses takes list_item_ids: the shopping trip's lines the
 		// expense paid for, marked as charged like "Generate expense" does
 		// (plans/072 thread 2).

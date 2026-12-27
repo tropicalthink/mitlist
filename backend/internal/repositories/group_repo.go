@@ -681,6 +681,7 @@ func passingOnFormerMembersTurns(groupIDs ...uuid.UUID) (statements []trip.State
 		DELETE FROM chore_assignments a
 		USING chores c
 		WHERE a.chore_id = c.id AND c.group_id = ANY($1) AND a.status = 'pending'
+		  AND c.plan_id IS NULL -- an area is given on by CleaningRepository.TurnOver
 		  AND NOT EXISTS (
 			SELECT 1 FROM group_memberships gm
 			WHERE gm.group_id = c.group_id AND gm.user_id = a.user_id AND gm.left_at IS NULL

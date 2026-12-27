@@ -271,7 +271,7 @@ func integrationDomain(path string) string {
 			return part
 		case "shopping", "shopping-locations", "products":
 			return "lists"
-		case "chore-templates":
+		case "chore-templates", "cleaning-plans":
 			return "chores"
 		case "meal-plans", "collections":
 			return "recipes"

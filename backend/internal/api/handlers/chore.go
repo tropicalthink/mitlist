@@ -54,6 +54,11 @@ func (h *ChoreHandler) RegisterRoutes(r chi.Router) {
 	r.Patch("/chores/subtasks/{subtask_id}", middleware.Hasty(h.UpdateSubtask))
 	r.Delete("/chores/subtasks/{subtask_id}", middleware.Hasty(h.DeleteSubtask))
 	r.Post("/chores/{id}/add-supplies-to-list", middleware.Hasty(h.AddSuppliesToList))
+
+	r.Put("/cleaning-plans/{id}", middleware.Hasty(h.SaveCleaningPlan))
+	r.Delete("/cleaning-plans/{id}", middleware.Hasty(h.StopCleaningPlan))
+	r.Put("/cleaning-plans/{id}/swaps/{swap_id}", middleware.Hasty(h.SwapCleaningWeek))
+	r.Delete("/cleaning-plans/{id}/swaps/{swap_id}", middleware.Hasty(h.UndoCleaningSwap))
 }
 
 // CreateChore POST /api/v1/chores
@@ -162,12 +167,18 @@ func (h *ChoreHandler) ListCurrentChores(w http.ResponseWriter, r *http.Request)
 
 	// The whole plan goes to an app that asks (include=plan): what was put
 	// away, who did what lately, and what to offer.
-	read := h.service.ListCurrentChores
-	plan := wantsInclude(r, "plan")
-	if plan {
-		read = h.service.ListChorePlan
+	plan, cleaning := wantsInclude(r, "plan"), wantsInclude(r, "cleaning")
+	var chores []models.CurrentChore
+	var cleaningPlan *models.CleaningPlan
+	switch {
+	case cleaning:
+		plan = true
+		chores, cleaningPlan, err = h.service.ListCleaning(r.Context(), user, groupID, limit, offset, dueSoonDays)
+	case plan:
+		chores, err = h.service.ListChorePlan(r.Context(), user, groupID, limit, offset, dueSoonDays)
+	default:
+		chores, err = h.service.ListCurrentChores(r.Context(), user, groupID, limit, offset, dueSoonDays)
 	}
-	chores, err := read(r.Context(), user, groupID, limit, offset, dueSoonDays)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -185,6 +196,15 @@ func (h *ChoreHandler) ListCurrentChores(w http.ResponseWriter, r *http.Request)
 		if !handoffs || swapped && !plan {
 			a.HandedFrom, a.HandedReason, a.AwayEndsOn = nil, nil, nil
 		}
+	}
+	if cleaning {
+		// Beside the household's cleaning plan (plans/076), null without one:
+		// one answer, so that the two are of the same moment.
+		api.RespondJSON(w, http.StatusOK, struct {
+			Chores []models.CurrentChore `json:"chores"`
+			Plan   *models.CleaningPlan  `json:"cleaning_plan"`
+		}{chores, cleaningPlan})
+		return
 	}
 	api.RespondJSON(w, http.StatusOK, chores)
 }

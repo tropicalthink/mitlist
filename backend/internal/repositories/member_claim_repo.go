@@ -370,6 +370,19 @@ var mergeSteps = []struct{ name, sql string }{
 		UPDATE chore_assignments a SET user_id = $3
 		FROM chores c
 		WHERE c.id = a.chore_id AND c.group_id = $1 AND a.user_id = $2`},
+	{"areas shared", `
+		UPDATE chore_assignments a SET shared_with = array_remove(
+		  CASE WHEN $3 = ANY(a.shared_with) THEN array_remove(a.shared_with, $2) ELSE array_replace(a.shared_with, $2, $3) END, a.user_id)
+		FROM chores c
+		WHERE c.id = a.chore_id AND c.group_id = $1 AND c.plan_id IS NOT NULL
+		  AND ($2 = ANY(a.shared_with) OR a.user_id = $3 AND $3 = ANY(a.shared_with))`},
+	// With both in the plan's order the guest is out of it as anyone who left.
+	{"cleaning plans", `
+		UPDATE cleaning_plans SET people = array_replace(people, $2, $3)
+		WHERE group_id = $1 AND $2 = ANY(people) AND NOT $3 = ANY(people)`},
+	{"cleaning swaps", `
+		UPDATE cleaning_swaps s SET a = CASE WHEN a = $2 THEN $3 ELSE a END, b = CASE WHEN b = $2 THEN $3 ELSE b END
+		FROM cleaning_plans p WHERE p.id = s.plan_id AND p.group_id = $1 AND $2 IN (s.a, s.b)`},
 	{"turns passed on", `
 		UPDATE chore_assignments a SET handed_from = $3
 		FROM chores c

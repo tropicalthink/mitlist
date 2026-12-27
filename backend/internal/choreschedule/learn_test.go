@@ -137,10 +137,10 @@ func TestCollectedKnowsTheAppsWordsForBins(t *testing.T) {
 	bins := regexp.MustCompile(`(?s)id: 'bins',.*?words: \[(.*?)\],\s*names: \{(.*?)\}`).FindSubmatch(source)
 	require.NotNil(t, bins)
 	for _, word := range regexp.MustCompile(`'([^']+)'`).FindAllSubmatch(bins[1], -1) {
-		assert.True(t, collected(string(word[1])), "%s", word[1])
+		assert.True(t, Collected(string(word[1])), "%s", word[1])
 	}
 	for _, name := range regexp.MustCompile(`: '([^']+)'`).FindAllSubmatch(bins[2], -1) {
-		assert.True(t, collected(string(name[1])), "%s", name[1])
+		assert.True(t, Collected(string(name[1])), "%s", name[1])
 	}
-	assert.False(t, collected("Clean the kitchen"))
+	assert.False(t, Collected("Clean the kitchen"))
 }
