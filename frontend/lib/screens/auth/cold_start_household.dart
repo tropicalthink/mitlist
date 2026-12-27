@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../first/rest.dart' show pagesProvider;
 import '../../l10n/app_language.dart';
 import '../../models/auth_models.dart';
 import '../../models/list_models.dart';
@@ -299,7 +298,7 @@ class ColdStartHousehold implements ColdStartWork {
     while (!_draft.closed &&
         !_draft.paused &&
         // In a browser the pages themselves may still be waiting to come.
-        (!_app.read(pagesProvider) ||
+        (!_draft.pagesThere ||
             !_draft.backWanted &&
                 (_draft.menuOpen ||
                     (movedFieldLosesTyping &&

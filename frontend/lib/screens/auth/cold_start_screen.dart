@@ -98,7 +98,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   void initState() {
     super.initState();
     _draft.addListener(_drawAgain);
-    if (restOfApp case final rest?) _startWork(rest);
+    if (restOfApp case final rest?) {
+      _draft.pagesThere = true;
+      _startWork(rest);
+    }
     // Drawn in HTML already, and written on: this goes on from there.
     final page = ref.read(firstListPageProvider);
     final there = page?.state;
@@ -218,6 +221,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     ref.read(pagesProvider.notifier).state = true;
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
+    _draft.pagesThere = true;
     switch (_act) {
       case FirstListAct.invite:
         setState(() => _act = null);

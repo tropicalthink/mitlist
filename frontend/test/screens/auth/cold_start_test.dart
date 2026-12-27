@@ -14,6 +14,8 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/screens/auth/cold_start_draft.dart';
+import 'package:mitlist/screens/auth/cold_start_household.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
@@ -624,6 +626,28 @@ void main() {
       expect(page.left, greaterThan(0));
       await _end(tester);
     });
+  });
+
+  // A router made after the sign-in opens Home: it has no page yet that the
+  // list could take over from.
+  testWidgets('the list waits for the pages it is one of', (tester) async {
+    final s = await _pump(tester,
+        server: {'guest_start': true, 'guest': true}, inBrowser: true);
+    final draft = ColdStartDraft()..lines.add('Milk');
+    ColdStartHousehold(draft, s.container).begin();
+    s.auth.guestMade.complete();
+    await tester.pump(const Duration(seconds: 2));
+    // Made and written to meanwhile, so nothing is lost if the tab closes.
+    expect([for (final item in s.lists.items) item.name], ['Milk']);
+    expect(s.container.read(authStateProvider), isFalse);
+    expect(s.container.read(coldStartHandoffProvider), isNull);
+
+    draft.pagesThere = true;
+    await tester.pump(const Duration(seconds: 1));
+    expect(s.container.read(coldStartHandoffProvider)?.listId, 'local-l1');
+    expect(s.container.read(authStateProvider), isTrue);
+    draft.dispose();
+    await _end(tester);
   });
 
   testWidgets('the household and list are named in the device language',

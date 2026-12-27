@@ -32,6 +32,11 @@ class ColdStartDraft extends ChangeNotifier {
   /// The app bar's menu is up.
   bool menuOpen = false;
 
+  /// The app's pages are drawn around this one. On a first visit in a browser
+  /// they come later, and only then is there a way to the list: a hand-over
+  /// before that ends on Home.
+  bool pagesThere = false;
+
   bool offline = false;
 
   /// The server takes no guest from here; the person is offered an account.
