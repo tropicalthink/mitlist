@@ -674,11 +674,23 @@ func (c *Cleaning) reshaped(to models.CleaningPlanChanges) (writes []trip.Statem
 	return writes, nil
 }
 
+// changeOf is change for a plan's own requests: it answers the household that
+// changed, uuid.Nil when there was nothing to do.
+func (r *ChoreRepository) changeOf(ctx context.Context, planID uuid.UUID, decide func(*Cleaning) ([]trip.Statement, error)) (groupID uuid.UUID, err error) {
+	changed, err := r.change(ctx, groupOfPlan, planID, planID, func(c *Cleaning) ([]trip.Statement, error) {
+		groupID = c.GroupID
+		return decide(c)
+	})
+	if err != nil || !changed {
+		return uuid.Nil, err
+	}
+	return groupID, nil
+}
+
 // StopCleaningPlan ends a plan and wakes the chores that went into it, due today at
 // the earliest. Stopped twice is stopped once.
-func (r *ChoreRepository) StopCleaningPlan(ctx context.Context, by, id uuid.UUID) (groupID uuid.UUID, err error) {
-	_, err = r.change(ctx, groupOfPlan, id, id, func(c *Cleaning) ([]trip.Statement, error) {
-		groupID = c.GroupID
+func (r *ChoreRepository) StopCleaningPlan(ctx context.Context, by, id uuid.UUID) (uuid.UUID, error) {
+	return r.changeOf(ctx, id, func(c *Cleaning) ([]trip.Statement, error) {
 		if c.GroupID == uuid.Nil {
 			return nil, ErrNoPlan
 		}
@@ -697,7 +709,6 @@ func (r *ChoreRepository) StopCleaningPlan(ctx context.Context, by, id uuid.UUID
 			planNewsTakenBack(c.GroupID, by, models.HouseholdChangeCleaningStarted)}
 		return append(c.stopping(), news...), nil
 	})
-	return groupID, err
 }
 
 func (c *Cleaning) stopping() []trip.Statement {
@@ -735,9 +746,8 @@ func planNewsTakenBack(groupID, by uuid.UUID, kind string) trip.Statement {
 
 // SwapWeek has two people change places in the week of a plan that starts on
 // weekOn: in the open one with what is still to do.
-func (r *ChoreRepository) SwapWeek(ctx context.Context, by, planID, id uuid.UUID, weekOn time.Time, a, b uuid.UUID) (groupID uuid.UUID, err error) {
-	_, err = r.change(ctx, groupOfPlan, planID, planID, func(c *Cleaning) ([]trip.Statement, error) {
-		groupID = c.GroupID
+func (r *ChoreRepository) SwapWeek(ctx context.Context, by, planID, id uuid.UUID, weekOn time.Time, a, b uuid.UUID) (uuid.UUID, error) {
+	return r.changeOf(ctx, planID, func(c *Cleaning) ([]trip.Statement, error) {
 		if err := c.running(ctx, by, planID); err != nil {
 			return nil, err
 		}
@@ -746,13 +756,13 @@ func (r *ChoreRepository) SwapWeek(ctx context.Context, by, planID, id uuid.UUID
 		}
 		return c.swapping(by, id, choreschedule.Day(weekOn), a, b)
 	})
-	return groupID, err
 }
 
 // SwapArea is SwapWeek for whoever knows only the area: the open week's
-// holder of it changes places with to, all or nothing.
-func (r *ChoreRepository) SwapArea(ctx context.Context, by, area, to uuid.UUID) error {
-	_, err := r.change(ctx, "(SELECT group_id FROM chores WHERE id = $1)", area, uuid.Nil, func(c *Cleaning) ([]trip.Statement, error) {
+// holder of it changes places with to, all or nothing. It answers whether
+// anything changed: to may have it already.
+func (r *ChoreRepository) SwapArea(ctx context.Context, by, area, to uuid.UUID) (bool, error) {
+	return r.change(ctx, "(SELECT group_id FROM chores WHERE id = $1)", area, uuid.Nil, func(c *Cleaning) ([]trip.Statement, error) {
 		if c.Plan == nil {
 			return nil, ErrNoPlan
 		}
@@ -768,7 +778,6 @@ func (r *ChoreRepository) SwapArea(ctx context.Context, by, area, to uuid.UUID) 
 		}
 		return c.swapping(by, uuid.New(), c.on, c.areas[i].holders[0], to)
 	})
-	return err
 }
 
 func (c *Cleaning) running(ctx context.Context, by, planID uuid.UUID) error {
@@ -847,9 +856,8 @@ func (c *Cleaning) changePlaces(by, a, b uuid.UUID, given bool) (writes []trip.S
 }
 
 // UndoSwap takes a swap back; one that is not there is gone already.
-func (r *ChoreRepository) UndoSwap(ctx context.Context, by, planID, id uuid.UUID) (groupID uuid.UUID, err error) {
-	_, err = r.change(ctx, groupOfPlan, planID, planID, func(c *Cleaning) ([]trip.Statement, error) {
-		groupID = c.GroupID
+func (r *ChoreRepository) UndoSwap(ctx context.Context, by, planID, id uuid.UUID) (uuid.UUID, error) {
+	return r.changeOf(ctx, planID, func(c *Cleaning) ([]trip.Statement, error) {
 		if err := c.running(ctx, by, planID); err != nil {
 			return nil, err
 		}
@@ -865,7 +873,6 @@ func (r *ChoreRepository) UndoSwap(ctx context.Context, by, planID, id uuid.UUID
 		return append(writes, trip.Statement{SQL: `DELETE FROM cleaning_swaps WHERE id = $1`, Args: []any{id}},
 			planNewsTakenBack(c.GroupID, by, models.HouseholdChangeCleaningSwapped)), nil
 	})
-	return groupID, err
 }
 
 // AreaTurn is the turn at an area that somebody meant: the one with id turn,

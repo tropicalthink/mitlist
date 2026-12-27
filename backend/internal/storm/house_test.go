@@ -265,7 +265,9 @@ func (l *life) adopt() {
 				t.filed = slices.Contains(filed, t.id)
 			}
 			if !there[t.id] && !t.gone {
-				if !t.cut && t.made == l.step && !h.dead && (t.kind != "meal" && t.kind != "cook" && t.kind != "payment" || !l.mix.crowd) && t.kind != "photo" && !l.cleared[t.id] && (t.in == "" || there[t.in]) {
+				// Somebody stopped the cleaning plan while its area was added.
+				stopped := t.kind == "chore" && l.mix.crowd && len(l.w.strings("SELECT 'an area' FROM chores WHERE plan_id IS NOT NULL AND id = '"+t.id+"'")) > 0
+				if !stopped && !t.cut && t.made == l.step && !h.dead && (t.kind != "meal" && t.kind != "cook" && t.kind != "payment" || !l.mix.crowd) && t.kind != "photo" && !l.cleared[t.id] && (t.in == "" || there[t.in]) {
 					l.wrong("%s %s was answered as saved, nobody deleted it, and it is not there", t.kind, t.id)
 				}
 				t.gone = true

@@ -517,7 +517,7 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 		}
 		return joined, nil
 	}
-	publishDomainEvent(s.hub, "member:joined", joined.Group.ID, map[string]string{"user_id": userID.String()})
+	publishMemberHere(s.hub, joined.Group.ID, map[string]string{"user_id": userID.String()})
 	s.tellJoined(ctx, userID, joined.Group, door)
 	return joined, nil
 }
@@ -810,7 +810,7 @@ func (s *GroupService) RestoreMember(ctx context.Context, userID, groupID, targe
 	if err != nil {
 		return err
 	}
-	publishDomainEvent(s.hub, "member:joined", groupID, map[string]string{"user_id": targetUserID.String(), "restored": "true"})
+	publishMemberHere(s.hub, groupID, map[string]string{"user_id": targetUserID.String(), "restored": "true"})
 	return nil
 }
 

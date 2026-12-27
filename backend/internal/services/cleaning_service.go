@@ -28,7 +28,7 @@ type cleaningStore interface {
 	SaveCleaningPlan(ctx context.Context, by, groupID, id uuid.UUID, to models.CleaningPlanChanges) (bool, error)
 	StopCleaningPlan(ctx context.Context, by, id uuid.UUID) (uuid.UUID, error)
 	SwapWeek(ctx context.Context, by, planID, id uuid.UUID, weekOn time.Time, a, b uuid.UUID) (uuid.UUID, error)
-	SwapArea(ctx context.Context, by, area, to uuid.UUID) error
+	SwapArea(ctx context.Context, by, area, to uuid.UUID) (bool, error)
 	UndoSwap(ctx context.Context, by, planID, id uuid.UUID) (uuid.UUID, error)
 	AreaTurn(ctx context.Context, area uuid.UUID, turn *uuid.UUID, at time.Time) (*models.ChoreAssignment, error)
 	TickLate(ctx context.Context, turn, part uuid.UUID, on bool) error
@@ -149,7 +149,11 @@ func (s *ChoreService) planChange(user *models.User, id uuid.UUID, change func()
 	if err != nil {
 		return cleaningRefusal(err)
 	}
-	s.publishChore("chore:updated", groupID, id)
+	// Nothing written, nothing told: these handlers may run before it is
+	// known who is asking (middleware.Hasty).
+	if groupID != uuid.Nil {
+		s.publishChore("chore:updated", groupID, id)
+	}
 	return nil
 }
 
@@ -416,14 +420,19 @@ func (s *ChoreService) removeArea(ctx context.Context, user *models.User, area *
 // handArea is RescheduleChore for an area: whoever is given it changes places
 // with whoever had it, for this week. An area has no day to move.
 func (s *ChoreService) handArea(ctx context.Context, user *models.User, area *models.Chore, to *uuid.UUID) error {
-	if to != nil && s.cleaning != nil {
-		who, err := memberNamed(ctx, s.groupRepo, area.GroupID, *to)
-		if err != nil {
-			return err
-		}
-		if err := s.cleaning.SwapArea(ctx, user.ID, area.ID, who); err != nil {
-			return cleaningRefusal(err)
-		}
+	if to == nil || s.cleaning == nil {
+		return nil
+	}
+	who, err := memberNamed(ctx, s.groupRepo, area.GroupID, *to)
+	if err != nil {
+		return err
+	}
+	changed, err := s.cleaning.SwapArea(ctx, user.ID, area.ID, who)
+	if err != nil {
+		return cleaningRefusal(err)
+	}
+	if !changed { // as in planChange
+		return nil
 	}
 	s.publishChore("chore:rescheduled", area.GroupID, area.ID)
 	return nil
