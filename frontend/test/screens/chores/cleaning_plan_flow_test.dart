@@ -139,6 +139,19 @@ void main() {
   }
 
   group('Making one', () {
+    flow('in a home without chores leaves the note and the plan',
+        (tester) async {
+      await open(tester, areas: const {});
+      expect(find.text(h.l10n.choreStarterOpen), findsOneWidget);
+      await press(tester, find.text(h.l10n.planMake));
+      await press(tester, button(h.l10n.planStart));
+      expect(find.byType(PlanTable), findsOneWidget);
+      expect(find.text(h.l10n.choreStarterOpen), findsNothing);
+      await undo(tester);
+      expect(find.byType(PlanTable), findsNothing);
+      expect(find.text(h.l10n.choreStarterOpen), findsOneWidget);
+    });
+
     flow('is two presses: it is there already, and says so', (tester) async {
       await open(tester, areas: const {}, chores: [
         choreJson('Bins'),

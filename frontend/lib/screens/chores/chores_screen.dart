@@ -554,6 +554,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       // earlier stale-data notice no longer applies.
       _refreshFailed = false;
       if (next.isEmpty && !_isLoading) _suggests = true;
+      // A home with a plan has begun; the plan stands right under the note.
+      if (cleaningPlanOf(next) != null) _suggests = false;
       _noticeWeek(next, now);
     });
     unawaited(_lookForThanks());
