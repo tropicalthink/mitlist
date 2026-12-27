@@ -196,7 +196,8 @@ void main() {
     testWidgets('a known chore needs nothing but its name', (tester) async {
       await open(tester);
       await name(tester, 'Clean the oven');
-      expect(find.text('From the name: Every month, Kitchen'), findsOneWidget);
+      expect(find.bySemanticsLabel('From the name: Every month, Kitchen'),
+          findsOneWidget);
       expect(said(tester, 'often'), 'Every month');
       expect(said(tester, 'zone'), 'Kitchen');
 
@@ -215,7 +216,7 @@ void main() {
       await open(tester);
       await name(tester, 'Clean the oven');
       await name(tester, 'Call the landlord');
-      expect(find.textContaining('From the name'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('From the name')), findsNothing);
       final made = await add(tester);
       expect(made.frequency, 'weekly');
       expect(made.periodConfig, hasLength(1));

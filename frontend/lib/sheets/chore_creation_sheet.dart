@@ -1204,7 +1204,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet>
         onChanged: _named,
         onSubmitted: (_) => _nameFocus.unfocus(),
       ),
-      if (_existing == null) _guessed(l10n, theme),
+      if (_existing == null) _guessed(l10n),
       ..._sentence(l10n),
       if (writesParts)
         _line(
@@ -1264,37 +1264,18 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet>
         ),
       );
 
-  /// What was read out of the name; its line is kept free while there is
-  /// nothing, so that the sentence under it stays where it is.
-  Widget _guessed(AppLocalizations l10n, ThemeData theme) {
+  /// What was read out of the name, for whoever cannot see the sentence under
+  /// it change its words.
+  Widget _guessed(AppLocalizations l10n) {
     final what = [
       if (_rhythmGuessed)
         choreRhythmLabel(l10n, _rhythm.frequency, _rhythm.interval),
       if (_zoneGuessed && _zone != null) _zone!,
     ];
-    final style = theme.textTheme.bodySmall!.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
-      child: Semantics(
-        liveRegion: what.isNotEmpty,
-        child: SizedBox(
-          height: MediaQuery.textScalerOf(context).scale(style.fontSize!) *
-              style.height!,
-          width: double.infinity,
-          // Large text is written smaller here before it is cut.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              what.isEmpty ? ' ' : l10n.choreGuessedFromName(what.join(', ')),
-              maxLines: 1,
-              style: style,
-            ),
-          ),
-        ),
-      ),
+    return Semantics(
+      liveRegion: what.isNotEmpty,
+      label: what.isEmpty ? null : l10n.choreGuessedFromName(what.join(', ')),
+      child: const SizedBox(height: MitlistSpacing.sm, width: double.infinity),
     );
   }
 
@@ -1483,7 +1464,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet>
             label: l10n.choreAddSupply,
             child: SizedBox.square(
               dimension: MitlistSpacing.space11,
-              child: Center(
+              // On a line of its own it starts where the words do.
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
                 child: AppIcon(
                   name: 'plus',
                   size: 18,
