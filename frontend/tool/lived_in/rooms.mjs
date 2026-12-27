@@ -46,7 +46,7 @@ export const screens = [
   { name: 'chores-lately', path: '/chores', do: async (h) => { await h.wheel(2500); await h.tap(h.word('choreDoneLatelyTitle')); } },
   { name: 'chores-turn', path: '/chores', do: (h) => h.tap(/^Staubsaugen/, { hold: true }) },
   { name: 'chores-add', path: '/chores', do: (h) => h.tap(h.word('choreAddChore')) },
-  { name: 'chores-add-day', path: '/chores', do: async (h) => { await h.tap(h.word('choreAddChore')); await h.type('Fenster putzen'); } },
+  { name: 'chores-add-day', path: '/chores', do: async (h) => { await h.tap(h.word('choreAddChore')); await h.type('Fenster putzen'); }, after: async (h) => { await h.page.keyboard.press('Escape'); await h.settle(); await h.tap(h.word('recipeCreationDiscard')); } },
   { name: 'money-settle', path: '/money', do: (h) => h.tap(h.word('expenseTabSettlements')), after: (h) => h.tap(h.word('expenseTabTimeline')) },
   { name: 'money-pay', path: '/money', do: async (h) => { await h.tap(h.word('expenseTabSettlements')); await h.tap(h.word('expenseRecordShort')); } },
   { name: 'money-why', path: '/money', do: (h) => h.tap(new RegExp('^' + h.word('expenseYouAreOwed') + '|^' + h.word('expenseYouOwe'))) },
