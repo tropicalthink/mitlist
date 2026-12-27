@@ -10,7 +10,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/app.dart' show AppFrame;
+import 'package:mitlist/app_running.dart' show AppFrame;
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/providers/initial_sync_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
@@ -24,6 +24,7 @@ import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/gathered_reads.dart';
 import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/mitlist_bottom_nav.dart';
 
 import '../support/fake_network.dart';
 import '../support/offline_app.dart';
@@ -173,8 +174,11 @@ void main() {
         ...app.overrides(),
         authServiceProviderAsync.overrideWith(
             (ref) async => _SignedIn(() => ref.read(dioProvider))),
-        serverProvidersAnswerProvider
-            .overrideWith((ref) async => const {'guest': true}),
+        // What today's server says; asked by the real one once a run. (One
+        // that did not name what a line may be for is asked for itself
+        // before anything is withheld: `serverTakes`.)
+        serverProvidersAnswerProvider.overrideWith((ref) async =>
+            const {'guest': true, 'item_links': true, 'receipt_ink': true}),
         dioProvider.overrideWith((ref) {
           final dio = createApiClient(ref, app.tokens);
           final db = ref.read(appDatabaseProvider);
@@ -254,4 +258,75 @@ void main() {
       await app.dispose(tester);
     });
   }
+
+  // Kitchen, Money and the calendar on a phone that never opened them: what
+  // they open with is asked once the first screen is done, in one go, and a
+  // tap shows it in its next frame without asking for it again.
+  testWidgets('the other tabs are read ahead, once, after the first screen',
+      (tester) async {
+    final app = OfflineApp(server: _Server(gathers: true));
+    app.net.link = const Healthy(latency: Duration(milliseconds: 60));
+    List<String> readsOf(SeenRequest r) => r.path == 'POST /reads'
+        ? [
+            for (final read in (r.body as Map)['reads'] as List)
+              (read as Map)['path'] as String
+          ]
+        : [r.path];
+    bool isAhead(SeenRequest r) =>
+        r.path == 'POST /reads' &&
+        readsOf(r).any((path) => path.startsWith('/recipes?'));
+
+    await open(tester, app);
+    final opening = List.of(app.net.requests);
+    final ahead = opening.indexWhere(isAhead);
+    expect(ahead, opening.length - 1,
+        reason: 'what the first screen needs comes before the other tabs');
+    final reads = readsOf(opening[ahead]);
+    expect(reads.toSet().length, reads.length, reason: 'twice in $reads');
+    // Each counts against the person's rate limit.
+    expect(reads.length, lessThanOrEqualTo(11));
+
+    Future<void> opens(Future<void> Function() tap,
+        {required String shows}) async {
+      app.net.requests.clear();
+      await tap();
+      expect(find.textContaining(shows), findsWidgets,
+          reason: 'in the first frame after the tap');
+      for (var i = 0; i < 60; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.textContaining(shows), findsWidgets);
+      final asked = app.net.requests.expand(readsOf).toList();
+      expect(asked.toSet().length, asked.length, reason: 'twice in $asked');
+      expect(asked.toSet().intersection(reads.toSet()), isEmpty,
+          reason: 'it was read a moment ago');
+    }
+
+    Future<void> tap(int tab) async {
+      final bar = tester.getRect(find.byType(MitlistBottomNav));
+      await tester
+          .tapAt(Offset(bar.left + bar.width * (tab + .5) / 5, bar.center.dy));
+      await tester.pump();
+    }
+
+    await opens(() => tap(2), shows: 'Lentil soup');
+    await opens(() => tap(3), shows: 'Market run');
+    final router =
+        ProviderScope.containerOf(tester.element(find.byType(AppFrame)))
+            .read(routerProvider);
+    await opens(() async {
+      router.go('/calendar');
+      await tester.pump();
+      await tester.pump();
+    }, shows: 'Take out the bins');
+    await app.close(tester);
+
+    // The next time it is all on the phone, and nothing is asked ahead.
+    app.net.requests.clear();
+    await open(tester, app);
+    expect(app.net.requests.where(isAhead), isEmpty);
+    await app.close(tester);
+    await app.dispose(tester);
+  });
 }

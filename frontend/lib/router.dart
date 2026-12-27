@@ -17,15 +17,20 @@ import 'widgets/shell_branch_switcher.dart';
 import 'providers/household_live_provider.dart';
 import 'providers/nav_badge_provider.dart';
 import 'providers/app_areas_provider.dart';
+import 'providers/initial_sync_provider.dart';
 import 'providers/outbox_provider.dart' show outboxCoordinatorProvider;
 import 'providers/grocery_provider.dart' show groceryGraphSyncProvider;
 import 'services/error_reporter.dart';
+import 'services/read_tabs_ahead.dart' deferred as ahead;
+import 'services/tabs_ahead.dart' show AheadReader;
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
 import 'utils/server_link.dart';
+import 'utils/handover_code.dart';
 import 'utils/browser_back.dart';
 import 'utils/route_history.dart';
 import 'utils/shell_tab_load.dart';
+import 'utils/when_quiet.dart';
 
 import 'moments/moments_page.dart';
 import 'l10n/app_localizations.dart';
@@ -40,6 +45,7 @@ import 'screens/page_not_found_screen.dart';
 import 'screens/pinwall/pinwall_board_page.dart';
 import 'utils/loaded_prefs.dart';
 import 'utils/silent_failure.dart';
+import 'widgets/side_nav.dart';
 
 final currentGroupIdProvider =
     StateNotifierProvider<CurrentGroupIdNotifier, String?>(
@@ -145,6 +151,15 @@ Future<void> _reconcileActiveGroupAfterAuth(Ref ref) async {
 const _firstListPageKey = ValueKey<String>('first-list-page');
 
 /// A page outside the first screen, by its route name (pages/app_pages.dart).
+/// A tab that lays itself out in columns on a wide window.
+GoRouterPageBuilder _widePage(GoRouterWidgetBuilder builder) =>
+    (context, state) => MaterialPage<void>(
+          key: state.pageKey,
+          name: state.name,
+          arguments: widePage,
+          child: builder(context, state),
+        );
+
 GoRouterWidgetBuilder _page(PageArea area, String name) =>
     (context, state) => areaPage(area, name, state);
 
@@ -310,10 +325,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/join/:code',
         name: 'joinLanding',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => JoinLandingScreen(
-          code: state.pathParameters['code']!,
-          autoAccept: state.uri.queryParameters['accept'] == '1',
-        ),
+        // The same link carries a person to their other device.
+        builder: (context, state) => isHandoverPath(state.uri.path)
+            ? _page(PageArea.account, 'handover')(context, state)
+            : JoinLandingScreen(
+                code: state.pathParameters['code']!,
+                autoAccept: state.uri.queryParameters['accept'] == '1',
+              ),
       ),
       StatefulShellRoute.indexedStack(
         // The bar and the pinwall board use the whole window; each tab's page
@@ -332,7 +350,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 name: 'home',
-                builder: _page(PageArea.home, 'home'),
+                pageBuilder: _widePage(_page(PageArea.home, 'home')),
                 routes: [
                   GoRoute(
                     path: 'groups',
@@ -467,7 +485,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/lists',
                 name: 'lists',
-                builder: _page(PageArea.lists, 'lists'),
+                pageBuilder: _widePage(_page(PageArea.lists, 'lists')),
                 routes: [
                   GoRoute(
                     path: 'shopping-trip',
@@ -541,6 +559,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'data',
             name: 'yourData',
             builder: _page(PageArea.you, 'yourData'),
+          ),
+          GoRoute(
+            path: 'handover',
+            name: 'handoverCode',
+            builder: _page(PageArea.you, 'handoverCode'),
           ),
           GoRoute(
             path: 'about',
@@ -735,6 +758,44 @@ class BottomNavScaffold extends ConsumerStatefulWidget {
 class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
   bool _restored = false;
 
+  /// What the other tabs open with is read once this screen is done: after
+  /// the launch refresh, when nothing has been drawn for a moment.
+  WhenQuiet? _aheadSoon;
+  AheadReader? _aheadReader;
+
+  void _readAhead([Duration quiet = const Duration(milliseconds: 400)]) {
+    _aheadSoon?.cancel();
+    _aheadSoon = null;
+    final status = ref.read(initialSyncProvider);
+    if (status != InitialSyncStatus.done &&
+        status != InitialSyncStatus.failed) {
+      return;
+    }
+    _aheadSoon = WhenQuiet(quiet: quiet, () async {
+      try {
+        await ahead.loadLibrary();
+      } catch (_) {
+        return; // Its file did not arrive: every tab reads for itself.
+      }
+      if (!mounted) return;
+      final reader = _aheadReader ??= ahead.TabsAheadReader(
+        ProviderScope.containerOf(context, listen: false),
+        // Not in the middle of what is being done.
+        onStale: () => _readAhead(const Duration(seconds: 5)),
+      );
+      // MaterialLocalizations counts from Sunday, 0; the reader from Monday, 1.
+      final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+      await reader.read(firstWeekday: first == 0 ? DateTime.sunday : first);
+    });
+  }
+
+  @override
+  void dispose() {
+    _aheadSoon?.cancel();
+    _aheadReader?.close();
+    super.dispose();
+  }
+
   /// Nav motion stays off until the tab the user left on has been restored and
   /// painted. Otherwise every cold start opens on Home and then slides across
   /// to wherever they actually were, which is choreography nobody asked for.
@@ -761,6 +822,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
     if (_restores && saved > 0 && saved < 5) _restoring = saved;
     _markCurrentTabVisited();
     _restoreLastTab();
+    _readAhead();
   }
 
   @override
@@ -830,6 +892,9 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
       ref.watch(groceryGraphSyncProvider(groupId));
       ref.watch(householdLiveProvider(groupId));
     }
+    ref
+      ..listen(initialSyncProvider, (_, __) => _readAhead())
+      ..listen(currentGroupIdProvider, (_, __) => _readAhead());
     final badgeData = ref.watch(navBadgeCountsProvider);
     final visibleAreas = ref.watch(visibleAreasProvider);
     final current = _restoring ?? widget.navigationShell.currentIndex;
@@ -862,6 +927,8 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
           b,
     ];
 
+    final side = SideNav.fits(context);
+
     // Android back handling for the bottom-nav shell. Without this, pressing
     // system-back at the root of a tab falls through to the root navigator and
     // exits the app — on *any* tab, which reads as "back randomly quits the
@@ -875,20 +942,39 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
         _onTap(0);
       },
       child: Scaffold(
-        body: Visibility.maintain(
-          visible: _restoring == null,
-          child: ShellBranchSwitcher(
-            index: widget.navigationShell.currentIndex,
-            animate: _navMotionArmed,
-            child: widget.navigationShell,
-          ),
+        // The same widgets round the tabs at every width: they are kept when
+        // the window is made wider or narrower.
+        body: Row(
+          children: [
+            if (side)
+              SideNav(
+                currentIndex: branches.indexOf(current),
+                onTap: (i) => _onTap(branches[i]),
+                items: [for (final b in branches) allItems[b]],
+              ),
+            Expanded(
+              key: const ValueKey('tabs'),
+              child: BesideSideNav(
+                child: Visibility.maintain(
+                  visible: _restoring == null,
+                  child: ShellBranchSwitcher(
+                    index: widget.navigationShell.currentIndex,
+                    animate: _navMotionArmed,
+                    child: widget.navigationShell,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        bottomNavigationBar: MitlistBottomNav(
-          currentIndex: branches.indexOf(current),
-          animate: _navMotionArmed,
-          onTap: (i) => _onTap(branches[i]),
-          items: [for (final b in branches) allItems[b]],
-        ),
+        bottomNavigationBar: side
+            ? null
+            : MitlistBottomNav(
+                currentIndex: branches.indexOf(current),
+                animate: _navMotionArmed,
+                onTap: (i) => _onTap(branches[i]),
+                items: [for (final b in branches) allItems[b]],
+              ),
       ),
     );
   }

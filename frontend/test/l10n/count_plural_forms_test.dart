@@ -42,16 +42,13 @@ Map<String, dynamic> _arb(String lang) =>
 /// Messages whose words do not change with the count, by key: an empty set
 /// for every language, else the languages where that holds.
 const _invariant = <String, Set<String>>{
+  // Two or more: a single expense is told by its own name.
+  'notificationExpensesNewTitle': {},
   // Big households (plans/064): the number stands alone ("Show all 30",
-  // "Former members (40)"), and the size note is only shown past 300.
+  // and the size note is only shown past 300.
   'memberListShowAll': {},
-  'sheetGroupSettingsFormerMembersCount': {},
   'sheetGroupSettingsVeryBigNote': {},
-  // An abbreviation: "3 h", "3 Std.", "3 u".
-  'choreLedgerHoursAgo': {},
   // The number stands alone in brackets or as an ordinal.
-  'choreMeLabel': {},
-  'choreEveryoneLabel': {},
   'recipeRatingLabel': {},
   // "Line 3 of 20".
   'scanCheckProgress': {},
@@ -61,16 +58,13 @@ const _invariant = <String, Set<String>>{
   // "and 1 more", "1 more than last week": nothing to agree.
   'offlineBannerQueueMore': {},
   'choreMorePeople': {},
+  // "and 2 more" chores in the note: never one, five are cut to three.
+  'choreNoteMore': {},
   'weeklySummaryPersonalUp': {},
   'weeklySummaryPersonalDown': {},
   // The caller picks the singular or the plural key.
-  'choreHeroDescSingular': {},
-  'choreHeroDescPlural': {},
-  'choreSupplySingular': {},
-  'choreSupplyPlural': {},
   // Only ever given more than one: the caller has its own one-item message
   // or never shows it for one.
-  'choreWhoAmongSelected': {},
   'offlineBannerSyncingCount': {},
   'offlineBannerFailedCount': {},
   'offlineBannerConflictCount': {},
@@ -95,7 +89,6 @@ const _invariant = <String, Set<String>>{
   // régler" in French).
   'choreDoneLast30Days': {'en', 'de', 'nl'},
   'expenseBalancesOpen': {'en', 'de', 'nl', 'fr'},
-  'hubStatsOverdueCount': {'en', 'de', 'fr', 'nl'},
   // "1 Posten", "2 Posten".
   'splitByItemLine': {'de'},
   // "1 already on it", "1 schon drauf", "1 déjà dans la liste".

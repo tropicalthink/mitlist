@@ -16,7 +16,7 @@ import { paper } from "../data/squirrel";
   .squirrel__filters { position: absolute; }
   .squirrel__still, .squirrel__stage { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .squirrel__stage { touch-action: pan-y; }
-  .squirrel[data-acting] .squirrel__still { visibility: hidden; }
-  .squirrel[data-acting] .squirrel__stage { cursor: pointer; }
+  .squirrel[data-acting=""] .squirrel__still { visibility: hidden; }
+  .squirrel[data-acting=""] .squirrel__stage { cursor: pointer; }
   .squirrel :global(.ly) { position: absolute; max-width: none; overflow: visible; will-change: transform; pointer-events: none; }
 </style>

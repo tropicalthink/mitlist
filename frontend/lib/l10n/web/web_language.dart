@@ -4,7 +4,7 @@ import 'package:intl/date_symbol_data_custom.dart';
 import 'package:intl/date_symbols.dart';
 import 'package:intl/intl.dart';
 
-import '../app_localizations.dart';
+import '../first/first_words.dart';
 
 typedef MaterialWords = MaterialLocalizations Function({
   required DateFormat fullYearFormat,
@@ -30,13 +30,14 @@ typedef CupertinoWords = CupertinoLocalizations Function({
   required DateFormat weekdayFormat,
 });
 
-/// Everything the app says in one language: its own words, Flutter's, and the
-/// names of days and months. The formats are the ones the delegates of
+/// What the first list says in one language: its own words, Flutter's, and the
+/// names of days and months. The rest of the app's words are a file of their
+/// own (words_de.dart and so on). The formats are the ones the delegates of
 /// flutter_localizations build (test/l10n/web_languages_test.dart compares).
 class WebLanguage {
   WebLanguage({
     required String code,
-    required this.app,
+    required this.first,
     required MaterialWords material,
     required CupertinoWords cupertino,
     required this.widgets,
@@ -72,7 +73,7 @@ class WebLanguage {
     );
   }
 
-  final AppLocalizations app;
+  final FirstWords first;
   final WidgetsLocalizations widgets;
   late final MaterialLocalizations material;
   late final CupertinoLocalizations cupertino;

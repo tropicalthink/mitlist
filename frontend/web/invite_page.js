@@ -143,15 +143,28 @@
   // of one after another once it runs.
   var PARTS = {};
   function fetchParts(of) {
-    (PARTS[of] || []).forEach(function (file) {
+    (PARTS[of] || []).splice(0).forEach(function (file) {
       var link = el('link');
       link.rel = 'preload';
-      link.as = 'script';
-      link.href = '/js/' + file;
+      link.as = /\.js$/.test(file) ? 'script' : 'fetch';
+      if (link.as === 'fetch') link.crossOrigin = 'anonymous';
+      link.href = (file[0] === '/' ? '' : '/js/') + file;
       document.head.appendChild(link);
     });
   }
-  fetchParts(language);
+  // The page's own questions go first (tool/finish_web_build.dart).
+  var filesAsked = window.mitlistFiles ? mitlistFiles.asked : Promise.resolve();
+  filesAsked.then(function () {
+    fetchParts(language);
+    // The first list is drawn without them and gets them once it stands
+    // (lib/first/rest.dart); any other screen waits for them.
+    if (!shared.firstList) fetchRest();
+  });
+  function fetchRest() {
+    if (window.mitlistFonts) fetchParts('fonts');
+    fetchParts('rest');
+    fetchParts('words_' + language);
+  }
 
   // The app could not be fetched, or not all of it: say so instead of showing
   // the name for ever. Loading the page again gets what is missing; the rest
@@ -173,6 +186,7 @@
   function sayStuck() {
     if (frame || stuck) return;
     stuck = true;
+    if (shared.sayStuck) return shared.sayStuck(why());
     if (door) {
       failure.textContent = why();
       busy(null);
@@ -202,11 +216,11 @@
       asked = !!sessionStorage.getItem(OPENED_SAVED);
       worker = navigator.serviceWorker && navigator.serviceWorker.controller;
     } catch (_) {}
-    if (!worker || asked || door) return otherwise();
+    if (!worker || asked || covering) return otherwise();
     var answer = function (saved) {
       answer = function () {};
       if (!saved) return otherwise();
-      if (frame || door) return;
+      if (frame || covering) return;
       sessionStorage.setItem(OPENED_SAVED, '1');
       location.reload();
     };
@@ -237,24 +251,38 @@
     if (stuck && !frame) location.reload();
   });
 
-  addEventListener('flutter-first-frame', function () {
-    frame = true;
-    try { sessionStorage.removeItem(OPENED_SAVED); } catch (_) {}
-    var loading = document.getElementById('loading');
-    if (loading) loading.remove();
-    if (door) keepAppBehind(true);
-    // It came after all.
-    if (door && stuck) failure.textContent = '';
-  });
-
-  var linked = /^\/join\/([A-Za-z0-9-]{4,})\/?$/.exec(location.pathname);
-  var query = new URLSearchParams(location.search);
-  var code = linked ? linked[1]
-    : location.pathname === '/welcome' ? query.get('invite') : null;
-  if (!code || !/^[A-Za-z0-9-]{4,}$/.test(code)) return;
-  // Signed in here, now or before: the app knows what to show them.
-  if (saved('local_data_owner')) return;
-  code = code.toUpperCase();
+  // A page of ours over the app: the app loads and draws behind it. It takes
+  // the focus as it starts, which would close the keyboard on someone typing,
+  // so its view cannot have it from the moment it is there; and it listens for
+  // keys on the whole window and would take Tab, the arrows and Space away.
+  var covering = null, pageKeys = null;
+  function cover(page, keys) {
+    covering = page;
+    pageKeys = keys || null;
+    keepAppBehind(true);
+    new MutationObserver(function (_, watch) {
+      if (covering && !document.querySelector('flutter-view')) return;
+      watch.disconnect();
+      if (covering) keepAppBehind(true);
+    }).observe(document.body, {childList: true, subtree: true});
+  }
+  function uncover() {
+    covering = null;
+    keepAppBehind(false);
+    removeEventListener('keydown', ownKeys, true);
+    removeEventListener('keyup', ownKeys, true);
+  }
+  function keepAppBehind(behind) {
+    var view = document.querySelector('flutter-view');
+    if (view) view.inert = behind;
+  }
+  function ownKeys(event) {
+    if (!covering || !covering.contains(event.target)) return;
+    event.stopImmediatePropagation();
+    if (pageKeys) pageKeys(event);
+  }
+  addEventListener('keydown', ownKeys, true);
+  addEventListener('keyup', ownKeys, true);
 
   var meta = document.querySelector('meta[name="mitlist-api"]');
   var server = saved('custom_server_url') || (meta && meta.content) ||
@@ -268,6 +296,71 @@
         return answer.json();
       });
   }
+
+  // Where nobody is signed in, as far as this browser remembers, the app
+  // starts with two questions: does the browser still have a session, and
+  // what does this server offer. Asked here they are answered by the time it
+  // runs (lib/services/early_answers.dart).
+  var early = null;
+  if (saved('user_data') === null && !saved('sign_out_pending')) {
+    early = window.mitlistEarly = {
+      api: api,
+      providers: ask('/oauth/providers').then(JSON.stringify, function () { return null; }),
+      signedOut: fetch(api + '/auth/token/refresh', {
+        method: 'POST', credentials: 'include', body: '{"refresh_token":null}',
+        headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-Mitlist-Client': 'web'},
+      }).then(function (answer) { return answer.status === 401; }, function () { return false; })
+    };
+  }
+  Promise.all(early ? [early.providers, early.signedOut] : [])
+    .then(function () { if (window.mitlistFiles) mitlistFiles(); });
+
+  // As Flutter tells phones from computers, whose buttons are smaller.
+  var platform = navigator.platform || '';
+  var mobile = /^Mac/.test(platform) ? navigator.maxTouchPoints > 2
+    : /iphone|ipad|ipod/i.test(platform) || /Android/.test(navigator.userAgent) ||
+      !/^(Linux|Win)/.test(platform);
+
+  // What first_list.js, the other page drawn before the app, shares with this
+  // one. It sets sayStuck while it is up.
+  var shared = window.mitlistPage = {
+    el: el, saved: saved, language: language, early: early,
+    fetchRest: fetchRest, filesAsked: filesAsked, cover: cover, uncover: uncover,
+    keepBehind: keepAppBehind, retry: words.retry, mobile: mobile,
+    sayStuck: null,
+    // It did not start; null while it may.
+    get stuck() { return stuck ? why() : null; },
+    get frame() { return frame; }
+  };
+
+  // The app can start before it knows what to show
+  // (lib/widgets/nothing_to_show_yet.dart): the name stays until there is more.
+  var waits = false;
+  function endWaiting() {
+    var loading = document.getElementById('loading');
+    if (loading && frame && !waits) loading.remove();
+  }
+  window.mitlistWaits = function (on) { waits = on; endWaiting(); };
+
+  addEventListener('flutter-first-frame', function () {
+    frame = true;
+    try { sessionStorage.removeItem(OPENED_SAVED); } catch (_) {}
+    endWaiting();
+    if (covering) keepAppBehind(true);
+    // It came after all.
+    if (door && stuck) failure.textContent = '';
+  });
+
+  var linked = /^\/join\/([A-Za-z0-9-]{4,})\/?$/.exec(location.pathname);
+  var query = new URLSearchParams(location.search);
+  var code = linked ? linked[1]
+    : location.pathname === '/welcome' ? query.get('invite') : null;
+  if (!code || !/^[A-Za-z0-9-]{4,}$/.test(code)) return;
+  // Their own code from another device (utils/handover_code.dart), no invite.
+  if (/^[A-HJKMNP-Z2-9]{4}-?[A-HJKMNP-Z2-9]{4}$/i.test(code)) return;
+  // Signed in here, now or before: the app knows what to show them.
+  if (saved('local_data_owner')) return;
+  code = code.toUpperCase();
 
   function say(text, values) {
     return text.replace(/\{(\w+)\}/g, function (_, key) { return values[key]; });
@@ -332,31 +425,16 @@
     listener(action, name.value.trim());
   }
 
-  function keepAppBehind(behind) {
-    var view = document.querySelector('flutter-view');
-    if (view) view.inert = behind;
-  }
-
   function leave() {
     // The app took over before the answers came: nothing to draw any more.
     done = true;
     if (!door) return;
     var gone = door;
     door = null;
-    keepAppBehind(false);
-    removeEventListener('keydown', ownKeys, true);
-    removeEventListener('keyup', ownKeys, true);
+    uncover();
     gone.classList.add('gone');
     setTimeout(function () { gone.remove(); }, 200);
   }
-
-  // The app listens for keys on the whole window and would take Tab, the
-  // arrows and Space away from this page.
-  function ownKeys(event) {
-    if (door && door.contains(event.target)) event.stopImmediatePropagation();
-  }
-  addEventListener('keydown', ownKeys, true);
-  addEventListener('keyup', ownKeys, true);
 
   function draw(preview, features) {
     var household = preview.household_name;
@@ -447,14 +525,7 @@
     document.body.appendChild(door);
     // Where Join leads.
     fetchParts('lists');
-    // The app takes the focus as it starts, which would close the keyboard on
-    // someone typing their name: its view cannot have it from the moment it is
-    // there.
-    keepAppBehind(true);
-    new MutationObserver(function (_, watch) {
-      if (door && document.querySelector('flutter-view')) keepAppBehind(true);
-      if (!door || frame) watch.disconnect();
-    }).observe(document.body, {childList: true, subtree: true});
+    cover(door);
   }
 
   function mark(provider) {
@@ -537,7 +608,7 @@
 
   Promise.all([
     ask('/invites/' + encodeURIComponent(code) + '/preview'),
-    ask('/oauth/providers')
+    early ? early.providers.then(JSON.parse) : ask('/oauth/providers')
   ]).then(function (answers) {
     var preview = answers[0], features = answers[1];
     if (done || frame || preview.status !== 'valid' || !preview.household_name) return;

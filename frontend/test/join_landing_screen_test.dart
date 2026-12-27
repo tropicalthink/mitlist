@@ -431,7 +431,7 @@ void main() {
       expect(find.text('Accept invite'), findsNothing);
     });
 
-    testWidgets('an existing member is offered the household instead',
+    testWidgets('someone who lives there already goes straight home',
         (tester) async {
       final fake = FakeGroupService();
       fake.previewResult =
@@ -439,13 +439,7 @@ void main() {
 
       await _pumpApp(tester, 'ABCD-1234', fake);
 
-      expect(find.textContaining('already a member of Casa Verde'),
-          findsOneWidget);
-      expect(find.text('Accept invite'), findsNothing);
-
-      await tester.tap(find.text('Go to household'));
       await tester.pumpAndSettle();
-
       expect(find.text('HOME'), findsOneWidget);
       expect(fake.joinCalls, isEmpty);
     });

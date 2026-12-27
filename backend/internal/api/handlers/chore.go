@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
@@ -41,8 +42,11 @@ func (h *ChoreHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/chores/{id}/rotate", middleware.Hasty(h.RotateChore))
 	r.Post("/chores/{id}/complete", middleware.Hasty(h.CompleteChore))
 	r.Post("/chores/{id}/skip", middleware.Hasty(h.SkipChore))
+	r.Post("/chores/{id}/offer", middleware.Hasty(h.AnswerOffer))
 	r.Patch("/chores/{id}/pending", middleware.Hasty(h.RescheduleChore))
 	r.Post("/chores/{id}/undo", middleware.Hasty(h.UndoLastChoreExecution))
+	r.Put("/chores/{id}/turns/{turn_id}/thanks", middleware.Hasty(h.Thank))
+	r.Delete("/chores/{id}/turns/{turn_id}/thanks", middleware.Hasty(h.TakeThanksBack))
 	r.Get("/chores/{id}/assignments", h.GetAssignments)
 	r.Get("/chores/{id}/subtasks", h.ListSubtasks)
 	r.Post("/chores/{id}/subtasks", middleware.Hasty(h.CreateSubtask))
@@ -50,6 +54,11 @@ func (h *ChoreHandler) RegisterRoutes(r chi.Router) {
 	r.Patch("/chores/subtasks/{subtask_id}", middleware.Hasty(h.UpdateSubtask))
 	r.Delete("/chores/subtasks/{subtask_id}", middleware.Hasty(h.DeleteSubtask))
 	r.Post("/chores/{id}/add-supplies-to-list", middleware.Hasty(h.AddSuppliesToList))
+
+	r.Put("/cleaning-plans/{id}", middleware.Hasty(h.SaveCleaningPlan))
+	r.Delete("/cleaning-plans/{id}", middleware.Hasty(h.StopCleaningPlan))
+	r.Put("/cleaning-plans/{id}/swaps/{swap_id}", middleware.Hasty(h.SwapCleaningWeek))
+	r.Delete("/cleaning-plans/{id}/swaps/{swap_id}", middleware.Hasty(h.UndoCleaningSwap))
 }
 
 // CreateChore POST /api/v1/chores
@@ -156,19 +165,46 @@ func (h *ChoreHandler) ListCurrentChores(w http.ResponseWriter, r *http.Request)
 		dueSoonDays = 0
 	}
 
-	chores, err := h.service.ListCurrentChores(r.Context(), user, groupID, limit, offset, dueSoonDays)
+	// The whole plan goes to an app that asks (include=plan): what was put
+	// away, who did what lately, and what to offer.
+	plan, cleaning := wantsInclude(r, "plan"), wantsInclude(r, "cleaning")
+	var chores []models.CurrentChore
+	var cleaningPlan *models.CleaningPlan
+	switch {
+	case cleaning:
+		plan = true
+		chores, cleaningPlan, err = h.service.ListCleaning(r.Context(), user, groupID, limit, offset, dueSoonDays)
+	case plan:
+		chores, err = h.service.ListChorePlan(r.Context(), user, groupID, limit, offset, dueSoonDays)
+	default:
+		chores, err = h.service.ListCurrentChores(r.Context(), user, groupID, limit, offset, dueSoonDays)
+	}
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
 	// Who a turn was passed on from goes only to a reader that asks
 	// (include=handoffs, plans/072 thread 6).
-	if !wantsInclude(r, "handoffs") {
-		for i := range chores {
-			if a := chores[i].PendingAssignment; a != nil {
-				a.HandedFrom, a.HandedReason, a.AwayEndsOn = nil, nil, nil
-			}
+	handoffs := wantsInclude(r, "handoffs")
+	for i := range chores {
+		a := chores[i].PendingAssignment
+		if a == nil || a.HandedReason == nil {
+			continue
 		}
+		// An app from before turns could be given or taken knows no such reason.
+		swapped := *a.HandedReason == models.HandedGiven || *a.HandedReason == models.HandedTaken
+		if !handoffs || swapped && !plan {
+			a.HandedFrom, a.HandedReason, a.AwayEndsOn = nil, nil, nil
+		}
+	}
+	if cleaning {
+		// Beside the household's cleaning plan (plans/076), null without one:
+		// one answer, so that the two are of the same moment.
+		api.RespondJSON(w, http.StatusOK, struct {
+			Chores []models.CurrentChore `json:"chores"`
+			Plan   *models.CleaningPlan  `json:"cleaning_plan"`
+		}{chores, cleaningPlan})
+		return
 	}
 	api.RespondJSON(w, http.StatusOK, chores)
 }
@@ -476,7 +512,82 @@ func (h *ChoreHandler) CompleteChore(w http.ResponseWriter, r *http.Request) {
 		doneAt = &at
 	}
 
-	if err := h.service.CompleteChoreTurn(r.Context(), user, id, req.AssignmentID, doneAt, req.Notes); err != nil {
+	// Who did it, when somebody else did and has not said so: a query
+	// parameter for the same reason (such a server credits the caller, so the
+	// app offers it only where /oauth/providers says "chore_plan").
+	var doneBy *uuid.UUID
+	if raw := r.URL.Query().Get("done_by"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "done_by", Message: "invalid member id"})
+			return
+		}
+		doneBy = &parsed
+	}
+
+	if err := h.service.CompleteChoreTurnBy(r.Context(), user, id, req.AssignmentID, doneAt, doneBy, req.Notes); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusNoContent, nil)
+}
+
+// AnswerOffer POST /api/v1/chores/{id}/offer
+func (h *ChoreHandler) AnswerOffer(w http.ResponseWriter, r *http.Request) {
+	user, ok := readerFromContext(r)
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid chore id"})
+		return
+	}
+
+	// What was offered, as the person read it, and whether they want it.
+	var req struct {
+		Kind      string `json:"kind"`
+		EveryDays int    `json:"every_days"`
+		Weekday   string `json:"weekday"`
+		Yes       bool   `json:"yes"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
+		return
+	}
+	offer := choreschedule.Offer{Kind: req.Kind, EveryDays: req.EveryDays, Weekday: req.Weekday}
+	if err := h.service.AnswerOffer(r.Context(), user, id, offer, req.Yes); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusNoContent, nil)
+}
+
+// Thank PUT /api/v1/chores/{id}/turns/{turn_id}/thanks
+func (h *ChoreHandler) Thank(w http.ResponseWriter, r *http.Request) { h.thank(w, r, true) }
+
+// TakeThanksBack DELETE /api/v1/chores/{id}/turns/{turn_id}/thanks
+func (h *ChoreHandler) TakeThanksBack(w http.ResponseWriter, r *http.Request) { h.thank(w, r, false) }
+
+func (h *ChoreHandler) thank(w http.ResponseWriter, r *http.Request, thanks bool) {
+	user, ok := readerFromContext(r)
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid chore id"})
+		return
+	}
+	turn, err := uuid.Parse(chi.URLParam(r, "turn_id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "turn_id", Message: "invalid turn id"})
+		return
+	}
+	if err := h.service.Thank(r.Context(), user, id, turn, thanks); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -697,9 +808,20 @@ func (h *ChoreHandler) UpdateSubtask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	subtask, err := h.service.UpdateSubtask(r.Context(), user, subtaskID, services.SubtaskChanges{
-		Title: req.Title, Completed: req.Completed, Position: req.Position,
-	})
+	changes := models.SubtaskChanges{Title: req.Title, Completed: req.Completed, Position: req.Position}
+	// The turn it is ticked for, and when, for a tick queued and sent later:
+	// query parameters, so a server that predates them ignores them instead of
+	// refusing the body. A time that does not parse counts as now.
+	if raw := r.URL.Query().Get("assignment_id"); raw != "" {
+		turn, err := uuid.Parse(raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "assignment_id", Message: "invalid assignment id"})
+			return
+		}
+		changes.Turn = &turn
+	}
+	changes.At, _ = time.Parse(time.RFC3339, r.URL.Query().Get("ticked_at"))
+	subtask, err := h.service.UpdateSubtask(r.Context(), user, subtaskID, changes)
 	if err != nil {
 		api.RespondError(w, err)
 		return

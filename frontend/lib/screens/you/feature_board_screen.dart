@@ -6,11 +6,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/feature_board_models.dart';
 import '../../services/feedback_service.dart';
 import '../../theme/spacing.dart';
-import '../../theme/theme.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
@@ -21,6 +19,9 @@ import '../../widgets/mitlist_app_bar.dart';
 import 'feature_board_widgets.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
+import '../../widgets/app_divider.dart';
+import '../../widgets/load_error_state.dart';
 
 class FeatureBoardScreen extends ConsumerStatefulWidget {
   const FeatureBoardScreen({super.key});
@@ -183,23 +184,29 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.featureBoardTitle,
-        showStandardActions: false,
-        actions: [
-          IconButton(
-            onPressed: _openCreateSheet,
-            icon: const AppIcon(name: 'plus'),
-            tooltip: l10n.featureBoardAdd,
-          ),
-        ],
       ),
+      // Nothing there yet: the empty state carries the button.
+      floatingActionButton: _items.isEmpty && !_isLoading
+          ? null
+          : AddButton(
+              label: l10n.featureBoardAdd,
+              onPressed: _openCreateSheet,
+            ),
       body: AppRefresh(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(MitlistSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+              MitlistSpacing.md,
+              MitlistSpacing.md,
+              MitlistSpacing.md,
+              MitlistSpacing.fabClearance),
           children: [
-            _BoardIntro(onAdd: _openCreateSheet),
-            const SizedBox(height: MitlistSpacing.lg),
+            Text(
+              l10n.featureBoardIntroBody,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: MitlistSpacing.md),
             _FilterRow(
               kind: _kind,
               sort: _sort,
@@ -215,10 +222,10 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
                 child: Center(child: AppSpinner.page()),
               )
             else if (_error != null)
-              AppEmptyState(
+              LoadErrorState(
+                paddingPreset: AppEmptyStatePadding.md,
                 title: l10n.featureBoardLoadFailed,
-                description: l10n.featureBoardTryAgain,
-                action: AppButton(text: l10n.commonRetry, onPressed: _load),
+                onRetry: _load,
               )
             else if (items.isEmpty && _items.isNotEmpty)
               AppEmptyState(
@@ -248,8 +255,7 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
                   onToggleVote: () => _toggleVote(items[index]),
                   onOpen: () => _open(items[index]),
                 ),
-                if (index != items.length - 1)
-                  const SizedBox(height: MitlistSpacing.sm),
+                if (index != items.length - 1) const AppDivider(),
               ],
           ],
         ),
@@ -291,35 +297,30 @@ class _FilterRow extends StatelessWidget {
           const SizedBox(width: MitlistSpacing.space2),
           AppChip(
             label: l10n.featureBoardFilterFeatures,
-            leading: const AppIcon(name: 'lightbulb'),
             selected: kind == FeatureBoardKind.feature,
             onSelected: (_) => onKindChanged(FeatureBoardKind.feature),
           ),
           const SizedBox(width: MitlistSpacing.space2),
           AppChip(
             label: l10n.featureBoardFilterBugs,
-            leading: const AppIcon(name: 'bugReport'),
             selected: kind == FeatureBoardKind.bug,
             onSelected: (_) => onKindChanged(FeatureBoardKind.bug),
           ),
           const SizedBox(width: MitlistSpacing.space2),
           AppChip(
             label: l10n.featureBoardShipped,
-            leading: const AppIcon(name: 'checkCircle'),
             selected: showShipped,
             onSelected: onShowShippedChanged,
           ),
           const SizedBox(width: MitlistSpacing.space4),
           AppChip(
             label: l10n.featureBoardSortTop,
-            leading: const AppIcon(name: 'chevronUp'),
             selected: sort == FeatureBoardSort.top,
             onSelected: (_) => onSortChanged(FeatureBoardSort.top),
           ),
           const SizedBox(width: MitlistSpacing.space2),
           AppChip(
             label: l10n.featureBoardSortNew,
-            leading: const AppIcon(name: 'clockOutline'),
             selected: sort == FeatureBoardSort.newest,
             onSelected: (_) => onSortChanged(FeatureBoardSort.newest),
           ),
@@ -469,55 +470,6 @@ class _FeatureBoardCreateFormState extends State<_FeatureBoardCreateForm> {
   }
 }
 
-class _BoardIntro extends StatelessWidget {
-  const _BoardIntro({required this.onAdd});
-
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      variant: AppCardVariant.soft,
-      tint: AppCardTint.primary,
-      padding: AppCardPadding.lg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AppIcon(
-                name: 'bolt',
-                color: MitlistTones.of(context).primaryText,
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: Text(
-                  l10n.featureBoardIntroTitle,
-                  style: Theme.of(context).textTheme.titleLarge,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          Text(
-            l10n.featureBoardIntroBody,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-          AppButton(
-            text: l10n.featureBoardAdd,
-            icon: const AppIcon(name: 'plus'),
-            onPressed: onAdd,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _FeatureCard extends StatelessWidget {
   const _FeatureCard({
     required this.item,
@@ -535,74 +487,74 @@ class _FeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.md,
-      interactive: true,
+    return AppTapAround(
+      ink: true,
       onTap: onOpen,
-      holdsControls: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FeatureBoardVoteButton(
-            voteCount: item.voteCount,
-            hasVoted: item.hasVoted,
-            isVoting: isVoting,
-            onPressed: onToggleVote,
-          ),
-          const SizedBox(width: MitlistSpacing.md),
-          Expanded(
-            child: TapWords(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (item.description case final description?) ...[
-                    const SizedBox(height: MitlistSpacing.xs),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.space3),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FeatureBoardVoteButton(
+              voteCount: item.voteCount,
+              hasVoted: item.hasVoted,
+              isVoting: isVoting,
+              onPressed: onToggleVote,
+            ),
+            const SizedBox(width: MitlistSpacing.md),
+            Expanded(
+              child: TapWords(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      description,
-                      style: theme.textTheme.bodySmall,
-                      maxLines: 2,
+                      item.title,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                  const SizedBox(height: MitlistSpacing.sm),
-                  Wrap(
-                    spacing: MitlistSpacing.space2,
-                    runSpacing: MitlistSpacing.space1,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      FeatureBoardStatusChip(status: item.status),
-                      FeatureBoardKindChip(kind: item.kind),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppIcon(
-                            name: 'chatBubbleLeftRight',
-                            size: 14,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: MitlistSpacing.space1),
-                          Text(
-                            l10n.featureBoardComments(item.commentCount),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                    if (item.description case final description?) ...[
+                      const SizedBox(height: MitlistSpacing.xs),
+                      Text(
+                        description,
+                        style: theme.textTheme.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: MitlistSpacing.sm),
+                    Wrap(
+                      spacing: MitlistSpacing.space2,
+                      runSpacing: MitlistSpacing.space1,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        FeatureBoardStatusChip(status: item.status),
+                        FeatureBoardKindChip(kind: item.kind),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppIcon(
+                              name: 'chatBubbleLeftRight',
+                              size: 14,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: MitlistSpacing.space1),
+                            Text(
+                              l10n.featureBoardComments(item.commentCount),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

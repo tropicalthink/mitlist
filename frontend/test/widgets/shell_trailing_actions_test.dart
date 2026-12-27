@@ -29,7 +29,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     final bell = tester.getSize(
-        find.byWidgetPredicate((w) => w is AppIcon && w.name == 'bellOutline'));
+        find.byWidgetPredicate((w) => w is AppIcon && w.name == 'bell'));
     final number = tester.getSize(find.text('5'));
     expect(number.height, lessThan(bell.height));
   });

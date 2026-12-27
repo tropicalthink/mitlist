@@ -758,6 +758,24 @@ class _Lists {
         expect(rows.single, containsPair('note', 'oat'));
       });
 
+  /// More of a line Sam has just deleted: the server makes a new line of it,
+  /// and the news of that one is here before the answer. It is never on the
+  /// list beside the old one.
+  void playAmountOntoADeletedLine() => _withMilk((listId, milk) async {
+        await repo.addItemAmountOfflineFirst(listId, name: 'milk', amount: 2);
+        _sam('DELETE', '/lists/$listId/items/$milk');
+        await repo.refreshItems(listId);
+        s.deliverEvents();
+        s.weather = const Weather(latency: 1500);
+        final shown = <int>{};
+        s.invariant = () => shown.add(rows.length);
+        await repo.drainOutboxOnce();
+        await s.wait(60000);
+        expect(shown, {1});
+        expect(rows.single, containsPair('quantity', 2));
+        expect(rows.single['id'], isNot(milk));
+      });
+
   /// Two refreshes at once, answered in either order, and a line of Sam's
   /// [after] milliseconds into them, which the app is told of live: it shows,
   /// without anyone asking again.
@@ -1019,6 +1037,11 @@ void main() {
       () => _Lists(2006).playLateNewsOfAnUndoneDelete());
   test('an older copy a clash brings does not take an amount back',
       () => _Lists(2007).playAmountAfterAMetTick());
+  test('more of a line deleted meanwhile is never there twice', () {
+    for (var seed = 2008; seed < 2048; seed++) {
+      _Lists(seed, tells: seed.isEven).playAmountOntoADeletedLine();
+    }
+  });
   test("a housemate's line shows whatever refreshes it crosses", () {
     for (var after = 0; after < 1500; after += 15) {
       _Lists(after + 1).playCrossingRefreshes(after);

@@ -139,6 +139,14 @@ Future<void> _open(
   await tester.pumpAndSettle();
 }
 
+/// The last day, from the menu of [name]'s row.
+Future<void> _tapLastDay(WidgetTester tester, String name) async {
+  await tester.tap(find.byTooltip('More about $name'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Set last day'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   String day(DateTime d) => DateFormat.MMMd('en').format(d);
@@ -146,21 +154,15 @@ void main() {
   testWidgets('a member sets their own last day; only an admin anyone\'s',
       (tester) async {
     await _open(tester, _FakeGroupService(), me: _memberId);
-    expect(find.byTooltip('Staying until'), findsOneWidget);
-    // Not an admin: tapping a housemate's row opens nothing.
-    await tester.tap(find.text('Ada Admin'));
-    await tester.pumpAndSettle();
-    expect(find.text('For a guest or someone subletting'), findsNothing);
-    expect(find.textContaining('For a guest'), findsNothing);
+    expect(find.byTooltip('More about Bob Member'), findsOneWidget);
+    // Not an admin: nothing to do about a housemate.
+    expect(find.byTooltip('More about Ada Admin'), findsNothing);
     await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('an admin may set anyone\'s last day', (tester) async {
     await _open(tester, _FakeGroupService(), me: _adminId);
-    expect(find.byTooltip('Staying until'), findsOneWidget);
-    // Someone else's: their row, so a big house is not a column of icons.
-    await tester.tap(find.text('Bob Member'));
-    await tester.pumpAndSettle();
+    await _tapLastDay(tester, 'Bob Member');
     expect(find.textContaining('For a guest or someone subletting'),
         findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
@@ -169,10 +171,10 @@ void main() {
   testWidgets('an older server is not offered a last day', (tester) async {
     await _open(tester, _FakeGroupService(),
         me: _adminId, serverHasStays: false);
-    expect(find.byTooltip('Staying until'), findsNothing);
-    await tester.tap(find.text('Bob Member'));
+    await tester.tap(find.byTooltip('More about Bob Member'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('For a guest'), findsNothing);
+    expect(find.text('Set last day'), findsNothing);
+    expect(find.text('Remove'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -180,8 +182,7 @@ void main() {
     final groups = _FakeGroupService();
     await _open(tester, groups, me: _memberId);
 
-    await tester.tap(find.byTooltip('Staying until'));
-    await tester.pumpAndSettle();
+    await _tapLastDay(tester, 'Bob Member');
     expect(find.textContaining('For a guest or someone subletting'),
         findsOneWidget);
     await tester.tap(find.text('Pick a day'));
@@ -205,8 +206,7 @@ void main() {
     await _open(tester, groups, me: _adminId);
     expect(find.text('Member · Leaves on ${day(last)}'), findsOneWidget);
 
-    await tester.tap(find.text('Bob Member'));
-    await tester.pumpAndSettle();
+    await _tapLastDay(tester, 'Bob Member');
     expect(find.text('Bob Member leaves on ${day(last)}'), findsOneWidget);
     await tester.tap(find.text('Not leaving'));
     await tester.pumpAndSettle();

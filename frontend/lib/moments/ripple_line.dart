@@ -30,9 +30,8 @@ class RippleWords {
 /// Ripples share the moments' words budget, so on a day that has said
 /// enough this one waits too. No haptic: nobody's hand made it here.
 ///
-/// [visible] is whether the screen is the one on show (a shell tab keeps
-/// its state while hidden): hiding it puts the line away, showing it again
-/// is a new visit.
+/// Hiding the screen (a shell tab keeps its state while another is open)
+/// puts the line away, showing it again is a new visit.
 class RippleLine extends ConsumerStatefulWidget {
   const RippleLine({
     super.key,
@@ -40,7 +39,6 @@ class RippleLine extends ConsumerStatefulWidget {
     required this.feature,
     required this.ready,
     required this.wordsFor,
-    this.visible = true,
     this.icon = 'userGroup',
     this.onTold,
     this.padding = const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
@@ -56,7 +54,6 @@ class RippleLine extends ConsumerStatefulWidget {
   /// The screen has what [wordsFor] reads (its data loaded).
   final bool ready;
   final RippleWords? Function(Ripple ripple) wordsFor;
-  final bool visible;
   final String icon;
 
   /// The ripple shown now, or null once it is put away: a screen hides its
@@ -70,19 +67,29 @@ class RippleLine extends ConsumerStatefulWidget {
 class _RippleLineState extends ConsumerState<RippleLine> {
   ({Ripple ripple, String text})? _told;
   bool _looked = false;
+  bool _visible = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_visible && !visible) _putAway();
+    _visible = visible;
+  }
 
   @override
   void didUpdateWidget(RippleLine old) {
     super.didUpdateWidget(old);
-    if (old.groupId != widget.groupId || (old.visible && !widget.visible)) {
-      _looked = false;
-      if (_told != null) {
-        _told = null;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) widget.onTold?.call(null);
-        });
-      }
-    }
+    if (old.groupId != widget.groupId) _putAway();
+  }
+
+  void _putAway() {
+    _looked = false;
+    if (_told == null) return;
+    _told = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onTold?.call(null);
+    });
   }
 
   Future<void> _look(String groupId, List<Ripple> unseen) async {
@@ -101,7 +108,7 @@ class _RippleLineState extends ConsumerState<RippleLine> {
     }
     final ledger = ref.read(rippleLedgerProvider(groupId).notifier);
     if (drops.isNotEmpty) await ledger.markSeen(widget.feature, drops);
-    if (pick == null || !mounted || !widget.visible) return;
+    if (pick == null || !mounted || !_visible) return;
     final play = MomentDirector.of(context).play(
       RippleTold(pick.ripple.id, widget.feature.name),
       reduceMotion: !MitlistAnimations.enabled(context),
@@ -121,7 +128,7 @@ class _RippleLineState extends ConsumerState<RippleLine> {
   @override
   Widget build(BuildContext context) {
     final groupId = widget.groupId;
-    if (groupId != null && widget.visible && widget.ready) {
+    if (groupId != null && _visible && widget.ready) {
       final unseen = ref
           .watch(unseenRipplesProvider(
               (groupId: groupId, feature: widget.feature)))

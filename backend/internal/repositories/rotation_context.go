@@ -39,7 +39,8 @@ func (r *ChoreRepository) RotationOfChore(ctx context.Context, choreID uuid.UUID
 // names: its current members, when they joined and their time away (all of it
 // not over before the window, so a turn due later can see who is away then; a
 // temporary member is away from the day after their last one, D-62), the turns
-// each holds open, and the effort points each did per household day.
+// each holds open, and the effort points each did per household day. An area
+// of the cleaning plan counts for neither: the plan is fair by itself.
 func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*choreschedule.Household, error) {
 	h := &choreschedule.Household{Members: map[uuid.UUID]choreschedule.Presence{}}
 	since := time.Now().UTC().AddDate(0, 0, -choreschedule.ReadBack)
@@ -101,7 +102,7 @@ func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*ch
 				COALESCE(c.effort, $2)::INTEGER
 			FROM chore_assignments ca
 			INNER JOIN chores c ON c.id = ca.chore_id
-			WHERE c.group_id = `+group+` AND c.is_active AND ca.status = 'pending'
+			WHERE c.group_id = `+group+` AND c.is_active AND c.plan_id IS NULL AND ca.status = 'pending'
 		`, id, choreschedule.DefaultEffort)
 		if err != nil {
 			return fmt.Errorf("query open turns: %w", err)
@@ -121,7 +122,7 @@ func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*ch
 			SELECT cc.completed_by,
 				(cc.completed_at AT TIME ZONE `+householdtime.SQL(group)+`)::date,
 				SUM(COALESCE((
-					SELECT c.effort FROM chore_assignments ca
+					SELECT CASE WHEN c.plan_id IS NULL THEN c.effort ELSE 0 END FROM chore_assignments ca
 					INNER JOIN chores c ON c.id = ca.chore_id
 					WHERE ca.id = cc.assignment_id
 				), $3))::INTEGER

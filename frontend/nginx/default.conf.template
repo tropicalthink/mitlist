@@ -43,12 +43,28 @@ map $http_accept_encoding $mitlist_br {
     "~*(^|[ ,])br\b"     ".br";
 }
 
+# What reads a link for a chat, to show a title and a picture under it: a
+# program that runs no script, so the app's page tells it nothing. It gets a
+# page that says who invites to what (GET /api/v1/invites/{code}/card).
+map $http_user_agent $mitlist_link_reader {
+    default "";
+    "~*^whatsapp/|telegrambot|facebookexternalhit|facebot|twitterbot|slackbot|discordbot|linkedinbot|skypeuripreview|microsoftpreview|mastodon|mattermost|synapse|redditbot|kakaotalk-scrap|google-pagerenderer|iframely|embedly" 1;
+}
+
 # The way out of the app saved in browsers: with MITLIST_WEB_OFFLINE=off each
 # browser gets, on its next visit, the worker that throws the saved app away
 # (web/offline_worker_off.js) in place of the one that keeps it.
 map "${MITLIST_WEB_OFFLINE}" $mitlist_worker {
     default                 /service_worker.js;
     "~*^(off|false|no|0)$"  /service_worker_off.js;
+}
+
+# What draws the app: its own small engine (web_engine/README.md), or with
+# MITLIST_WEB_ENGINE=canvaskit the one Flutter comes with, 1.5 MB more on a
+# first visit. A page that is open changes on its next load.
+map "${MITLIST_WEB_ENGINE}" $mitlist_page {
+    default         /index.html;
+    "~*^canvaskit$" /index_canvaskit.html;
 }
 
 server {
@@ -70,6 +86,7 @@ server {
     add_header_inherit merge;
 
     rewrite ^/service_worker\.js$ $mitlist_worker;
+    rewrite ^/index\.html$ $mitlist_page;
     if (-f $document_root$uri$mitlist_br) {
         rewrite ^(.*)$ $1.br last;
     }
@@ -92,8 +109,7 @@ server {
     # this too to allow uploads over 32 MiB.
     client_max_body_size 32m;
 
-    # A first visit downloads the app, CanvasKit and the fonts before the first
-    # frame. The image build leaves .br and gzip -9 copies beside each
+    # A first visit downloads the app and its fonts before the first frame. The image build leaves .br and gzip -9 copies beside each
     # (nginx/precompress.sh); files without one are gzipped on the fly.
     gzip on;
     gzip_static on;
@@ -130,9 +146,18 @@ server {
         proxy_set_header Host $host;
     }
 
+    # An invite's link. (A person's own code for another device is shorter, and
+    # not told to anyone.)
+    location ~ "^/join/[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9-]+$" {
+        if ($mitlist_link_reader) {
+            rewrite ^/join/(.+)$ /api/v1/invites/$1/card last;
+        }
+        try_files $mitlist_page =404;
+    }
+
     # index.html names the build's files; the service worker decides about
     # itself. Neither is ever stored.
-    location = /index.html {
+    location ~ ^/index(_canvaskit)?\.html$ {
         add_header Cache-Control "no-cache, no-store, must-revalidate" always;
     }
 

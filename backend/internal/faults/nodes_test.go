@@ -363,7 +363,9 @@ func TestStoppingANodeDropsNoAnswer(t *testing.T) {
 			})
 		}
 	}
-	time.Sleep(time.Second)
+	// Long enough for changes to be on their way, too short for anybody to
+	// reach what the server takes from one address a minute (600 requests).
+	time.Sleep(250 * time.Millisecond)
 	stopping.Store(true)
 	took := n.term(20 * time.Second)
 	wg.Wait()

@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -38,6 +39,9 @@ type SSEHandler struct {
 	// replayLimit is the most events a reconnect is replayed; a client that
 	// missed more is told to start over (409 cursor_expired).
 	replayLimit int
+	// openingReplay is how far back a stream is told what the household did:
+	// from now without a cursor, else from the cursor (see Events).
+	openingReplay time.Duration
 }
 
 // NewSSEHandler creates a new SSEHandler.
@@ -55,6 +59,7 @@ func NewSSEHandler(hub *sse.Hub, jwtService *jwtservice.Service, userSvc *userse
 		keepAlive:         25 * time.Second,
 		accessCheck:       5 * time.Minute,
 		replayLimit:       1000,
+		openingReplay:     15 * time.Second,
 	}
 }
 
@@ -162,6 +167,28 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	if replayErr == nil && replaysBefore(replay, membership.JoinedAt) {
 		replayErr = sse.ErrCursorExpired
 	}
+	// A stream without a cursor is an app that has just opened. It read the
+	// household's things a moment ago, on other connections, and nothing says
+	// whether each of those reads came before this stream joined or after:
+	// what a housemate did in between would be in neither, and the app would
+	// show the older state until something else changed. So the stream starts
+	// with what the household did in the last moments (since they moved in,
+	// if that was later). An app hears again what its reads already hold, and
+	// takes it as it takes any replay.
+	// A stream may have ended between two events that came in the wrong order:
+	// the cursor is then past one the app never heard, and nothing would ever
+	// bring that. So a replay starts a moment before the cursor, and the app
+	// leaves out what it heard already. Not for connections: an automation
+	// would run twice.
+	var before []sse.Event
+	if lastEventID != "" && replayErr == nil && !subscribeOpts.Unseen {
+		before, replayErr = h.hub.UpTo(r.Context(), groupID, lastEventID, h.openingReplay, membership.JoinedAt, openingReplayMost)
+	}
+	if lastEventID == "" && replayErr == nil {
+		if recent, err := h.hub.Recent(r.Context(), groupID, h.openingReplay, membership.JoinedAt, openingReplayMost); err == nil {
+			replay = recent
+		}
+	}
 	if replayErr != nil {
 		h.hub.Leave(groupID, stream)
 		if errors.Is(replayErr, sse.ErrCursorExpired) {
@@ -175,6 +202,15 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, replayErr)
 		return
 	}
+
+	replay = withoutUndoneGoing(append(before, replay...), user.ID.String())
+	replay = slices.DeleteFunc(replay, func(event sse.Event) bool {
+		// An app too old to leave out what it heard (1.2.0 and before) would
+		// say a second time that somebody joined.
+		again := subscribeOpts.App == "" && event.Type == "member:joined" &&
+			slices.ContainsFunc(before, func(b sse.Event) bool { return b.ID == event.ID })
+		return again || event.ID != "" && event.ID == lastEventID
+	})
 
 	if !subscribeOpts.Unseen {
 		h.hub.Describe(r.Context(), replay, func(_, writer string) bool { return writer == "" || writer != subscribeOpts.App })
@@ -422,6 +458,9 @@ func eventScopeDomain(eventType string) string {
 	}
 }
 
+// openingReplayMost is how many events openingReplay may bring.
+const openingReplayMost = 500
+
 // replaysBefore reports whether replay holds an event from before joined.
 func replaysBefore(replay []sse.Event, joined time.Time) bool {
 	for _, event := range replay {
@@ -430,6 +469,33 @@ func replaysBefore(replay []sse.Event, joined time.Time) bool {
 		}
 	}
 	return false
+}
+
+// withoutUndoneGoing is replay without the news that userID left or was
+// removed, where it goes on to say that they are back (taken out by mistake,
+// Undo): an app takes such news about its own person as the end of their
+// living there, whatever comes after it, and leaves the household.
+func withoutUndoneGoing(replay []sse.Event, userID string) []sse.Event {
+	about := func(event sse.Event) bool {
+		var who struct {
+			UserID string `json:"user_id"`
+		}
+		return json.Unmarshal(event.Payload, &who) == nil && who.UserID == userID
+	}
+	back := -1
+	for i, event := range replay {
+		if event.Type == "member:joined" && about(event) {
+			back = i
+		}
+	}
+	kept := replay[:0:0]
+	for i, event := range replay {
+		if i < back && (event.Type == "member:removed" || event.Type == "member:left") && about(event) {
+			continue
+		}
+		kept = append(kept, event)
+	}
+	return kept
 }
 
 // headAhead reports whether head is past the last replayed event's id.

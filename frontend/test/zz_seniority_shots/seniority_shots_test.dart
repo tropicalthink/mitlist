@@ -24,7 +24,6 @@ Future<void> _loadFonts() async {
   for (final (family, asset) in [
     ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
     ('Inter', 'assets/fonts/InterVariable.ttf'),
-    ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
     ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
   ]) {
     try {
@@ -80,6 +79,8 @@ void main() {
         await tester.ensureVisible(find.text('Happy Otter'));
         await tester.pumpAndSettle();
         await shoot(tester, 'settings-newest-$tag');
+        await tester.tap(find.byKey(const ValueKey('member-menu-$_mira')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('member-moved-out-$_mira')));
         await tester.pumpAndSettle();
         await shoot(tester, 'moved-out-sheet-$tag');

@@ -142,7 +142,7 @@ void main() {
     for (var i = 0; i < 80; i++) {
       for (final row in tester.widgetList<ActivityRow>(
           find.byType(ActivityRow, skipOffstage: false))) {
-        shown.add(row.item.id);
+        shown.add(row.line.event.id);
       }
       await tester.drag(find.byType(ListView), const Offset(0, -200));
       await tester.pump(const Duration(milliseconds: 50));

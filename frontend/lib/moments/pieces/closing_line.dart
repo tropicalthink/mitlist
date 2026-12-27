@@ -30,6 +30,7 @@ class ClosingLine extends StatefulWidget {
     this.speed = 1,
     this.pictures = true,
     this.icon = 'checkCircle',
+    this.indented = true,
   });
 
   final InkHand hand;
@@ -48,6 +49,10 @@ class ClosingLine extends StatefulWidget {
   final double speed;
   final bool pictures;
   final String? icon;
+
+  /// On a list's own columns; else the line and its words start at the edge,
+  /// under a text (there it has no [icon] and no [actionLabel]).
+  final bool indented;
 
   @override
   State<ClosingLine> createState() => _ClosingLineState();
@@ -71,9 +76,11 @@ class _ClosingLineState extends State<ClosingLine> {
   Widget build(BuildContext context) {
     final motion = widget.play && MitlistAnimations.enabled(context);
     final words = widget.text ?? widget.fallbackText;
-    final indent = MitlistSpacing.sm +
-        MitlistSpacing.space11 +
-        (widget.pictures ? ItemIcon.boxWidth(context) : 0);
+    final indent = !widget.indented
+        ? 0.0
+        : MitlistSpacing.sm +
+            MitlistSpacing.space11 +
+            (widget.pictures ? ItemIcon.boxWidth(context) : 0);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,13 +110,19 @@ class _ClosingLineState extends State<ClosingLine> {
           AnimatedOpacity(
             opacity: _wordsIn || !motion ? 1 : 0,
             duration: motion ? MitlistAnimations.medium : Duration.zero,
-            child: ListQuietLine(
-              text: words,
-              icon: widget.icon,
-              pictures: widget.pictures,
-              actionLabel: widget.actionLabel,
-              onAction: widget.onAction,
-            ),
+            child: widget.indented
+                ? ListQuietLine(
+                    text: words,
+                    icon: widget.icon,
+                    pictures: widget.pictures,
+                    actionLabel: widget.actionLabel,
+                    onAction: widget.onAction,
+                  )
+                : Text(
+                    words,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
           ),
       ],
     );

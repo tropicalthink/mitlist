@@ -148,7 +148,11 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// POST /groups/{id}/members answers spoken_code (48 hours), which
 		// GET /invites/{code}/preview, POST /groups/join and invite_code take.
 		"spoken_invites": true,
-		"email":          h.emailOn,
+		// POST /auth/handover answers a code that signs its person in on
+		// another device; look, take and taken go with it, and
+		// POST /auth/sign-out-others. A code is also {web_app_url}/join/{code}.
+		"handover": true,
+		"email":    h.emailOn,
 		// PUT /pinwall/posts/{id} takes remind_at (set, move, clear).
 		"pinwall_reminder_edit": true,
 		// PUT/DELETE /groups/{id}/members/{user_id}/stay.
@@ -177,6 +181,20 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// on from and why, and GET /chores/away?include=ended the reader's
 		// own time away that ended lately (plans/072 thread 6).
 		"away_handoffs": true,
+		// GET /chores/current?include=plan sends who did what lately, the
+		// chores put away and one offer; POST /chores/{id}/offer answers it;
+		// POST /chores/{id}/complete takes done_by, and a turn can be given to
+		// someone (PATCH /chores/{id}/pending with assignee_id) and says so.
+		"chore_plan": true,
+		// The same read sends each chore's subtasks with who ticked what when,
+		// and each done turn's id, whose it was and who said thanks; PUT and
+		// DELETE /chores/{id}/turns/{turn_id}/thanks say it and take it back.
+		// The subtasks are to do again with the next turn.
+		"chore_note": true,
+		// PUT and DELETE /cleaning-plans/{id} and its swaps, and
+		// GET /chores/current?include=cleaning, which answers the chores and
+		// the household's cleaning plan as one object (plans/076).
+		"cleaning_plan": true,
 		// POST /expenses takes list_item_ids: the shopping trip's lines the
 		// expense paid for, marked as charged like "Generate expense" does
 		// (plans/072 thread 2).

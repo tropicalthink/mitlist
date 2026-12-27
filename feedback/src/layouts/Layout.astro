@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import SiteHeader, { type Tab } from "../components/SiteHeader.astro";
+import SiteHeader, { type Ask, type Tab } from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 
 interface Props {
@@ -9,6 +9,8 @@ interface Props {
   tab?: Tab | null;
   /** Detail pages set this so a shared link previews the post itself. */
   ogTitle?: string;
+  /** The header's "Give feedback": the page's one solid button, a quiet one where the page has its own, or none. */
+  ask?: Ask;
 }
 
 const SITE_NAME = "mitlist feedback";
@@ -17,10 +19,13 @@ const {
   description = "Vote on what mitlist builds next, report what is broken, and follow what shipped. The same board as in the app, drawn live from our tracker.",
   tab = null,
   ogTitle,
+  ask = "solid",
 } = Astro.props;
 
-const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME} — what we are building next`;
+const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME}: what we are building next`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).toString();
+// Made by landing/scripts/social-cards.mjs. Chats want the whole address.
+const picture = new URL("/link-card.png", Astro.site ?? Astro.url).toString();
 ---
 
 <!doctype html>
@@ -29,10 +34,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).toString(
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" sizes="48x48" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="generator" content={Astro.generator} />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#fffcf7" />
+    <meta name="theme-color" content="#fffcf7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href={canonical} />
 
     <meta property="og:type" content="website" />
@@ -40,11 +48,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).toString(
     <meta property="og:title" content={ogTitle ?? fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={picture} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="mitlist. What should mitlist do next? A red squirrel holds an acorn in both paws." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={picture} />
   </head>
   <body>
-    <SiteHeader active={tab} />
-    <main>
+    <a class="skip-link" href="#main">Skip to the page</a>
+    <SiteHeader active={tab} ask={ask} />
+    <main id="main">
       <slot />
     </main>
     <SiteFooter />

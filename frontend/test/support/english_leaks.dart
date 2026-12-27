@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,6 +40,11 @@ class EnglishLeaks {
 
   final _messages = <(String, RegExp)>[];
 
+  late final _ownMonths = {
+    for (final month in DateFormat(null, language).dateSymbols.MONTHS)
+      month.toLowerCase(),
+  };
+
   static final _englishMoney =
       RegExp(r'[€£\$]\s?\d{1,3}(,\d{3})*\.\d{2}(?!\d)');
   static final _englishDates = RegExp(
@@ -51,6 +57,8 @@ class EnglishLeaks {
     for (final raw in strings) {
       final text = raw.trim();
       if (text.isEmpty || content.contains(text)) continue;
+      // "December" over a month is Dutch, too.
+      if (_ownMonths.contains(text.toLowerCase())) continue;
       for (final (key, re) in _messages) {
         if (re.hasMatch(text)) {
           leaks.add('"$text"  <- English $key');

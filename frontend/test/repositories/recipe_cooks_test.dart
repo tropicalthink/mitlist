@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -38,6 +40,13 @@ class _Server implements RecipeService {
   final Map<String, RecipeCook> cooks = {};
   int posts = 0, deletes = 0, lists = 0;
 
+  /// What was sent arrives; what it answers does not.
+  bool losesAnswers = false;
+  final Set<String> _answered = {};
+
+  /// What happens while a cook is on its way here.
+  Future<void> Function()? onRecord;
+
   void _check() {
     if (offline) throw _offline();
     if (old) throw _status(405);
@@ -49,10 +58,23 @@ class _Server implements RecipeService {
     Map<String, dynamic> cook, {
     String? idempotencyKey,
   }) async {
+    await onRecord?.call();
     _check();
     posts++;
     final stored = RecipeCook.fromJson({...cook, 'recipe_id': recipeId});
-    return cooks.putIfAbsent(stored.id, () => stored);
+    // The same request again gets the answer it got the first time.
+    if (_answered.add(idempotencyKey ?? stored.id)) {
+      cooks.putIfAbsent(stored.id, () => stored);
+    }
+    if (losesAnswers) throw _offline();
+    return stored;
+  }
+
+  @override
+  Future<Recipe> createRecipeRaw(Map<String, dynamic> recipe,
+      {String? idempotencyKey}) async {
+    if (offline) throw _offline();
+    return _recipe('server-${recipe['title']}');
   }
 
   @override
@@ -149,6 +171,40 @@ void main() {
     expect(server.deletes, 0);
   });
 
+  test('a cook another tab takes back before it was sent goes here, too',
+      () async {
+    AppDatabase.tabsShareDatabase = true;
+    addTearDown(() => AppDatabase.tabsShareDatabase = false);
+    final otherTab = RecipeRepository(db: db, remote: server, autoSync: false);
+    final app = ProviderContainer(overrides: [
+      recipeRepositoryProvider.overrideWith((ref) => repo),
+    ]);
+    addTearDown(app.dispose);
+    final shown = app.listen(householdCooksProvider('g1'), (_, __) {});
+    Future<void> shows(int cooks) async {
+      for (var i = 0; i < 100; i++) {
+        if (shown.read().valueOrNull?.cooks.length == cooks) return;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      fail('shows ${shown.read().valueOrNull?.cooks.length}, not $cooks');
+    }
+
+    await app.read(householdCooksProvider('g1').future);
+    final cook = await repo.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: 'r1', servings: 2);
+    app.invalidate(householdCooksProvider('g1')); // as cook mode does
+    await shows(1);
+
+    await otherTab.undoCookOfflineFirst(cook);
+    await shows(0);
+    expect(server.posts, 0, reason: 'the server never heard of it');
+
+    // And one it cooks shows here before it is sent.
+    await otherTab.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: 'r2', servings: 2);
+    await shows(1);
+  });
+
   test('undo after the cook was sent deletes it there, and counts at once',
       () async {
     final cook =
@@ -166,6 +222,36 @@ void main() {
     await repo.drainOutboxOnce();
     expect(server.cooks, isEmpty);
     expect((await repo.loadCooks('g1')).cooks, isEmpty);
+  });
+
+  // The news of the take-back came while the cook was still queued here, and
+  // the second try is answered as the first was: nothing said it was gone.
+  test('a cook a housemate took back before its answer came goes here, too',
+      () async {
+    final app = ProviderContainer(overrides: [
+      recipeRepositoryProvider.overrideWith((ref) => repo),
+    ]);
+    addTearDown(app.dispose);
+    final shown = app.listen(householdCooksProvider('g1'), (_, __) {});
+    server.losesAnswers = true;
+    final cook =
+        await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: 'soup');
+    await repo.drainOutboxOnce();
+    await app.read(householdCooksProvider('g1').future);
+    expect(shown.read().valueOrNull?.cooks.single.id, cook.id);
+
+    server.cooks.remove(cook.id);
+    server.losesAnswers = false;
+    await db.customStatement('UPDATE outbox_ops SET last_attempt_at = NULL');
+    await repo.drainOutboxOnce();
+    expect(await db.outboxCount(), 0);
+    expect(server.cooks, isEmpty);
+    for (var i = 0;
+        i < 50 && shown.read().valueOrNull?.cooks.isEmpty != true;
+        i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(shown.read().valueOrNull?.cooks, isEmpty);
   });
 
   test('a recipe\'s server count adds the cooks not sent yet', () async {
@@ -220,12 +306,106 @@ void main() {
     expect((await later.loadCooks('g1')).cooks.single.id, kept.id);
   });
 
+  // On a server without cooks, a cook of a recipe written offline waits with
+  // the server's id of it: by the time the server is updated, nothing here
+  // knows what the device's own id became, and the cook would be dropped as
+  // one of a deleted recipe.
+  // The older server's "no such thing" came just as the cook was taken back:
+  // nothing was kept yet to take back, then it was kept, and went out to the
+  // updated server weeks later.
+  test('a cook taken back while an older server answers is not kept', () async {
+    server.old = true;
+    final cook =
+        await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: 'soup');
+    server.onRecord = () => repo.undoCookOfflineFirst(cook);
+    await repo.drainOutboxOnce();
+    server.onRecord = null;
+    await repo.drainOutboxOnce();
+    expect((await repo.loadCooks('g1')).cooks, isEmpty);
+
+    server.old = false;
+    final next = RecipeRepository(db: db, remote: server, autoSync: false);
+    expect((await next.loadCooks('g1')).cooks, isEmpty);
+    await next.drainOutboxOnce();
+    expect(server.cooks, isEmpty);
+  });
+
+  // It was on its way out of what was kept and into the queue, and in both:
+  // taking it back took it from the one and left it in the other.
+  test('a kept cook taken back as it is being queued does not go out',
+      () async {
+    server.old = true;
+    final cook =
+        await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: 'soup');
+    await repo.drainOutboxOnce();
+    await repo.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: 'soup', id: cook.id, cookedAt: cook.cookedAt);
+
+    await repo.undoCookOfflineFirst(cook);
+
+    server.old = false;
+    final next = RecipeRepository(db: db, remote: server, autoSync: false);
+    await next.drainOutboxOnce();
+    expect((await next.loadCooks('g1')).cooks, isEmpty);
+    expect(server.cooks, isEmpty);
+  });
+
+  test('a cook of a recipe written offline outlives the update of the server',
+      () async {
+    server.old = true;
+    await repo.loadCooks('g1');
+    server.offline = true;
+    final recipe = await repo
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Soup'));
+    db.noteSyncedId('local-dinner', 'dinner');
+    await repo.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: recipe.id, mealPlanId: 'local-dinner');
+    server.offline = false;
+    await repo.drainOutboxOnce();
+
+    // Weeks later, on an app started many times since.
+    server.old = false;
+    RecipeRepository.startAnew();
+    db.syncedIds.clear();
+    final later = RecipeRepository(db: db, remote: server, autoSync: false);
+    await later.loadCooks('g1');
+    await later.drainOutboxOnce();
+    final cook = server.cooks.values.single;
+    expect(cook.recipeId, 'server-Soup');
+    expect(cook.mealPlanId, 'dinner');
+  });
+
+  // Written, cooked and deleted before anything was sent: nothing goes to
+  // the server and no live event comes, so only this says the cook is gone.
+  test('a cook of a recipe deleted before either was sent says it is gone',
+      () async {
+    server.offline = true;
+    final recipe = await repo
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Soup'));
+    await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: recipe.id);
+    expect((await repo.loadCooks('g1')).cooks, hasLength(1));
+    final told = <String>[];
+    repo.staleCooks.listen(told.add);
+
+    await repo.deleteRecipeOfflineFirst(recipe.id);
+    await Future<void>.delayed(Duration.zero);
+
+    expect((await repo.loadCooks('g1')).cooks, isEmpty);
+    expect(told, ['g1']);
+    expect(await db.outboxCount(), 0);
+  });
+
   test('a cook of a recipe deleted meanwhile is dropped, not retried',
       () async {
     final r = RecipeRepository(db: db, remote: _GoneRecipe(), autoSync: false);
     await r.recordCookOfflineFirst(groupId: 'g1', recipeId: 'deleted');
+    // Whatever shows the cooked history hears that this one is gone.
+    final told = <String>[];
+    r.staleCooks.listen(told.add);
     await r.drainOutboxOnce();
     expect(await db.getOutboxOpsByType('recordRecipeCook'), isEmpty);
+    expect((await r.loadCooks('g1')).cooks, isEmpty);
+    expect(told, ['g1']);
   });
 }
 

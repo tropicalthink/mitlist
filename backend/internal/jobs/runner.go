@@ -153,6 +153,10 @@ func (r *Runner) RegisterAll() {
 	cs := NewChoreScheduler(r.db, r.Log("chore-scheduler"))
 	r.register("chore-scheduler", "1 0 * * *", cs.Run, true)
 
+	// The cleaning plan's weeks and the bins that were collected: every
+	// quarter of an hour, so that no zone waits long after its midnight.
+	r.register("chore-days", "*/15 * * * *", NewChoreDays(r.db, r.hub, r.Log("chore-days")).Run, true)
+
 	// T84: Recurring expense — hourly
 	var re *RecurringExpenseJob
 	if r.dispatcher != nil {

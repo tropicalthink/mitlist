@@ -305,6 +305,12 @@ class ListRepository {
       (isLocalListId(listId) ? SyncedListIds.find(listId) : null) ??
       listId;
 
+  /// What a line names (its meal, its chore, the expense of its receipt) by
+  /// the id it has now: a screen opened before that synced still says the
+  /// one it had on this device, and nothing queued would ever point such a
+  /// line at the server's. Asked in the transaction that writes the line.
+  String? _knownNow(String? id) => _db.syncedIds[id] ?? id;
+
   /// Op types whose payload targets one list through its `listId`. A list's
   /// own create orders ahead of all of them, and deleting the list drops them.
   static const List<String> _listScopedOpTypes = [
@@ -348,6 +354,11 @@ class ListRepository {
     final rows = await _db.getListsByGroupOnce(groupId);
     return rows.map(_toItemList).toList();
   }
+
+  /// What stands on each of the household's lists by name, for searching
+  /// them; open lines first.
+  Future<Map<String, List<String>>> itemNamesByList(String groupId) =>
+      _db.itemNamesByList(groupId);
 
   Stream<List<ListItem>> watchItemsByList(String listId) {
     return _db
@@ -663,6 +674,7 @@ class ListRepository {
         : await ResponseCacheInterceptor.liveOnly(
             () => _remote.listItems(listId, limit: limit, offset: offset));
     _noteInkMakers(remote);
+    await _askReceiptInk();
     await _reconcileListItems(listId, remote,
         since: since, asked: asked, whole: offset == 0);
     if (offset == 0 && _db.isCurrent(since)) _itemsFetched.add(listId);
@@ -760,6 +772,7 @@ class ListRepository {
     ]);
     final list = results[0] as ItemList;
     final items = results[1] as List<ListItem>;
+    await _askReceiptInk();
     await _db.transaction(() async {
       if (!_db.isCurrent(since) || (_listsLanded[list.groupId] ?? 0) > asked) {
         return;
@@ -851,11 +864,14 @@ class ListRepository {
           if (outboxOpMayHaveLanded(op))
             if (_decodePayload(op.payloadJson) case final payload?
                 when payload['listId'] == listId)
-              if (_itemAddedBy(op.type, payload) case final id?)
+              if (_itemAddedBy(op.type, payload) ??
+                      (op.type == 'addItemAmount' ? op.entityId : null)
+                  case final id?)
                 (
-                  id: id,
+                  id: resolveItemId(id),
                   name: payload['name'] as String? ?? '',
                   unit: payload['unit'] as String? ?? '',
+                  onto: _itemAddedBy(op.type, payload) == null,
                 ),
       ],
       restored: {
@@ -897,29 +913,70 @@ class ListRepository {
     required DatabaseMoment since,
     required int asked,
     bool whole = true,
-  }) =>
-      _db.transaction(() async {
-        if (!_db.isCurrent(since)) return;
-        final pending = await _pendingListWrites(listId, since);
-        // Another refresh came in while this one was on its way: which of the
-        // two the server wrote last is not knowable. Laid over the other, an
-        // older one would take a housemate's new line away again. They agree,
-        // or a third one asked for now decides.
-        if (asked <= (_itemsLandedAt[listId] ?? 0) &&
-            !await _agrees(listId, serverItems, pending, whole: whole)) {
-          _owedRefresh.add(listId);
-          _readItemsSoon(listId);
-          return;
-        }
-        // They agree: what is there is the later one.
-        if ((_itemsLanded[listId] ?? 0) > asked) return;
-        _itemsLanded[listId] = asked;
-        _itemsLandedAt[listId] = _asked;
-        if (whole && !pending.answered) _owedRefresh.remove(listId);
-        await _reconcileListItemsNow(listId, serverItems,
-            pending: pending, asked: asked, whole: whole);
-        await _patchListPreviewFromLocalItems(listId);
-      });
+  }) async {
+    await _db.transaction(() async {
+      if (!_db.isCurrent(since)) return;
+      final pending = await _pendingListWrites(listId, since);
+      // Another refresh came in while this one was on its way: which of the
+      // two the server wrote last is not knowable. Laid over the other, an
+      // older one would take a housemate's new line away again. They agree,
+      // or a third one asked for now decides.
+      if (asked <= (_itemsLandedAt[listId] ?? 0) &&
+          !await _agrees(listId, serverItems, pending, whole: whole)) {
+        _owedRefresh.add(listId);
+        _readItemsSoon(listId);
+        return;
+      }
+      // They agree: what is there is the later one.
+      if ((_itemsLanded[listId] ?? 0) > asked) return;
+      _itemsLanded[listId] = asked;
+      _itemsLandedAt[listId] = _asked;
+      if (whole && !pending.answered) _owedRefresh.remove(listId);
+      await _reconcileListItemsNow(listId, serverItems,
+          pending: pending, asked: asked, whole: whole);
+      await _patchListPreviewFromLocalItems(listId);
+    });
+  }
+
+  /// Asks the server whether it keeps receipts, before a read of a list is
+  /// written: never inside a transaction, as it may be a request.
+  Future<void> _askReceiptInk() async {
+    final ask = receiptInkLookup;
+    if (_receiptInk || ask == null) return;
+    try {
+      _receiptInk = await ask() == true;
+    } catch (_) {
+      // Unknown: a stored receipt stays.
+    }
+  }
+
+  /// The server holds these lines ticked without the receipt this device
+  /// keeps for them: the receipt's expense was deleted, which takes the
+  /// line's receipt away there and asks open apps to read the list again.
+  /// A copy without a receipt otherwise leaves the stored one (see
+  /// [_toListItemsRow]), so it goes here, and only when the server is one
+  /// that keeps receipts, has heard of that expense, and nothing queued here
+  /// is about to tell it of the tick or the receipt.
+  Future<void> _forgetReceiptsLetGo(
+    List<ListItem> serverItems,
+    Map<String, ListItemsTableData> localById,
+    _PendingListWrites pending,
+  ) async {
+    if (!_receiptInk) return;
+    for (final item in serverItems) {
+      final receipt = localById[item.id]?.tickedByExpenseId;
+      if (receipt == null || !item.checked || item.tickedByExpenseId != null) {
+        continue;
+      }
+      if (pending.itemIds.contains(item.id) ||
+          !isApiUuid(receipt) ||
+          await _db.pendingOpCountForEntity('createExpense', receipt) > 0) {
+        continue;
+      }
+      await (_db.update(_db.listItemsTable)..where((t) => t.id.equals(item.id)))
+          .write(const ListItemsTableCompanion(tickedByExpenseId: Value(null)));
+    }
+  }
 
   /// Whether [serverItems] say what the cache shows, but for the items this
   /// device has changes of.
@@ -960,7 +1017,15 @@ class ListRepository {
     // this device still shows it under its temporary id. Shown as well, it
     // would be there twice until the create is sent again and answered. One
     // taken off again meanwhile would be back.
-    final unanswered = [...pending.unanswered];
+    // An amount for a line that is still open there went onto that one.
+    final open = {
+      for (final item in serverItems)
+        if (!item.checked) item.id,
+    };
+    final unanswered = [
+      for (final made in pending.unanswered)
+        if (!made.onto || !open.contains(made.id)) made,
+    ];
     // Something of the server's is left aside for a change of ours.
     var held = false;
     final rows = <ListItemsTableCompanion>[];
@@ -1016,9 +1081,12 @@ class ListRepository {
         item = _withPosition(item, local.position);
         held = true;
       }
+      // By the server's mark this row is here as it is there.
+      if (item.tag != null && item.tag == local?.serverTag) continue;
       rows.add(_toListItemsRow(item));
     }
     if (rows.isNotEmpty) await _db.upsertListItemsRows(rows);
+    await _forgetReceiptsLetGo(serverItems, localById, pending);
     // What was left aside comes with one more refresh: now, when the change
     // that covers it was answered meanwhile, else once it is.
     if (held) {
@@ -1047,15 +1115,20 @@ class ListRepository {
   }
 
   /// Which of the [unanswered] creates of this device [item] came from, whose
-  /// line is among [rows] under its temporary id; -1 when none.
+  /// line is among [rows] under its temporary id; -1 when none. Or which of
+  /// the amounts: the server makes a new line of one whose line a housemate
+  /// deleted or ticked, and the old one stands for it until the answer.
   static int _twinIn(
-    List<({String id, String name, String unit})> unanswered,
+    List<({String id, String name, String unit, bool onto})> unanswered,
     ListItem item,
     Map<String, ListItemsTableData> rows,
   ) =>
       unanswered.indexWhere((made) {
         final row = rows[made.id];
-        if (row?.addedBy != null &&
+        if (made.onto && row == null) return false;
+        // (The line added to may be anyone's.)
+        if (!made.onto &&
+            row?.addedBy != null &&
             item.addedBy != null &&
             row!.addedBy != item.addedBy) {
           return false;
@@ -1143,6 +1216,8 @@ class ListRepository {
     late final ListItem local;
     await _db.transaction(() async {
       listId = resolveListId(listId);
+      final forMealPlanId = _knownNow(req.forMealPlanId);
+      final forChoreId = _knownNow(req.forChoreId);
       // Read once and reused for both the append position and the list-card
       // preview. The new row appends one past the highest local position so
       // it lands at the bottom and does not jump when the create syncs.
@@ -1165,8 +1240,8 @@ class ListRepository {
         addedBy: addedBy,
         createdAt: now,
         updatedAt: now,
-        forMealPlanId: req.forMealPlanId,
-        forChoreId: req.forChoreId,
+        forMealPlanId: forMealPlanId,
+        forChoreId: forChoreId,
       );
       await _db.upsertListItemsRows([_toListItemsRow(local)]);
       await _patchListPreviewFromLocalItems(listId);
@@ -1183,8 +1258,8 @@ class ListRepository {
           if (req.priceCents != null) 'priceCents': req.priceCents,
           if (req.canonicalItemId != null)
             'canonicalItemId': req.canonicalItemId,
-          if (req.forMealPlanId != null) 'forMealPlanId': req.forMealPlanId,
-          if (req.forChoreId != null) 'forChoreId': req.forChoreId,
+          if (forMealPlanId != null) 'forMealPlanId': forMealPlanId,
+          if (forChoreId != null) 'forChoreId': forChoreId,
         },
         idempotencyKey: 'createItem:$tempId',
         entityType: 'listItem',
@@ -1244,6 +1319,8 @@ class ListRepository {
     String? tempId;
     await _db.transaction(() async {
       listId = resolveListId(listId);
+      forMealPlanId = _knownNow(forMealPlanId);
+      forChoreId = _knownNow(forChoreId);
       final existingRows = await _db.getItemsByListOnce(listId);
       // The first open line of the name, as the server picks
       // (GetOpenItemByListNameUnit): a ticked one was bought, so an amount
@@ -1425,6 +1502,14 @@ class ListRepository {
       }
       existingRow = row;
       existing = _toListItem(row);
+      req = req.pointingAt(_knownNow);
+      // A receipt whose expense was deleted since it was saved (in another
+      // tab, say) ticks the line and is not named: never sent, the server
+      // would hear of it by an id only this device knew.
+      if (req.tickedByExpenseId case final receipt?
+          when !await _expenseIsHere(receipt)) {
+        req = req.pointingAt((id) => id == receipt ? null : id);
+      }
       patched = req.applyTo(existing, at: clock.now());
       await _db.upsertListItemsRows([_toListItemsRow(patched)]);
       // The list card previews the first open names by position; a note or an
@@ -1481,6 +1566,11 @@ class ListRepository {
     _afterLocalWrite();
     return patched;
   }
+
+  Future<bool> _expenseIsHere(String id) async =>
+      await (_db.select(_db.expensesTable)..where((t) => t.id.equals(id)))
+          .getSingleOrNull() !=
+      null;
 
   Future<bool> _hasQueuedOpFor(String itemId) async =>
       (await (_db.select(_db.outboxOps)
@@ -2315,6 +2405,7 @@ class ListRepository {
     }
     final rawLists = result['lists'];
     if (rawLists is! List) return;
+    await _askReceiptInk();
     for (final raw in rawLists.whereType<Map>()) {
       final listId = raw['list_id'];
       final rawItems = raw['items'];
@@ -2493,7 +2584,6 @@ class ListRepository {
 
   Future<bool> _drainPass({bool Function(OutboxOp op)? where}) async {
     await _askItemLinks();
-    await _withholdUnsendableLinks();
     _widgetAddsQueued = {
       for (final op in await _db.getOutboxOpsByType(_widgetRequestOp)) op.id,
     };
@@ -2527,6 +2617,7 @@ class ListRepository {
     final more = await OutboxDrainer(_db).drain<_QueuedListOp>(
       where: where,
       batch: OutboxBatch(take: _takeListOp, send: _sendListOps),
+      prepare: _withholdUnsendableLinks,
       types: const [
         'createList',
         ..._listScopedOpTypes,
@@ -3205,29 +3296,44 @@ class ListRepository {
       );
 
   /// Lines whose add goes out without a link the server could know, because
-  /// it had not said that it takes links.
-  final Set<String> _linksUntold = {};
+  /// it had not said that it takes links, and ticks that go without their
+  /// receipt because it had not said that it keeps those.
+  final Set<String> _linksUntold = {}, _receiptsUntold = {};
 
-  /// The server takes links after all: it is told those of [_linksUntold].
-  Future<void> _tellLinks() => _db.transaction(() async {
-        for (final id in _linksUntold.map(resolveItemId)) {
+  /// The server takes links, or receipts, after all: it is told [untold].
+  Future<void> _tellLinks(Set<String> untold) => _db.transaction(() async {
+        for (final id in untold.map(resolveItemId)) {
           final row = await (_db.select(_db.listItemsTable)
                 ..where((t) => t.id.equals(id)))
               .getSingleOrNull();
           if (row == null) continue;
           final patch = {
-            if (row.forMealPlanId case final meal? when isApiUuid(meal))
-              'for_meal_plan_id': meal,
-            if (row.forChoreId case final chore? when isApiUuid(chore))
-              'for_chore_id': chore,
+            if (identical(untold, _receiptsUntold)) ...{
+              if (row.tickedByExpenseId case final receipt?
+                  when await _serverMayKnow(receipt))
+                'ticked_by_expense_id': receipt,
+            } else ...{
+              if (row.forMealPlanId case final meal? when isApiUuid(meal))
+                'for_meal_plan_id': meal,
+              if (row.forChoreId case final chore? when isApiUuid(chore))
+                'for_chore_id': chore,
+            },
           };
           if (patch.isEmpty) continue;
           await _enqueueLink(_db, listId: row.listId, itemId: id, patch: patch);
         }
-        _linksUntold.clear();
+        untold.clear();
       });
 
-  /// Before a pass sends anything: a link a queued op cannot send now (its
+  /// An expense saved on this device has an id shaped like the server's: it
+  /// is still local while its create is queued.
+  Future<bool> _serverMayKnow(String expenseId) async =>
+      isApiUuid(expenseId) &&
+      await _db.pendingOpCountForEntity('createExpense', expenseId) == 0;
+
+  /// Once a pass knows its ops and before it sends any (done sooner, a line
+  /// queued in between went out naming an expense only this device knew, and
+  /// lost its receipt): a link a queued op cannot send now (its
   /// meal or chore exists only on this device, or the server does not take
   /// links) comes off the op for good while the op has never gone out, so
   /// its body never changes under its idempotency key. The line keeps the
@@ -3268,17 +3374,16 @@ class ListRepository {
           if (patch is! Map) continue;
           var changed = withhold(
               patch, const ['for_meal_plan_id', 'for_chore_id'], op.entityId);
-          // A tick's receipt (plans/072 thread 3), the same way. An expense
-          // saved on this device has an id shaped like the server's: it is
-          // still local while its create is queued.
-          final receipt = patch['ticked_by_expense_id'];
-          if (receipt is String &&
-              !(_receiptInk &&
-                  isApiUuid(receipt) &&
-                  await _db.pendingOpCountForEntity('createExpense', receipt) ==
-                      0)) {
-            patch.remove('ticked_by_expense_id');
-            changed = true;
+          // A tick's receipt (plans/072 thread 3), the same way.
+          if (patch['ticked_by_expense_id'] case final String receipt) {
+            final known = await _serverMayKnow(receipt);
+            if (!known || !_receiptInk) {
+              if (known && op.entityId != null) {
+                _receiptsUntold.add(op.entityId!);
+              }
+              patch.remove('ticked_by_expense_id');
+              changed = true;
+            }
           }
           if (changed) await _db.setOutboxPayload(op.id, payload!);
         }
@@ -3292,14 +3397,17 @@ class ListRepository {
       } catch (_) {
         // Unknown: links wait on the device, the lines go out without them.
       }
-      if (_itemLinks && _linksUntold.isNotEmpty) await _tellLinks();
+      if (_itemLinks && _linksUntold.isNotEmpty) await _tellLinks(_linksUntold);
     }
     final receipts = receiptInkLookup;
     if (receipts != null && !_receiptInk) {
       try {
         _receiptInk = await receipts() == true;
       } catch (_) {
-        // Unknown: the receipt stays on the device.
+        // Unknown: the receipt waits on the device, the tick goes without.
+      }
+      if (_receiptInk && _receiptsUntold.isNotEmpty) {
+        await _tellLinks(_receiptsUntold);
       }
     }
   }
@@ -5109,8 +5217,8 @@ typedef _PendingListWrites = ({
   Map<String, Set<String>> editedFields,
 
   /// Items made here whose create went out and was not answered, as it was
-  /// sent.
-  List<({String id, String name, String unit})> unanswered,
+  /// sent, and the ones an amount went out for ([onto]).
+  List<({String id, String name, String unit, bool onto})> unanswered,
 
   /// Items an undo puts back.
   Set<String> restored,

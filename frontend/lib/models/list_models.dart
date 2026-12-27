@@ -15,6 +15,11 @@ class ListFollow {
   final bool bigHousehold;
 }
 
+/// How many lines of a list are open and how many there are, and when one of
+/// them last changed (null for a list without any), from what is on this
+/// device.
+typedef ListCounts = ({int open, int total, DateTime? touched});
+
 class ItemList {
   final String id;
   final String groupId;
@@ -442,6 +447,23 @@ class UpdateListItemRequest {
     }
     return m;
   }
+
+  /// This edit with what it names (a meal, a chore, a receipt's expense) by
+  /// the ids [now] gives.
+  UpdateListItemRequest pointingAt(String? Function(String? id) now) =>
+      UpdateListItemRequest(
+        name: name,
+        quantity: quantity,
+        unit: unit,
+        note: note,
+        priceCents: priceCents,
+        checked: checked,
+        position: position,
+        expectedUpdatedAt: expectedUpdatedAt,
+        forMealPlanId: now(forMealPlanId),
+        forChoreId: now(forChoreId),
+        tickedByExpenseId: now(tickedByExpenseId),
+      );
 
   /// [item] with this edit applied, as the device stores it: a rename drops
   /// the canonical link, which no longer describes the words.

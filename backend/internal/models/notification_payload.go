@@ -1,6 +1,10 @@
 package models
 
-import "github.com/google/uuid"
+import (
+	"strconv"
+
+	"github.com/google/uuid"
+)
 
 // NotificationPayload is a typed deep-link schema stored in Notification.Data.
 type NotificationPayload struct {
@@ -25,6 +29,16 @@ type NotificationPayload struct {
 	// ActorID is the housemate whose action this is, for news that waits out
 	// the household's night (heldOvernightTypes). Not sent.
 	ActorID uuid.UUID `json:"-"`
+	// Except are people a household notification leaves out: they know. Not
+	// sent.
+	Except []uuid.UUID `json:"-"`
+	// InboxOnly keeps it to the inbox: no push, no email.
+	InboxOnly bool `json:"quiet,omitempty"`
+	// Quiet are the people for whom it is InboxOnly. Not sent.
+	Quiet []uuid.UUID `json:"-"`
+	// Each adds copy params for one recipient alone, such as their own share
+	// of an expense. Only that person's copy carries them.
+	Each map[uuid.UUID]map[string]string `json:"-"`
 }
 
 // NotificationCopy is a versioned, language-neutral instruction for clients.
@@ -36,10 +50,15 @@ type NotificationCopy struct {
 }
 
 const (
-	NotificationTemplateChoreDueSoon            = "chore_due_soon"
-	NotificationTemplateChoreDueToday           = "chore_due_today"
-	NotificationTemplateChoresToday             = "chores_today"
-	NotificationTemplateChoreOverdue            = "chore_overdue"
+	NotificationTemplateChoreDueSoon  = "chore_due_soon"
+	NotificationTemplateChoreDueToday = "chore_due_today"
+	NotificationTemplateChoresToday   = "chores_today"
+	NotificationTemplateChoreOverdue  = "chore_overdue"
+	// The morning a cleaning plan swaps (plans/076): the area that is somebody's
+	// from today, alone or with the chores of that day. The latter's name begins
+	// like chores_today, which apps that do not know it open as such.
+	NotificationTemplateAreaToday               = "area_today"
+	NotificationTemplateChoresAndAreaToday      = "chores_today_area"
 	NotificationTemplateListItemsAdded          = "list_items_added"
 	NotificationTemplateExpenseCreated          = "expense_created"
 	NotificationTemplateRecurringExpenseCreated = "recurring_expense_created"
@@ -70,6 +89,9 @@ const (
 	// NotificationTemplateMemberClaimYou tells the guest someone says their
 	// account was theirs: actor_name, group_name.
 	NotificationTemplateMemberClaimYou = "member_claim_you"
+	// NotificationTemplateMemberJoined tells the household someone moved in:
+	// actor_name (who joined), group_name.
+	NotificationTemplateMemberJoined = "member_joined"
 )
 
 func NewNotificationCopy(template string, params map[string]string) *NotificationCopy {
@@ -97,4 +119,26 @@ const (
 	EntityTypeRecurringExpense = "recurring_expense"
 	EntityTypePinwallPost      = "pinwall_post"
 	EntityTypeSettlement       = "settlement"
+	EntityTypeMember           = "member"
 )
+
+// ShareParams are the copy params that say what an expense or bill means to
+// one person: who paid how much and their share of it, or, for who paid, what
+// the others owe them. Nil when nothing is owed either way.
+func ShareParams(reader, payer uuid.UUID, payerName string, amount int64, shares map[uuid.UUID]int64, currency string) map[string]string {
+	params := map[string]string{"amount_minor": strconv.FormatInt(amount, 10), "currency": currency}
+	if reader == payer {
+		owed := amount - shares[payer]
+		if owed <= 0 {
+			return nil
+		}
+		params["owed_minor"] = strconv.FormatInt(owed, 10)
+		return params
+	}
+	if shares[reader] <= 0 {
+		return nil
+	}
+	params["payer_name"] = payerName
+	params["share_minor"] = strconv.FormatInt(shares[reader], 10)
+	return params
+}

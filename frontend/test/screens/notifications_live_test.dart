@@ -229,8 +229,7 @@ void main() {
       // The inbox stays, and the failure arrives as the app's error toast
       // (its warning swatch), not a bare grey SnackBar.
       expect(
-        find.text("Couldn't load your notifications. "
-            'Check your connection and try again.'),
+        find.text("Couldn't load your notifications"),
         findsOneWidget,
       );
       expect(

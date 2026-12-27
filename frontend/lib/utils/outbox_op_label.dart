@@ -88,11 +88,18 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     case 'skipChore':
     case 'rescheduleChore':
     case 'undoChore':
+    case 'answerChoreOffer':
     case 'updateChore':
     case 'deleteChore':
     case 'createChoreSubtask':
     case 'updateChoreSubtask':
     case 'deleteChoreSubtask':
+    case 'orderChoreSubtasks':
+    case 'thankChore':
+    case 'saveCleaningPlan':
+    case 'stopCleaningPlan':
+    case 'swapCleaningWeek':
+    case 'undoCleaningSwap':
       return OutboxOpDomain.chores;
     case 'createRecipe':
     case 'updateRecipe':
@@ -124,7 +131,7 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     'shoppingLocation' =>
       OutboxOpDomain.list,
     'expense' || 'settlement' || 'recurringExpense' => OutboxOpDomain.money,
-    'chore' || 'choreSubtask' => OutboxOpDomain.chores,
+    'chore' || 'choreSubtask' || 'choreTurn' => OutboxOpDomain.chores,
     'recipe' || 'mealPlan' || 'cookbook' => OutboxOpDomain.recipes,
     'pinwallPost' => OutboxOpDomain.pinboard,
     'groceryPurchase' => OutboxOpDomain.telemetry,
@@ -209,10 +216,14 @@ String outboxOpLabel(
     'skipChore' => l10n.sheetFailedChangesOpSkipChore,
     'rescheduleChore' => l10n.sheetFailedChangesOpRescheduleChore,
     'undoChore' => l10n.sheetFailedChangesOpUndoChore,
-    'updateChore' => l10n.outboxOpUpdateChore,
+    'updateChore' || 'answerChoreOffer' => l10n.outboxOpUpdateChore,
     'deleteChore' => l10n.outboxOpDeleteChore,
     'createChoreSubtask' => l10n.outboxOpAddSubtask,
-    'updateChoreSubtask' => l10n.outboxOpUpdateSubtask,
+    'updateChoreSubtask' || 'orderChoreSubtasks' => l10n.outboxOpUpdateSubtask,
+    'thankChore' => l10n.outboxOpThankForChore,
+    'saveCleaningPlan' => l10n.outboxOpSaveCleaningPlan,
+    'stopCleaningPlan' => l10n.outboxOpStopCleaningPlan,
+    'swapCleaningWeek' || 'undoCleaningSwap' => l10n.outboxOpSwapCleaningWeek,
     'deleteChoreSubtask' => l10n.outboxOpDeleteSubtask,
     'createPinwallPost' => l10n.sheetFailedChangesOpCreatePinwallPost,
     'deletePinwallPost' => l10n.sheetFailedChangesOpDeletePinwallPost,

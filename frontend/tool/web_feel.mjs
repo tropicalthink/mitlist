@@ -3,8 +3,12 @@
 // what the tab holds after a while of use.
 //
 //   node tool/web_feel.mjs --base http://127.0.0.1:8141 [--slow 1] [--cpu 4] \
-//     [--minutes 10] [--json out.json] [--shots dir] [--line 1] [--trace 1]
+//     [--minutes 10] [--json out.json] [--shots dir] [--line 1] [--trace 1] \
+//     [--engine webkit|firefox] [--hold 1]
 //
+// --engine runs it in Safari's engine or in Firefox as Playwright builds them
+// (see the top of first_visit_journey.mjs); --cpu, --trace and the memory are
+// Chromium's only, and only Chromium says what its long tasks were.
 // --base serves a finished build and /api on one origin (tool/serve_web_build.mjs
 // with a server whose settings let guests start). It makes a guest household
 // and fills it through the API, so never point it at production; it refuses
@@ -13,16 +17,29 @@
 // the memory is read (0: not at all), --line 1 prints what each visit had on
 // the line until it was usable.
 //
+// --hold 1 ends with an error when the first visit is over LIMITS: a limit is
+// lowered when the app got better, never raised to let a change through.
+//
+// "a list to write on" is the first list the page draws itself, "usable" the
+// app in its place, "until it goes quiet" everything this visit itself was for
+// (the database too), without the other tabs and the copy kept for a visit
+// without a connection.
+//
 // "wait" is what the person waits after the tap until the step is on the
 // screen, "stall" the longest gap between two frames meanwhile, "long" the
 // main thread's tasks over 50 ms (how many, their sum). Headless software
 // drawing: compare builds, not phones. Needs node 22+ and chromium
 // (CHROMIUM=path to override).
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
+import { createRequire } from 'node:module';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import tls from 'node:tls';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) {
@@ -39,7 +56,30 @@ if (ownHttps) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const width = Number(args.width ?? 390);
 const height = Number(args.height ?? 844);
 const cpu = Number(args.cpu ?? 1);
+const engine = args.engine ?? 'chromium';
+if (!['chromium', 'webkit', 'firefox'].includes(engine)) {
+  console.error('--engine is chromium, webkit or firefox');
+  process.exit(2);
+}
+if (engine !== 'chromium' && (cpu !== 1 || args.trace)) {
+  console.error('--cpu and --trace are for chromium only');
+  process.exit(2);
+}
 const minutes = Number(args.minutes ?? 0);
+// The first visit, in milliseconds also with --slow 1 --cpu 4. The bytes are
+// the same in every browser, but only Chromium tells of what a worker fetches.
+// On 2026-12-26 they were 3,220 until usable and 3,742 until quiet.
+const LIMITS = { writeFromMs: 2000, kbUntilUsable: 750, ...(engine === 'chromium' ? { kbUntilQuiet: 2120 } : {}) };
+/// A part of the app that only another tab needs, by the name
+/// tool/finish_web_build.dart gave its file.
+const otherTabs = /\/js\/(?!lists|\S*-lists)(account|ahead|calendar|chores|home|kitchen|money|player|scan|scanner|view|you)[-.]/;
+
+/// What [url] weighs on the line.
+const weightOf = (url) => new Promise((resolve) => (url.startsWith('https') ? https : http)
+  .get(url, { headers: { 'accept-encoding': 'br, gzip' } }, (answer) => {
+    let bytes = 0;
+    answer.on('data', (d) => (bytes += d.length)).on('end', () => resolve(bytes)).on('error', () => resolve(bytes));
+  }).on('error', () => resolve(0)));
 const shots = args.shots;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,8 +90,19 @@ const probe = () => {
   try { sessionStorage.setItem('mitlist_screen_reader', '1'); } catch {}
   window.__gap = 0;
   let last = performance.now();
-  const frame = (t) => { window.__gap = Math.max(window.__gap, t - last); last = t; requestAnimationFrame(frame); };
+  const frame = (t) => {
+    window.__gap = Math.max(window.__gap, t - last); last = t; requestAnimationFrame(frame);
+    // The first list drawn before the app (web/first_list.js): from when a
+    // person can write on it.
+    if (!window.__writeFrom && document.activeElement?.closest?.('#first-list')) window.__writeFrom = t;
+  };
   requestAnimationFrame(frame);
+  // Heard in the page: a browser that reports exceptions to its tools works
+  // out where every error came from, and reads all of the app's code again
+  // for it (2.7 s of a first visit at --cpu 4 that nobody else waits for).
+  window.__wrong = [];
+  addEventListener('error', (e) => e.message && window.__wrong.push(String(e.message).slice(0, 300)));
+  addEventListener('unhandledrejection', (e) => window.__wrong.push(String(e.reason?.message ?? e.reason).slice(0, 300)));
   window.__long = [];
   try {
     new PerformanceObserver((l) => {
@@ -80,6 +131,8 @@ const probe = () => {
   };
   window.__find = () => {
     const o = [];
+    // Still the page before the app: nothing of the app's is to be had yet.
+    if (document.getElementById('first-list')) return o;
     for (const e of all(document)) {
       const tag = e.tagName.toLowerCase();
       const field = tag === 'input' || tag === 'textarea';
@@ -96,6 +149,19 @@ const probe = () => {
   };
 };
 
+/// Chromium keeps nothing in its cache from a server whose certificate it was
+/// only told to overlook, so a file asked for twice would come twice: it is
+/// told to trust this one instead.
+const trusted = () => new Promise((resolve, reject) => {
+  const { hostname, port } = new URL(base);
+  const s = tls.connect({ host: hostname, port: Number(port || 443), rejectUnauthorized: false }, () => {
+    const key = s.getPeerX509Certificate().publicKey.export({ type: 'spki', format: 'der' });
+    s.destroy();
+    resolve('--ignore-certificate-errors-spki-list=' + createHash('sha256').update(key).digest('base64'));
+  });
+  s.on('error', reject);
+});
+
 let send, stop, chromePid;
 const pages = new Map();
 
@@ -105,7 +171,7 @@ async function startChromium() {
     '--disable-extensions', '--disable-background-networking', '--disable-component-update',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-    ...(ownHttps ? ['--ignore-certificate-errors'] : []),
+    ...(ownHttps ? [await trusted()] : []),
     '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'],
   { stdio: ['ignore', 'ignore', 'pipe'] });
   chromePid = chrome.pid;
@@ -137,8 +203,21 @@ async function startChromium() {
     }
     if (m.method === 'Tracing.dataCollected') return void trace.events.push(...m.params.value);
     if (m.method === 'Tracing.tracingComplete') return void trace.done?.();
+    if (m.method === 'Target.attachedToTarget' && m.params.targetInfo.type.endsWith('worker')) return void worker(m.params);
     pages.get(m.sessionId)?.said(m);
   };
+  // The database is fetched by its worker: counted with the page it works for.
+  const worker = async ({ sessionId, targetInfo }) => {
+    const page = [...pages.values()].find((p) => p.context === targetInfo.browserContextId);
+    if (page && targetInfo.type !== 'service_worker') {
+      pages.set(sessionId, { said: (m) => page.said(m, sessionId) });
+      await send('Network.enable', {}, sessionId).catch(() => {});
+      await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sessionId).catch(() => {});
+    }
+    await send('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(() => {});
+  };
+  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true,
+    filter: [{ type: 'shared_worker' }, { exclude: true }] });
   stop = async () => {
     send('Browser.close').catch(() => {});
     await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(5000)]);
@@ -182,6 +261,7 @@ class Page {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     this.s = sessionId;
+    this.context = browserContextId;
     this.bytes = 0;
     this.requests = 0;
     this.asked = new Map();
@@ -190,8 +270,8 @@ class Page {
     this.problems = [];
     pages.set(sessionId, this);
     await this.do('Page.enable');
-    await this.do('Runtime.enable');
     await this.do('Network.enable');
+    await this.do('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: [{ type: 'worker' }, { exclude: true }] });
     await this.do('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
     await this.do('Emulation.setTouchEmulationEnabled', { enabled: true });
     await this.do('Emulation.setLocaleOverride', { locale: 'en-US' });
@@ -212,8 +292,10 @@ class Page {
 
   do(method, params) { return send(method, params, this.s); }
 
-  said(m) {
+  /// Of the page, or of the [worker] of that session.
+  said(m, worker = '') {
     const p = m.params;
+    if (p.requestId) p.requestId = worker + p.requestId;
     if (m.method === 'Network.requestWillBeSent') {
       this.requests++;
       this.asked.set(p.requestId, p.request.method + ' ' + p.request.url.replace(base, ''));
@@ -230,9 +312,6 @@ class Page {
     if (m.method === 'Network.responseReceived' && p.response.status >= 400 &&
         !/\/auth\/token\/refresh$/.test(this.asked.get(p.requestId) ?? '')) {
       this.problems.push(this.asked.get(p.requestId) + ' answered ' + p.response.status);
-    }
-    if (m.method === 'Runtime.exceptionThrown') {
-      this.problems.push((p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).slice(0, 300));
     }
   }
 
@@ -270,6 +349,26 @@ class Page {
     return e;
   }
 
+  open(url) { return this.do('Page.navigate', { url }); }
+  insert(c) { return this.do('Input.insertText', { text: c }); }
+
+  async enter() {
+    for (const type of ['keyDown', 'keyUp']) {
+      await this.do('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
+    }
+  }
+
+  async picture() {
+    return Buffer.from((await this.do('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+  }
+
+  finger(type, x, y) {
+    return this.do('Input.dispatchTouchEvent', {
+      type: { pointerdown: 'touchStart', pointermove: 'touchMove', pointerup: 'touchEnd' }[type],
+      touchPoints: type === 'pointerup' ? [] : [{ x, y }],
+    });
+  }
+
   async touch(x, y) {
     await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -278,35 +377,32 @@ class Page {
   async swipe(dy) {
     const x = width / 2;
     let y = height * 0.6;
-    await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await this.finger('pointerdown', x, y);
     for (let i = 0; i < 8; i++) {
       y += dy / 8;
-      await this.do('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      await this.finger('pointermove', x, y);
       await sleep(12);
     }
-    await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await this.finger('pointerup', x, y);
     this.since = Date.now();
   }
 
   async type(text, { enter } = {}) {
     await sleep(700);
     for (const c of text) {
-      await this.do('Input.insertText', { text: c });
+      await this.insert(c);
       await sleep(45);
     }
     if (enter) {
       await sleep(80);
-      for (const type of ['keyDown', 'keyUp']) {
-        await this.do('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
-      }
+      await this.enter();
     }
     this.since = Date.now();
   }
 
   async shot(name) {
     if (!shots) return;
-    const { data } = await this.do('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(data, 'base64'));
+    fs.writeFileSync(path.join(shots, name + '.png'), await this.picture());
   }
 
   /// The server, as this page's person.
@@ -321,6 +417,97 @@ class Page {
     return text ? JSON.parse(text) : null;
   }
 }
+
+/// The same page in another engine, driven through Playwright.
+class PlaywrightPage extends Page {
+  async start() {
+    // With a folder of its own, as a browser that is not private: without one
+    // WebKit keeps no file for the next visit.
+    const context = PlaywrightPage.context = await PlaywrightPage.engine.launchPersistentContext(PlaywrightPage.profile, {
+      viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, locale: 'en-US', ignoreHTTPSErrors: true,
+      // Firefox has no phone mode, and answers as itself.
+      ...(engine === 'webkit' ? { isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Mobile/15E148 Safari/604.1' } : {}),
+    });
+    await context.addInitScript(probe);
+    this.line = new Map();
+    this.token = null;
+    this.problems = [];
+    this.bytes = this.requests = 0;
+    this.page = context.pages()[0] ?? await context.newPage();
+    this.page.on('request', (r) => {
+      this.requests++;
+      this.t0 ??= Date.now();
+      this.line.set(r, { what: r.method() + ' ' + r.url().replace(origin, ''), from: Date.now() - this.t0 });
+      const auth = r.headers().authorization;
+      if (auth?.startsWith('Bearer ')) this.token = auth.slice(7);
+    });
+    this.page.on('requestfinished', async (r) => {
+      const to = Date.now() - this.t0;
+      const sizes = await r.sizes().catch(() => null);
+      if (!sizes) return;
+      const got = Math.max(0, sizes.responseBodySize) + Math.max(0, sizes.responseHeadersSize);
+      this.bytes += got;
+      const l = this.line.get(r);
+      if (l) Object.assign(l, { to, kb: Math.round(got / 102.4) / 10 });
+    });
+    this.page.on('response', (r) => {
+      const asked = r.request().method() + ' ' + r.url().replace(origin, '');
+      if (r.status() >= 400 && !/\/auth\/token\/refresh$/.test(asked)) this.problems.push(asked + ' answered ' + r.status());
+    });
+    await this.throttle(true);
+    return this;
+  }
+
+  async throttle(on) { slowLine.on = on && !!args.slow; }
+  // A page on its way to another one has nothing on it yet.
+  js(expression) { return this.page.evaluate(expression).catch(() => undefined); }
+  open(url) { return this.page.goto(url, { waitUntil: 'commit' }); }
+  touch(x, y) { return this.page.touchscreen.tap(x, y); }
+  insert(c) { return this.page.keyboard.insertText(c); }
+  enter() { return this.page.keyboard.press('Enter'); }
+  picture() { return this.page.screenshot(); }
+  // Playwright has no finger that moves: the page is told of one.
+  finger(type, x, y) {
+    return this.js(`(() => {
+      const on = window.__finger ??= document.elementFromPoint(${x}, ${y});
+      on.dispatchEvent(new PointerEvent('${type}', { bubbles: true, composed: true, cancelable: true, pointerId: 7, pointerType: 'touch',
+        isPrimary: true, button: '${type}' === 'pointermove' ? -1 : 0, buttons: '${type}' === 'pointerup' ? 0 : 1, clientX: ${x}, clientY: ${y} }));
+      if ('${type}' === 'pointerup') window.__finger = null;
+    })()`);
+  }
+}
+
+/// The slow line for an engine that has none of its own: everything goes
+/// through this port, 75 ms each way, 200 KB/s down and 94 KB/s up shared by
+/// all connections.
+const slowLine = { on: false };
+async function startSlowLine() {
+  const { hostname, port } = new URL(base);
+  const pass = (from, to, rate) => {
+    from.on('data', (chunk) => {
+      if (!slowLine.on) return void to.write(chunk);
+      const now = Date.now();
+      slowLine[rate] = Math.max(slowLine[rate] ?? 0, now) + chunk.length / rate;
+      setTimeout(() => to.destroyed || to.write(chunk), slowLine[rate] + 75 - now);
+      // What is on its way is no more than a line holds.
+      from.pause();
+      setTimeout(() => from.resume(), Math.max(0, slowLine[rate] - now));
+    });
+    from.on('end', () => setTimeout(() => to.end(), slowLine.on ? Math.max(0, (slowLine[rate] ?? 0) - Date.now()) + 100 : 0));
+    from.on('error', () => to.destroy());
+    from.on('close', () => setTimeout(() => to.destroy(), 5000).unref());
+  };
+  const server = net.createServer((phone) => {
+    const far = net.connect(Number(port || (ownHttps ? 443 : 80)), hostname);
+    pass(phone, far, 94);
+    pass(far, phone, 200);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  slowLine.port = server.address().port;
+  slowLine.stop = () => server.close();
+}
+/// What the browser is sent to: --base, or the slow line before it.
+let origin = base;
 
 const steps = [];
 const page = { p: null };
@@ -357,26 +544,38 @@ async function visit(what, url, usable) {
   p.requests = 0;
   p.t0 = undefined;
   p.line = new Map();
-  await p.do('Page.navigate', { url });
+  await p.open(url);
   await sleep(50);
   await usable();
-  const at = await p.js('({ now: performance.now(), firstFrame: window.__firstFrame, paint: performance.getEntriesByType("paint").map((e) => [e.name, e.startTime]), long: window.__long, frames: window.__frames })');
+  const at = await p.js('({ now: performance.now(), firstFrame: window.__firstFrame, writeFrom: window.__writeFrom, paint: performance.getEntriesByType("paint").map((e) => [e.name, e.startTime]), long: window.__long, frames: window.__frames })');
   const usableBytes = p.bytes;
   const usableRequests = p.requests;
   // What was on the line until then: from when to when (ms after the first
   // request), how much.
-  const line = [...p.line.values()].map((l) => [l.from, l.to ?? null, l.kb ?? null, l.what]);
+  const onTheLine = () => [...p.line.values()].map((l) => [l.from, l.to ?? null, l.kb ?? null, l.what]);
+  const line = onTheLine();
+  p.problems.push(...((await p.js('window.__wrong.splice(0)')) ?? []));
   // What it goes on to fetch once the first screen is idle.
   await sleep(args.slow ? 25000 : 8000);
   const long = ((await p.js('window.__long')) ?? []).map((l) => l[1]);
+  // All that this visit itself was for: not the other tabs, nor the copy for
+  // a visit without a connection, which the service worker fetches. What a
+  // worker is started from, Chromium names without its weight.
+  const lineAfterIdle = onTheLine();
+  const started = [...new Set(lineAfterIdle.filter((l) => l[2] === null && l[3].endsWith('worker.dart.js')).map((l) => l[3].split(' ')[1]))];
+  let kbUntilQuiet = 0;
+  for (const file of started) kbUntilQuiet += (await weightOf(new URL(file, base).href)) / 1024;
+  for (const [, , kb, asked] of lineAfterIdle) if (!otherTabs.test(asked)) kbUntilQuiet += kb ?? 0;
   const fcp = at.paint.find((e) => e[0] === 'first-contentful-paint')?.[1];
   const row = {
     visit: what,
     paintMs: Math.round(fcp ?? 0),
+    writeFromMs: at.writeFrom ? Math.round(at.writeFrom) : null,
     firstFrameMs: Math.round(at.firstFrame ?? 0),
     usableMs: Math.round(at.now),
     kbUntilUsable: Math.round(usableBytes / 1024),
     requestsUntilUsable: usableRequests,
+    kbUntilQuiet: Math.round(kbUntilQuiet),
     kbAfterIdle: Math.round(p.bytes / 1024),
     requestsAfterIdle: p.requests,
     longTasksUntilUsable: at.long.length,
@@ -386,10 +585,11 @@ async function visit(what, url, usable) {
     longTasks: at.long,
     longFrames: at.frames,
     line,
+    lineAfterIdle: lineAfterIdle.slice(line.length),
   };
-  console.log(what + ': paint ' + row.paintMs + ' ms, first frame ' + row.firstFrameMs + ' ms, usable ' + row.usableMs +
-    ' ms; ' + row.kbUntilUsable + ' KB in ' + row.requestsUntilUsable + ' requests until then (' + row.kbAfterIdle + ' KB in ' +
-    row.requestsAfterIdle + ' once idle); main thread: ' + row.longTasksUntilUsable + ' tasks over 50 ms, ' +
+  console.log(what + ': paint ' + row.paintMs + ' ms' + (row.writeFromMs ? ', a list to write on ' + row.writeFromMs + ' ms' : '') + ', first frame ' + row.firstFrameMs + ' ms, usable ' + row.usableMs +
+    ' ms; ' + row.kbUntilUsable + ' KB in ' + row.requestsUntilUsable + ' requests until then, ' + row.kbUntilQuiet +
+    ' KB until it goes quiet (with the other tabs ' + row.kbAfterIdle + ' KB in ' + row.requestsAfterIdle + ' requests); main thread: ' + row.longTasksUntilUsable + ' tasks over 50 ms, ' +
     row.longMsUntilUsable + ' ms, the longest ' + row.longestMs + ' ms');
   // The line until then: the API's questions and every file over 20 KB.
   if (args.line) {
@@ -408,6 +608,7 @@ async function visit(what, url, usable) {
 /// browser's processes hold altogether.
 async function memory() {
   const p = page.p;
+  if (engine !== 'chromium') return null;
   await p.do('HeapProfiler.collectGarbage').catch(() => {});
   await sleep(500);
   const heap = (await p.do('Runtime.getHeapUsage')).usedSize ?? 0;
@@ -460,13 +661,35 @@ async function fill(p) {
   return { list: list.name, failed: fill.failed ?? 0, why: fill.why };
 }
 
-await startChromium();
-const out = { base, slow: !!args.slow, cpu, visits: [], steps, memory: [] };
+if (engine === 'chromium') {
+  await startChromium();
+} else {
+  let playwright;
+  try {
+    playwright = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
+  } catch {
+    console.error('--engine ' + engine + ' needs Playwright: see the top of first_visit_journey.mjs.');
+    process.exit(2);
+  }
+  if (args.slow) {
+    await startSlowLine();
+    origin = base.replace(/:\d+$/, '') + ':' + slowLine.port;
+  }
+  PlaywrightPage.engine = playwright[engine];
+  PlaywrightPage.profile = fs.mkdtempSync(path.join(os.tmpdir(), 'web-feel-'));
+  stop = async () => {
+    slowLine.stop?.();
+    await PlaywrightPage.context?.close();
+    fs.rmSync(PlaywrightPage.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
+}
+const out = { base, engine, slow: !!args.slow, cpu, visits: [], steps, memory: [] };
+const remember = (m) => 'heapMb' in m && out.memory.push(m);
 let failed = null;
 try {
-  const p = page.p = await new Page().start();
+  const p = page.p = await new (engine === 'chromium' ? Page : PlaywrightPage)().start();
   if (args.trace) await trace.start();
-  out.visits.push(await visit('first visit', base + '/', () => p.see('What do you need?', { kind: 'field' })));
+  out.visits.push(await visit('first visit', origin + '/', () => p.see('What do you need?', { kind: 'field' })));
   if (args.trace) await trace.end();
   if (args.only === 'first') throw new Error('only the first visit was asked for');
   await step('adds three things', async () => {
@@ -487,8 +710,8 @@ try {
   console.log('filled: 300 lines, 300 expenses, 24 chores, 40 recipes, 30 notes' + (filled.failed ? ' (' + filled.failed + ' refused: ' + filled.why + ')' : ''));
   await p.throttle(true);
 
-  out.visits.push(await visit('second visit', base + '/', () => p.see(/^Lists/, { kind: 'button' })));
-  out.memory.push({ after: 'the second visit', ...(await memory()) });
+  out.visits.push(await visit('second visit', origin + '/', () => p.see(/^Lists/, { kind: 'button' })));
+  remember({ after: 'the second visit', ...(await memory()) });
 
   const tabs = [['Money', /^Expense \d/], ['Chores', /^Chore \d/], ['Kitchen', /^Recipe \d/], ['Home', /Pinwall|Needs you/], ['Lists', new RegExp('^' + filled.list)]];
   for (const again of [false, true]) {
@@ -518,7 +741,7 @@ try {
   });
 
   if (minutes > 0) {
-    out.memory.push({ after: 'every tab opened', ...(await memory()) });
+    remember({ after: 'every tab opened', ...(await memory()) });
     const until = Date.now() + minutes * 60e3;
     let rounds = 0;
     while (Date.now() < until) {
@@ -539,9 +762,10 @@ try {
       await p.see(/^Lists/, { kind: 'button' });
       await sleep(700);
     }
-    out.memory.push({ after: minutes + ' minutes of use (' + rounds + ' rounds)', ...(await memory()) });
+    remember({ after: minutes + ' minutes of use (' + rounds + ' rounds)', ...(await memory()) });
   }
   for (const m of out.memory) console.log('memory after ' + m.after + ': heap ' + m.heapMb + ' MB, browser ' + m.browserRssMb + ' MB');
+  p.problems.push(...((await p.js('window.__wrong.splice(0)')) ?? []));
   out.problems = p.problems;
   if (p.problems.length) console.log('problems:\n  ' + [...new Set(p.problems)].slice(0, 12).join('\n  '));
 } catch (e) {
@@ -550,5 +774,12 @@ try {
 } finally {
   if (args.json) fs.writeFileSync(args.json, JSON.stringify(out, null, 1));
   await stop();
+}
+if (args.hold && out.visits[0]) {
+  const first = out.visits[0];
+  const over = Object.entries(LIMITS).filter(([what, most]) => !(first[what] > 0 && first[what] <= most));
+  console.log(over.length ? 'OVER THE LIMIT: ' + over.map(([what, most]) => what + ' ' + first[what] + ', at most ' + most).join('; ') : 'HELD');
+  if (over.length) process.exit(1);
+  if (args.only === 'first') process.exit(0);
 }
 process.exit(failed ? 1 : 0);

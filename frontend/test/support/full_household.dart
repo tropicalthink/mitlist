@@ -1,5 +1,10 @@
+import 'package:mitlist/utils/cleaning_plan.dart' show cleaningDate;
+
 import 'fake_network.dart';
 import 'offline_app.dart';
+
+/// The cleaning plan of a [FullHousehold] (plans/076).
+enum Cleaning { unknown, offered, running }
 
 /// A household in use: two people, several items, money both ways, chores
 /// due and done, meals, notes and news, so a screen shows its rows and
@@ -64,6 +69,74 @@ class FullHousehold extends HouseholdServer {
         ],
       };
 
+  /// Whether its server keeps cleaning plans, and whether it has one.
+  Cleaning cleaning = Cleaning.unknown;
+
+  static String areaId(int i) => '55555555-5555-5555-5555-55555555560$i';
+
+  /// The plan's areas as GET /chores/current tells them, two for each of the
+  /// two who live there.
+  List<Map<String, dynamic>> get areas {
+    const names = ['Küche', 'Badezimmer oben', 'Böden', 'Wohnzimmer'];
+    const who = [Household.me, Household.sam];
+    final today = DateTime(_now.year, _now.month, _now.day);
+    String day(int ahead) {
+      final on = DateTime(today.year, today.month, today.day + ahead);
+      return on.toIso8601String().substring(0, 10);
+    }
+
+    return [
+      for (final (i, name) in names.indexed)
+        {
+          'chore': {
+            ...chore,
+            'id': areaId(i),
+            'name': name,
+            'cleaning_plan_id': planId,
+          },
+          'pending_assignment': {
+            'id': 'cccccccc-cccc-cccc-cccc-cccccccccc0$i',
+            'chore_id': areaId(i),
+            'user_id': who[i % 2],
+            'status': 'pending',
+            'week_on': day(-2),
+            'due_date': _iso(today.add(const Duration(days: 4))),
+            'assigned_at': _iso(_created),
+          },
+          'due_status': 'later',
+          'assigned_to_me': i.isEven,
+          'subtasks': [
+            for (final (j, title) in const ['Waschbecken', 'Boden'].indexed)
+              {'id': '${areaId(i)}-$j', 'title': title, 'position': j},
+          ],
+          if (i == 0)
+            'cleaning_plan': {
+              'id': planId,
+              'group_id': Household.groupId,
+              'every_weeks': 1,
+              'share': false,
+              'everyone': true,
+              'people': who,
+              'next_no': 1,
+              'week_on': day(-2),
+              'swaps_on': day(5),
+              'areas': [
+                for (var a = 0; a < names.length; a++)
+                  {
+                    'id': areaId(a),
+                    if (a == 1) ...{
+                      'undone': true,
+                      'left': ['${areaId(a)}-0'],
+                    },
+                  },
+              ],
+            },
+        },
+    ];
+  }
+
+  static const planId = '55555555-5555-5555-5555-555555555599';
+
   Map<String, dynamic> get samsChore => {
         'chore': {
           ...chore,
@@ -81,6 +154,22 @@ class FullHousehold extends HouseholdServer {
         },
         'due_status': 'upcoming',
         'assigned_to_me': false,
+        'subtasks': const <dynamic>[],
+        // Mira did Sam's turn and was thanked; the one before was Sam's.
+        'marks': [
+          {
+            'id': 'dddddddd-dddd-dddd-dddd-dddddddddd01',
+            'by': Household.sam,
+            'on': cleaningDate(_now.subtract(const Duration(days: 9))),
+          },
+          {
+            'id': 'dddddddd-dddd-dddd-dddd-dddddddddd02',
+            'by': Household.me,
+            'for': Household.sam,
+            'on': cleaningDate(_now.subtract(const Duration(days: 2))),
+            'thanks': [Household.sam],
+          },
+        ],
       };
 
   @override
@@ -230,7 +319,17 @@ class FullHousehold extends HouseholdServer {
                   'created_at': _iso(_now),
                 },
             ]),
-        'GET /chores/current': (_) => FakeReply.ok([currentChore, samsChore]),
+        'GET /chores/current': (_) => FakeReply.ok([
+              currentChore,
+              samsChore,
+              if (cleaning == Cleaning.running) ...areas,
+            ]),
+        if (cleaning != Cleaning.unknown)
+          'GET /oauth/providers': (_) => const FakeReply.ok({
+                'chore_plan': true,
+                'chore_note': true,
+                'cleaning_plan': true,
+              }),
         'GET /chores': (_) => FakeReply.ok([chore, samsChore['chore']]),
         'GET /recipes/${Household.recipeId}': (_) => FakeReply.ok(recipe),
         'GET /recipes/${Household.recipeId}/ingredients': (_) =>

@@ -250,9 +250,14 @@ type ChoreRepo interface {
 	RecordExecution(ctx context.Context, turn *models.ChoreAssignment, completion *models.ChoreCompletion) error
 	ListAssignments(ctx context.Context, choreID uuid.UUID, limit, offset int) ([]models.ChoreAssignment, error)
 	UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment, change *models.ChoreTurnChange) error
+	HandTurnOn(ctx context.Context, assignment *models.ChoreAssignment, state *models.ChoreRotationState, change *models.ChoreTurnChange) error
 	UndoTurn(ctx context.Context, finished, successor *models.ChoreAssignment, state *models.ChoreRotationState) error
 	CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment, change *models.ChoreTurnChange) (bool, error)
 	DeleteAssignment(ctx context.Context, id uuid.UUID) error
+	TakeBackExecution(ctx context.Context, id uuid.UUID) error
+	GetTurnOf(ctx context.Context, choreID, turnID uuid.UUID) (*models.ChoreAssignment, error)
+	GiveThanks(ctx context.Context, choreID, turnID, from uuid.UUID) error
+	TakeThanksBack(ctx context.Context, turnID, from uuid.UUID) error
 	GetPendingAssignmentByChore(ctx context.Context, choreID uuid.UUID) (*models.ChoreAssignment, error)
 	ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error)
 	CreateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
@@ -260,7 +265,7 @@ type ChoreRepo interface {
 	GetChoreOfSubtask(ctx context.Context, subtaskID uuid.UUID) (*models.Chore, error)
 	ReorderSubtasks(ctx context.Context, choreID uuid.UUID, ids []uuid.UUID) error
 	ListSubtasksByChore(ctx context.Context, choreID uuid.UUID) ([]models.ChoreSubtask, error)
-	UpdateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
+	UpdateSubtask(ctx context.Context, id uuid.UUID, changes models.SubtaskChanges) (*models.ChoreSubtask, error)
 	DeleteSubtask(ctx context.Context, id uuid.UUID) error
 }
 

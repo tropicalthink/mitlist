@@ -9,9 +9,10 @@ import '../repositories/meal_plan_repository.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../utils/calendar_days.dart';
+import '../utils/live_events.dart';
 import 'list_provider.dart'
     show appDatabaseProvider, sseServiceProvider, syncSchedulerProvider;
-import 'oauth_provider.dart' show serverProvidersAnswerProvider;
+import 'oauth_provider.dart' show serverTakes;
 
 final mealPlanServiceProviderAsync =
     FutureProvider<MealPlanService>((ref) async {
@@ -37,15 +38,8 @@ final mealPlanRepositoryProvider =
     db: db,
     remote: service,
     onLocalWrite: ref.watch(syncSchedulerProvider).noteLocalWrite,
-    entriesSupported: () async {
-      bool? entries(Map<String, dynamic>? answer) =>
-          answer == null ? null : answer['meal_plan_entries'] == true;
-      final known =
-          entries(await ref.read(serverProvidersAnswerProvider.future));
-      if (known == true) return true;
-      // Asked before the server was updated, or never answered: ask again.
-      return entries(await ref.refresh(serverProvidersAnswerProvider.future));
-    },
+    // Asked again for each: it is given up on a no.
+    entriesSupported: () => serverTakes(ref, 'meal_plan_entries', now: true),
   );
 });
 
@@ -95,7 +89,7 @@ void _readAgainOnChange<T>(
   Timer? burst;
   final live = ref.read(sseServiceProvider).events.listen((event) {
     if (event.groupId != groupId) return;
-    if (!event.type.startsWith('meal_plan:') && !event.isResync) return;
+    if (!event.changesMeals) return;
     burst?.cancel();
     burst = Timer(_liveBurst, () {
       readLive().then((value) {

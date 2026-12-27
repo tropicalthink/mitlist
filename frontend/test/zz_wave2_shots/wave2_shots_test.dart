@@ -48,7 +48,6 @@ Future<void> _loadFonts() async {
   for (final (family, asset) in [
     ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
     ('Inter', 'assets/fonts/InterVariable.ttf'),
-    ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
     ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
   ]) {
     try {
@@ -151,7 +150,6 @@ class _Sse extends SseService {
 
 void main() {
   final key = GlobalKey();
-  late AppLocalizations l10n;
 
   Future<void> shoot(WidgetTester tester, String name) async {
     final boundary =
@@ -240,7 +238,7 @@ void main() {
         child: app(const ChoresScreen(), Locale(lang), mode),
       ));
       await frames(tester, 10);
-      await tester.tap(find.bySemanticsLabel(l10n.choreMarkDone(name)));
+      await tester.tap(find.byKey(const ValueKey('note-mark-c1')));
       await frames(tester, 9);
       await shoot(tester, 'chores-done-mid-$tag');
       await frames(tester, 30);

@@ -115,6 +115,30 @@ class _Cooks extends RecipeServer {
   }
 }
 
+/// Recipes and their cooks: a cook of a recipe it does not have is refused.
+class _Kitchen extends RecipeServer {
+  final cooks = <(String recipe, Object? cook)>[];
+
+  @override
+  Future<RecipeCook> recordCookRaw(String recipeId, Map<String, dynamic> cook,
+      {String? idempotencyKey}) async {
+    if (!recipes.containsKey(recipeId)) {
+      final path = '/recipes/$recipeId/cooks';
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        response: Response(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 404,
+          data: const {'error': 'not_found'},
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
+    cooks.add((recipeId, cook['id']));
+    return RecipeCook.fromJson({...cook, 'recipe_id': recipeId});
+  }
+}
+
 void main() {
   late AppDatabase db;
   late FakeConnectivityService connectivity;
@@ -185,6 +209,35 @@ void main() {
         reason: 'nothing goes out naming a recipe the server never had');
   });
 
+  // The server has not taken the recipe (yet): a cook of it sent now would
+  // name an id only this device knows, be answered "not found" and be
+  // dropped as the cook of a deleted recipe.
+  test(
+      'a cook of a recipe the server would not take waits with it, and '
+      'follows it on Retry', () async {
+    final kitchen = _Kitchen()..refuseCreatesWith = 500;
+    final recipes = RecipeRepository(db: db, remote: kitchen, autoSync: false);
+    final sync = coordinator(recipes: recipes);
+    final recipe = await recipes
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Stew'));
+    await _failForGood(recipes.drainOutboxOnce);
+    final cook = await recipes.recordCookOfflineFirst(
+        groupId: _groupId, recipeId: recipe.id);
+    await afterBackoff(recipes.drainOutboxOnce);
+
+    expect(await db.getOutboxOpsByType('recordRecipeCook'), hasLength(1),
+        reason: 'the cook waits for its recipe');
+    expect(await db.outboxFailedCount(), 2, reason: 'and shows with it');
+
+    kitchen.refuseCreatesWith = null;
+    await sync.retryOp(await failedCreate('createRecipe'));
+    await afterBackoff(recipes.drainOutboxOnce);
+    await afterBackoff(recipes.drainOutboxOnce);
+
+    expect(kitchen.cooks, [('server-recipe-1', cook.id)]);
+    expect(await db.outboxCount(), 0);
+  });
+
   // The person did cook the recipe: a meal that never reached the server
   // takes the link with it, not the cook.
   test(
@@ -245,6 +298,107 @@ void main() {
     final sent = notes.posts.values.single;
     expect([sent.content, sent.linkedEntityType, sent.linkedEntityId],
         ['For Saturday', null, null]);
+    expect(await db.outboxCount(), 0);
+  });
+
+  // Three changes show as failed: the list, the note about it, the note's
+  // edit. Whichever the person drops first, the note is theirs and goes
+  // out; dropped with the list alone, so does its edit.
+  for (final editFirst in [false, true]) {
+    test(
+        'a note about a list that failed for good goes out when the list is '
+        'discarded${editFirst ? ' after the note\'s edit' : ', with its edit'}',
+        () async {
+      final lists = ListRepository(db: db, remote: _Lists(), autoSync: false);
+      addTearDown(lists.dispose);
+      final notes = PinwallServer();
+      final pinwall = PinwallRepository(db: db, remote: notes);
+      final sync = coordinator(lists: lists, pinwall: pinwall);
+      final list = await lists.createListOfflineFirst(
+          const CreateListRequest(groupId: _groupId, name: 'Weekend'));
+      await _failForGood(lists.drainOutboxOnce);
+      final noteId = await pinwall.createPostOfflineFirst(_groupId,
+          content: 'For Saturday',
+          userId: 'u1',
+          linkedEntityType: 'list',
+          linkedEntityId: list.id);
+      await pinwall.updatePostOfflineFirst(_groupId, noteId,
+          content: 'For Sunday', color: '', size: '');
+      await afterBackoff(pinwall.drainOutboxOnce);
+      expect(await db.outboxFailedCount(), 3, reason: 'both wait with it');
+
+      if (editFirst) {
+        await sync.discardFailedOp(await failedCreate('updatePinwallPost'));
+      }
+      await sync.discardFailedOp(await failedCreate('createList'));
+      await afterBackoff(pinwall.drainOutboxOnce);
+      await afterBackoff(pinwall.drainOutboxOnce);
+
+      expect(notes.posts.values.map((p) => p.content), ['For Saturday']);
+      expect(notes.updates, editFirst ? isEmpty : [notes.posts.keys.single]);
+      expect(await db.outboxCount(), 0);
+      expect((await pinwall.getPostsOnce(_groupId)).map((p) => p.id),
+          [notes.posts.keys.single]);
+    });
+  }
+
+  test(
+      'dropping the change that was to say what a line is for takes that off '
+      'the line', () async {
+    const meal = '11111111-1111-4111-8111-111111111111';
+    final server = FakeListService();
+    final lists = ListRepository(db: db, remote: server, autoSync: false);
+    addTearDown(lists.dispose);
+    await db.upsertListsRows([
+      ListsTableCompanion(
+        id: const drift.Value('list-1'),
+        groupId: const drift.Value(_groupId),
+        name: const drift.Value('Groceries'),
+        type: const drift.Value('shopping'),
+        createdAt: drift.Value(DateTime.utc(2026)),
+        updatedAt: drift.Value(DateTime.utc(2026)),
+      ),
+    ]);
+    // The line went out before its dinner had synced, so without the link.
+    await lists.createItemOfflineFirst('list-1',
+        const CreateListItemRequest(name: 'Basil', forMealPlanId: meal));
+    await lists.drainOutboxOnce();
+    final line = (await db.getItemsByListOnce('list-1')).single;
+    expect(line.forMealPlanId, meal);
+    expect(server.createItemCalls.single.req.forMealPlanId, isNull);
+    // The edit that followed with it was refused (the person had just been
+    // removed from the household), and they drop it.
+    await db.enqueueOutbox(
+      id: 'tell-link',
+      type: 'updateItem',
+      payload: {
+        'listId': 'list-1',
+        'itemId': line.id,
+        'patch': {'for_meal_plan_id': meal},
+      },
+      idempotencyKey: 'updateItem:${line.id}:link:$meal',
+      entityType: 'listItem',
+      entityId: line.id,
+    );
+    server.itemsToReturn = [
+      ListItem(
+        id: line.id,
+        listId: 'list-1',
+        name: 'Basil',
+        quantity: 1,
+        unit: '',
+        checked: false,
+        position: 0,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+    ];
+
+    await coordinator(lists: lists).discardFailedOp('tell-link');
+
+    final after = (await db.getItemsByListOnce('list-1')).single;
+    expect([after.name, after.forMealPlanId], ['Basil', null],
+        reason: 'the server never heard what it was for');
     expect(await db.outboxCount(), 0);
   });
 }

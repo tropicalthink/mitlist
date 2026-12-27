@@ -15,22 +15,22 @@ void main() {
       );
 
   final lists = [
-    list('drug', 'Drugstore', 'shopping', 3),
     list('gen', 'Bits and bobs', 'general', 30),
     list('groc', 'Groceries', 'shopping', 14),
+    list('party', 'Summer party', 'shopping', 113),
   ];
 
   test('the list used last time wins while it still exists', () {
-    expect(recipeTargetListId(lists, lastUsed: 'drug'), 'drug');
+    expect(recipeTargetListId(lists, lastUsed: 'party'), 'party');
   });
 
-  test('otherwise the fullest shopping list, not the first by name', () {
+  test('otherwise the shopping list in use, however long another is', () {
     expect(recipeTargetListId(lists), 'groc');
     expect(recipeTargetListId(lists, lastUsed: 'deleted'), 'groc');
   });
 
   test('a general list only when there is no shopping list', () {
-    expect(recipeTargetListId([lists[1]]), 'gen');
+    expect(recipeTargetListId([lists[0]]), 'gen');
     expect(recipeTargetListId(const []), isNull);
   });
 }

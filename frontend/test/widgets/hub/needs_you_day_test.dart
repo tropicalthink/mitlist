@@ -145,8 +145,8 @@ Future<void> _pump(
                 const FinanceSummary(balances: [], reimbursements: []))),
         cachedListsByGroupProvider(_groupId)
             .overrideWith((ref) => Stream.value(const <ItemList>[])),
-        listItemCountsProvider(_groupId).overrideWith(
-            (ref) => Stream.value(const <String, ({int open, int total})>{})),
+        listItemCountsProvider(_groupId)
+            .overrideWith((ref) => Stream.value(const <String, ListCounts>{})),
         cachedSettlementsByGroupProvider(_groupId)
             .overrideWith((ref) => Stream.value(const <Settlement>[])),
         todayMealPlansProvider(_groupId).overrideWith((ref) async => today),
@@ -319,7 +319,6 @@ void main() {
       _bill('r2', 'Internet', _plusDays(6)),
     ]);
     expect(find.text('Rent'), findsOneWidget);
-    expect(find.text('Bill'), findsOneWidget);
     expect(find.text('€1,200.00 · due Friday'), findsOneWidget);
     expect(find.text('Internet'), findsNothing);
   });

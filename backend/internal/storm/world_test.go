@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -28,6 +29,9 @@ import (
 // it one after another; reset empties it in between.
 type world struct {
 	t     testing.TB
+	admin string // a user who may create databases
+	url   string // the world's own database
+	drop  func() // takes that database away
 	db    *pgxpool.Pool
 	nodes [2]*node
 	shift atomic.Int64 // how far the world's clock is from the real one, in ns
@@ -40,6 +44,7 @@ type world struct {
 	owed   string // finds letters that are due
 
 	deadlocks []string
+	extra     []string // settings of the servers beside those in launch
 
 	tallyMu sync.Mutex
 	tally   map[string]int // "POST /lists 201" to how often
@@ -48,6 +53,7 @@ type world struct {
 type node struct {
 	base, control string
 	cmd           *exec.Cmd
+	ended         chan struct{}
 	log           *syncBuffer
 }
 
@@ -73,7 +79,7 @@ func (s *syncBuffer) take() string {
 	return out
 }
 
-func newWorld(t testing.TB) *world {
+func newWorld(t testing.TB, settings ...string) *world {
 	t.Helper()
 	if os.Getenv("MITLIST_STORM") != "1" {
 		t.Skip("set MITLIST_STORM=1 to run the household storm")
@@ -86,6 +92,33 @@ func newWorld(t testing.TB) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return newWorldOf(t, admin, bin, settings...)
+}
+
+func newWorldOf(t testing.TB, admin, bin string, settings ...string) *world {
+	t.Helper()
+	w := &world{t: t, admin: admin, extra: settings}
+	w.found()
+	t.Cleanup(func() { w.drop() })
+	for i := range w.nodes {
+		w.nodes[i] = w.launch(bin, freePort(t), freePort(t))
+	}
+	var tables []string
+	for _, table := range w.strings("SELECT tablename::text FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('storm_clock', 'schema_migrations') ORDER BY 1") {
+		if w.count("SELECT count(*) FROM "+table) > 0 {
+			w.kept = append(w.kept, table)
+		} else {
+			tables = append(tables, table)
+		}
+	}
+	w.empty = "TRUNCATE " + strings.Join(tables, ", ")
+	return w
+}
+
+// found makes the world a database of its own, empty but for the clock.
+func (w *world) found() {
+	t, admin := w.t, w.admin
+	t.Helper()
 	ctx := context.Background()
 	conn, err := pgx.Connect(ctx, admin)
 	if err != nil {
@@ -103,19 +136,19 @@ func newWorld(t testing.TB) *world {
 			t.Fatal(err)
 		}
 	}
-	t.Cleanup(func() {
+	w.drop = func() {
 		if conn, err := pgx.Connect(ctx, admin); err == nil {
 			defer conn.Close(ctx)
 			_, _ = conn.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
 		}
-	})
+	}
 	u, err := url.Parse(admin)
 	if err != nil {
 		t.Fatal(err)
 	}
 	u.Path = "/" + name
-	w := &world{t: t}
-	if w.db, err = pgxpool.New(ctx, u.String()); err != nil {
+	w.url = u.String()
+	if w.db, err = pgxpool.New(ctx, w.url); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(w.db.Close)
@@ -123,19 +156,6 @@ func newWorld(t testing.TB) *world {
 	w.exec("INSERT INTO storm_clock VALUES ('0')")
 	w.exec("CREATE FUNCTION public.now() RETURNS timestamptz LANGUAGE sql STABLE PARALLEL SAFE AS 'SELECT pg_catalog.now() + (SELECT shift FROM public.storm_clock)'")
 	w.exec("CREATE FUNCTION public.clock_timestamp() RETURNS timestamptz LANGUAGE sql VOLATILE AS 'SELECT pg_catalog.clock_timestamp() + (SELECT shift FROM public.storm_clock)'")
-	for i := range w.nodes {
-		w.nodes[i] = w.launch(bin, u.String())
-	}
-	var tables []string
-	for _, table := range w.strings("SELECT tablename::text FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('storm_clock', 'schema_migrations') ORDER BY 1") {
-		if w.count("SELECT count(*) FROM "+table) > 0 {
-			w.kept = append(w.kept, table)
-		} else {
-			tables = append(tables, table)
-		}
-	}
-	w.empty = "TRUNCATE " + strings.Join(tables, ", ")
-	return w
 }
 
 func freePort(t testing.TB) string {
@@ -147,15 +167,14 @@ func freePort(t testing.TB) string {
 	return ln.Addr().String()
 }
 
-func (w *world) launch(bin, dbURL string) *node {
+func (w *world) launch(bin, at, control string) *node {
 	w.t.Helper()
-	at, control := freePort(w.t), freePort(w.t)
 	_, port, _ := net.SplitHostPort(at)
 	n := &node{base: "http://" + at, control: "http://" + control, log: &syncBuffer{}}
 	n.cmd = exec.Command(bin) //nolint:gosec // our own build
 	n.cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "TMPDIR=" + os.Getenv("TMPDIR"),
-		"DATABASE_URL=" + dbURL, "PORT=" + port, "STORM_CONTROL=" + control,
+		"DATABASE_URL=" + w.url, "PORT=" + port, "STORM_CONTROL=" + control,
 		"ENVIRONMENT=development", "LOG_LEVEL=WARNING",
 		"SECRET_KEY=storm-secret-key-min-32-chars-long!!!!", "SESSION_SECRET_KEY=storm-session-key-min-32-chars-long!!",
 		"GUEST_AUTH_ENABLED=true", "GUEST_CREATE_IP_HOURLY_LIMIT=0", "GUEST_CREATE_DEVICE_DAILY_LIMIT=0",
@@ -163,11 +182,13 @@ func (w *world) launch(bin, dbURL string) *node {
 		"PASSWORD_AUTH_ENABLED=true", "TRUSTED_PROXIES=127.0.0.1", "STORAGE_LOCAL_PATH=" + filepath.Join(filepath.Dir(bin), "files"),
 		"PUBLIC_API_URL=" + n.base, "ADMIN_USER=storm", "ADMIN_PASS=storm", "ABANDONED_HOUSEHOLD_CLEANUP=delete",
 	}
+	n.cmd.Env = append(n.cmd.Env, w.extra...)
 	n.cmd.Stdout, n.cmd.Stderr = n.log, n.log
 	if err := n.cmd.Start(); err != nil {
 		w.t.Fatal(err)
 	}
 	done := make(chan struct{})
+	n.ended = done
 	go func() { _ = n.cmd.Wait(); close(done) }()
 	w.t.Cleanup(func() { _ = n.cmd.Process.Kill(); <-done })
 	for deadline := time.Now().Add(2 * time.Minute); ; time.Sleep(50 * time.Millisecond) {
@@ -175,7 +196,7 @@ func (w *world) launch(bin, dbURL string) *node {
 		case <-done:
 			said := n.log.take()
 			if strings.Contains(said, "address already in use") {
-				return w.launch(bin, dbURL) // someone else took the port meanwhile
+				return w.launch(bin, freePort(w.t), freePort(w.t)) // someone else took the port meanwhile
 			}
 			w.t.Fatalf("node ended while starting: %s", said)
 		default:
@@ -188,6 +209,39 @@ func (w *world) launch(bin, dbURL string) *node {
 		}
 		if time.Now().After(deadline) {
 			w.t.Fatalf("node not ready: %s", n.log.take())
+		}
+	}
+}
+
+// relaunch ends both servers as a deploy does and starts bin in their place,
+// at their addresses. A server that takes long to say goodbye (v1.0.5 half a
+// minute) is not waited for: it answers nobody by then.
+func (w *world) relaunch(bin string) {
+	w.t.Helper()
+	w.stopNodes()
+	for i, n := range w.nodes {
+		w.nodes[i] = w.launch(bin, strings.TrimPrefix(n.base, "http://"), strings.TrimPrefix(n.control, "http://"))
+		if w.nodes[i].base != n.base {
+			w.t.Fatalf("someone else took %s", n.base)
+		}
+	}
+	shift := w.shift.Load()
+	for _, n := range w.nodes {
+		n.tell(w.t, fmt.Sprintf("/clock?shift=%d", shift))
+	}
+}
+
+func (w *world) stopNodes() {
+	for _, n := range w.nodes {
+		_ = n.cmd.Process.Signal(syscall.SIGTERM)
+	}
+	patience := time.Now().Add(2 * time.Second)
+	for _, n := range w.nodes {
+		select {
+		case <-n.ended:
+		case <-time.After(time.Until(patience)):
+			_ = n.cmd.Process.Kill()
+			<-n.ended
 		}
 	}
 }

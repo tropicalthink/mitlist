@@ -64,6 +64,12 @@ class ConnectivityService {
   /// What listeners were last told; an untested network counts as online.
   bool _announced = true;
 
+  /// See [reportReadMissed].
+  Timer? _readAgainTimer;
+  DateTime? _readAgainAt;
+  final RetryBackoff _readAgainBackoff;
+  final _readsMissed = StreamController<void>.broadcast();
+
   ConnectivityService({
     Connectivity? connectivity,
     Future<bool> Function()? reachabilityProbe,
@@ -71,6 +77,7 @@ class ConnectivityService {
     Duration debounce = const Duration(milliseconds: 600),
     int failureThreshold = 2,
     Duration recoveryInterval = const Duration(seconds: 5),
+    Duration readAgainInterval = const Duration(seconds: 2),
     Random? random,
   })  : _connectivity = connectivity ?? Connectivity(),
         _probe = reachabilityProbe ?? _defaultProbe,
@@ -78,7 +85,9 @@ class ConnectivityService {
         _debounce = debounce,
         _failureThreshold = failureThreshold,
         _recoveryBackoff = RetryBackoff(
-            base: recoveryInterval, cap: _maxRecoveryDelay, random: random) {
+            base: recoveryInterval, cap: _maxRecoveryDelay, random: random),
+        _readAgainBackoff = RetryBackoff(
+            base: readAgainInterval, cap: _readAgainCap, random: random) {
     _sub = _connectivity.onConnectivityChanged.listen(_onInterfaceChange);
   }
 
@@ -233,6 +242,33 @@ class ConnectivityService {
     _record(reachable);
   }
 
+  /// A read did not reach the server. Whoever asked shows its saved copy,
+  /// or what it had, and nothing asks again: a live event is told once, and
+  /// one lost request is below what flips the verdict to offline (which is
+  /// followed by reading everything again when it flips back). So a little
+  /// later [onReadsMissed] says to read again; slower each time while reads
+  /// keep failing, so a network that loses every fifth request is not asked
+  /// for everything every second.
+  void reportReadMissed() {
+    if (_readAgainTimer != null || _readsMissed.isClosed) return;
+    final last = _readAgainAt;
+    if (last != null && clock.now().difference(last) > _readAgainCap * 2) {
+      _readAgainBackoff.reset();
+    }
+    _readAgainTimer = Timer(_readAgainBackoff.next(), () {
+      _readAgainTimer = null;
+      _readAgainAt = clock.now();
+      // Known offline: coming back reads everything again anyway.
+      if (_reported && !_readsMissed.isClosed) _readsMissed.add(null);
+    });
+  }
+
+  /// Fires a moment after a read was lost while the network is not known to
+  /// be gone: whatever shows the server's data reads it again.
+  Stream<void> get onReadsMissed => _readsMissed.stream;
+
+  static const _readAgainCap = Duration(minutes: 1);
+
   /// Applies hysteresis to a fresh probe result.
   ///
   /// The asymmetry is deliberate: a wrong "offline" is expensive (the user
@@ -334,7 +370,9 @@ class ConnectivityService {
   void dispose() {
     _debounceTimer?.cancel();
     _stopRecovery();
+    _readAgainTimer?.cancel();
     _sub?.cancel();
     _controller.close();
+    _readsMissed.close();
   }
 }

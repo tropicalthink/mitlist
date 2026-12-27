@@ -258,8 +258,8 @@ func TestChoreRepository_ListAssignments(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	choreID := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "chore_id", "user_id", "status", "due_date", "assigned_at", "completed_at", "skip_reason", "completed_by"}).
-		AddRow(fixedUUID(), choreID, fixedUUID(), "pending", nil, fixedTime(), nil, nil, nil)
+	rows := pgxmock.NewRows([]string{"id", "chore_id", "user_id", "status", "due_date", "assigned_at", "completed_at", "skip_reason", "week_on", "shared_with", "completed_by"}).
+		AddRow(fixedUUID(), choreID, fixedUUID(), "pending", nil, fixedTime(), nil, nil, nil, []uuid.UUID(nil), nil)
 
 	mock.ExpectQuery("SELECT .* FROM chore_assignments WHERE chore_id = .*").
 		WithArgs(choreID, 50, 0).
@@ -278,7 +278,7 @@ func TestChoreRepository_UpdateAssignment(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE chore_assignments").
-		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id).
+		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id, pgxmock.AnyArg(), pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectCommit()
 
@@ -295,7 +295,7 @@ func TestChoreRepository_UpdateAssignment_NotFound(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE chore_assignments").
-		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id).
+		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id, pgxmock.AnyArg(), pgxmock.AnyArg()).
 		WillReturnError(noSuchRow)
 	mock.ExpectRollback()
 
@@ -325,8 +325,8 @@ func TestChoreRepository_GetPendingAssignmentByChore(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	choreID := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "chore_id", "user_id", "status", "due_date", "assigned_at", "completed_at", "skip_reason"}).
-		AddRow(fixedUUID(), choreID, fixedUUID(), "pending", nil, fixedTime(), nil, nil)
+	rows := pgxmock.NewRows([]string{"id", "chore_id", "user_id", "status", "due_date", "assigned_at", "completed_at", "skip_reason", "week_on", "shared_with"}).
+		AddRow(fixedUUID(), choreID, fixedUUID(), "pending", nil, fixedTime(), nil, nil, nil, []uuid.UUID(nil))
 
 	mock.ExpectQuery("SELECT .* FROM chore_assignments WHERE chore_id = .* AND status = 'pending'").
 		WithArgs(choreID).
@@ -470,6 +470,7 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_FullAdvance(t *testing.T) 
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectExec("SET ticks").WithArgs(assignID).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectExec("INSERT INTO chore_completions").
 		WithArgs(pgxmock.AnyArg(), assignID, completion.CompletedBy, completion.CompletedAt, completion.Notes).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
@@ -523,9 +524,11 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_NoAdvance(t *testing.T) {
 	completion := &models.ChoreCompletion{AssignmentID: assignID, CompletedBy: fixedUUID(), CompletedAt: fixedTime()}
 
 	mock.ExpectBegin()
+	expectTurnsLocked(mock, assignID)
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectExec("SET ticks").WithArgs(assignID).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectExec("INSERT INTO chore_completions").
 		WithArgs(pgxmock.AnyArg(), assignID, completion.CompletedBy, completion.CompletedAt, completion.Notes).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
@@ -551,6 +554,7 @@ func choreRow() []string {
 		"id", "group_id", "name", "description", "rotation_type", "frequency",
 		"period_interval", "period_config", "start_date", "track_date_only", "rollover",
 		"assignment_type", "assignment_config", "is_active", "supplies", "category", "effort", "created_at", "updated_at",
+		"plan_id", "rests_in",
 	}
 }
 
@@ -559,5 +563,6 @@ func choreRowValues(id, groupID uuid.UUID, name string, description any, rotatio
 		id, groupID, name, description, rotationType, frequency,
 		1, []string{}, nil, false, false,
 		"round-robin", []uuid.UUID{}, isActive, []string(nil), (*string)(nil), (*int)(nil), fixedTime(), fixedTime(),
+		(*uuid.UUID)(nil), (*uuid.UUID)(nil),
 	}
 }

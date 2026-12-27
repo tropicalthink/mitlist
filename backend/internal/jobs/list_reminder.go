@@ -297,7 +297,7 @@ type listReminderRepoImpl struct {
 }
 
 func (r *listReminderRepoImpl) ListFollowers(ctx context.Context, listID uuid.UUID) ([]uuid.UUID, error) {
-	return (&postgresListNotificationBatchRepo{db: r.db}).ListFollowers(ctx, listID)
+	return (&postgresListNotificationBatchRepo{db: r.db}).ListFollowers(ctx, listID, time.Now())
 }
 
 // ListDueReminders claims up to limit due reminders with a 5-minute lease so

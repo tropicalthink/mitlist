@@ -703,13 +703,16 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
+        // One transaction: on their own the tables and indexes are forty
+        // commits, and Firefox waits for the disk at each one. Not our own
+        // [transaction], which reads what other tabs said in one of them.
+        onCreate: (m) => super.transaction(() async {
           await m.createAll();
           await _createIndexes();
           await _createListItemTagTrigger();
           // No item_aliases_fts: the household's own words are few and found by
           // a range scan (searchAliasPrefix).
-        },
+        }),
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             // SQLite can't change column types in-place; rebuild list_items_table.
@@ -1213,7 +1216,12 @@ FROM recipes_table;
     for (final op in ops) {
       if (!op.sent) continue;
       _answered.add((at: ++_answeredCount, op: op));
-      if (here) _tellTabs({'op': op.toJson()});
+      if (here) {
+        _tellTabs({
+          'op': op.toJson(),
+          'at': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
     }
     if (_answered.length > _answeredCapacity) {
       _answered.removeRange(0, _answered.length - _answeredCapacity);
@@ -1253,8 +1261,9 @@ FROM recipes_table;
   /// The number of the last entry read or written here.
   int _heard = 0;
 
-  /// When this page opened the database. A sign-out before that is no news:
-  /// taken for one, it threw away the first answers of every new page.
+  /// When this page opened the database. What other tabs did before that is no
+  /// news: a sign-out taken for one threw away the first answers of every new
+  /// page.
   final int _openedAt = DateTime.now().millisecondsSinceEpoch;
   final List<Map<String, Object?>> _untold = [];
 
@@ -1322,6 +1331,9 @@ FROM recipes_table;
       if (entry['out'] case final int at) {
         if (at >= _openedAt) _userCount++;
       } else if (entry['op'] case final Map op) {
+        // Answered before this page asked for anything: every answer it gets
+        // knows of it. Taken for news, it kept what a housemate had deleted.
+        if (entry['at'] case final int at when at < _openedAt) continue;
         _noteAnswered([OutboxOp.fromJson(op.cast<String, dynamic>())],
             here: false);
       } else if (entry
@@ -1646,11 +1658,26 @@ FROM recipes_table;
       // leaves a phantom the server will never have and the user can never
       // remove.
       case 'chore':
-        await _spliceFromBlobCaches(
-          entityId,
-          idOf: (entry) =>
-              entry['chore'] is Map ? entry['chore']['id'] as String? : null,
-        );
+        await _dropFromChores((entries) {
+          final before = entries.length;
+          entries.removeWhere((e) =>
+              e is Map &&
+              e['chore'] is Map &&
+              (e['chore'] as Map)['id'] == entityId);
+          return entries.length != before;
+        });
+      case 'choreSubtask':
+        await _dropFromChores((entries) {
+          var dropped = false;
+          for (final entry in entries) {
+            final subtasks = entry is Map ? entry['subtasks'] : null;
+            if (subtasks is! List) continue;
+            final before = subtasks.length;
+            subtasks.removeWhere((s) => s is Map && s['id'] == entityId);
+            dropped = dropped || subtasks.length != before;
+          }
+          return dropped;
+        });
       case 'settlement':
         await _spliceFromSettlementsCaches(entityId);
       case 'pinwallPost':
@@ -1698,24 +1725,19 @@ FROM recipes_table;
     });
   }
 
-  /// Removes any entry identified by [idOf] == [entityId] from every cached
-  /// current-chores blob. Group-agnostic: the outbox op carries only the entity
-  /// id, and a household count is small enough to scan.
-  Future<void> _spliceFromBlobCaches(
-    String entityId, {
-    required String? Function(Map entry) idOf,
-  }) async {
+  /// Takes something out of every household's cached chores; [drop] says
+  /// whether it was there. Of every household's, as the outbox op carries only
+  /// the entity's id, and there are few enough to look through.
+  Future<void> _dropFromChores(
+      bool Function(List<dynamic> entries) drop) async {
     final rows = await select(currentChoresCaches).get();
     for (final row in rows) {
       try {
         final decoded = jsonDecode(row.choresJson);
-        if (decoded is! List) continue;
-        final kept =
-            decoded.where((e) => !(e is Map && idOf(e) == entityId)).toList();
-        if (kept.length == decoded.length) continue;
+        if (decoded is! List || !drop(decoded)) continue;
         await upsertCurrentChores(
           groupId: row.groupId,
-          choresJson: jsonEncode(kept),
+          choresJson: jsonEncode(decoded),
         );
       } catch (_) {
         // Best-effort cleanup; a later refresh reconciles.
@@ -2165,8 +2187,13 @@ FROM recipes_table;
     });
   }
 
-  Future<void> clearExpensesForGroup(String groupId) async {
-    await (delete(expensesTable)..where((t) => t.groupId.equals(groupId))).go();
+  Future<void> deleteExpensesByIds(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await batch((b) {
+      for (final id in ids) {
+        b.deleteWhere(expensesTable, (t) => t.id.equals(id));
+      }
+    });
   }
 
   Stream<FinanceSummary?> watchFinanceSummary(String groupId) {
@@ -3599,15 +3626,33 @@ FROM recipes_table;
     );
   }
 
+  /// The names on every list of a household, open lines first.
+  Future<Map<String, List<String>>> itemNamesByList(String groupId) async {
+    final rows = await customSelect(
+      'SELECT li.list_id AS list_id, li.name AS name '
+      'FROM list_items_table li '
+      'JOIN lists_table l ON l.id = li.list_id '
+      'WHERE l.group_id = ? '
+      'ORDER BY li.checked, li.position',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    final names = <String, List<String>>{};
+    for (final r in rows) {
+      (names[r.read<String>('list_id')] ??= []).add(r.read<String>('name'));
+    }
+    return names;
+  }
+
   /// Live per-list (open, total) item counts for a group — one grouped query
   /// driving the hub cards' "N left" label. Lists with no locally-synced items
   /// simply have no entry; callers fall back to the server's item_count.
-  Stream<Map<String, ({int open, int total})>> watchItemCountsByGroup(
-      String groupId) {
+  Stream<Map<String, ListCounts>> watchItemCountsByGroup(String groupId) {
     final query = customSelect(
       'SELECT li.list_id AS list_id, '
       '  SUM(CASE WHEN li.checked = 0 THEN 1 ELSE 0 END) AS open_count, '
-      '  COUNT(*) AS total_count '
+      '  COUNT(*) AS total_count, '
+      '  MAX(li.updated_at) AS touched '
       'FROM list_items_table li '
       'JOIN lists_table l ON l.id = li.list_id '
       'WHERE l.group_id = ? '
@@ -3620,6 +3665,7 @@ FROM recipes_table;
             r.read<String>('list_id'): (
               open: r.read<int>('open_count'),
               total: r.read<int>('total_count'),
+              touched: r.read<DateTime?>('touched'),
             ),
         });
   }

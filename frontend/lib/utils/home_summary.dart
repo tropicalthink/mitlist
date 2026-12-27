@@ -5,14 +5,16 @@ import '../models/finance_models.dart';
 import '../models/list_models.dart';
 import '../models/pinwall_models.dart';
 import 'calendar_days.dart';
+import 'chore_day.dart';
 
 // What Home summarises for the signed-in member, computed from the household's
 // cached data. Needs you, its count tiles, the board's index card and the nav
 // badge all count through these, so no two surfaces disagree.
 
-/// The caller's open chores due today, and overdue ones (oldest first).
-/// Chores on someone else's turn are not on the caller, nor paused ones
-/// (the Chores tab leaves those out too).
+/// The caller's open chores due today, and the ones from the days before
+/// (oldest first), as the Chores tab has them under "Your turn": not
+/// somebody else's turn, nor a chore put away, nor one that has waited so
+/// long that it is for whoever gets to it.
 ({List<CurrentChore> overdue, List<CurrentChore> dueToday}) choresOnMe(
   Iterable<CurrentChore> chores,
   DateTime now,
@@ -25,7 +27,9 @@ import 'calendar_days.dart';
   final dueToday = <CurrentChore>[];
   for (final c in chores) {
     final due = c.pendingAssignment?.dueDate;
-    if (!c.chore.isActive || !c.assignedToMe || due == null || !c.turnOpen) {
+    if (due == null ||
+        !c.turnOpen ||
+        chorePlaceOf(c, now) != ChorePlace.yours) {
       continue;
     }
     if (due.isBefore(today)) {
@@ -85,29 +89,41 @@ ReimbursementSuggestion? largestDebt(
         .sorted((a, b) => b.amount.compareTo(a.amount))
         .firstOrNull;
 
-/// Unchecked items across the household's active lists, and the list with
-/// the most of them. Counts come from the local item cache (the same source
-/// as the Lists tab's "N left").
-({int open, int total, ItemList? busiest, int busiestOpen}) openListItems(
+/// Unchecked items across the household's active lists, and the list in use:
+/// of those with something open, the one a line was last added to, ticked or
+/// changed on. An old list nobody finished may have more on it; it is not
+/// the one the household shops from. Counts come from the local item cache
+/// (the same source as the Lists tab's "N left").
+({int open, int total, ItemList? inUse, int inUseOpen}) openListItems(
   Iterable<ItemList> lists,
-  Map<String, ({int open, int total})> counts,
+  Map<String, ListCounts> counts,
 ) {
   var open = 0;
   var total = 0;
-  ItemList? busiest;
-  var busiestOpen = 0;
+  ItemList? inUse;
+  var inUseOpen = 0;
+  DateTime? newest;
   for (final list in lists) {
     if (list.isArchived) continue;
     final c = counts[list.id];
     if (c == null) continue;
     open += c.open;
     total += c.total;
-    if (c.open > busiestOpen) {
-      busiest = list;
-      busiestOpen = c.open;
+    final touched = listLastTouched(list, c);
+    if (c.open > 0 && (newest == null || touched.isAfter(newest))) {
+      inUse = list;
+      inUseOpen = c.open;
+      newest = touched;
     }
   }
-  return (open: open, total: total, busiest: busiest, busiestOpen: busiestOpen);
+  return (open: open, total: total, inUse: inUse, inUseOpen: inUseOpen);
+}
+
+/// When anybody last did something on [list]: its newest line, or the list's
+/// own last change (its name), which no line moves.
+DateTime listLastTouched(ItemList list, ListCounts? counts) {
+  final line = counts?.touched;
+  return line != null && line.isAfter(list.updatedAt) ? line : list.updatedAt;
 }
 
 /// Pinwall notes with a reminder set for later today, soonest first.

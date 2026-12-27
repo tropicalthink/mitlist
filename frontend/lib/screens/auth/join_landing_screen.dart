@@ -10,12 +10,12 @@ import '../../models/group_models.dart';
 import '../../providers/group_provider.dart';
 import '../../utils/haptics.dart';
 import '../../utils/open_joined_household.dart';
-import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
+import '../../router.dart' show resetLastShellTab;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 import '../../utils/open_in_app.dart';
 import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
@@ -87,6 +87,9 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
       final svc = await ref.read(groupServiceProviderAsync.future);
       final preview = await svc.previewInvite(_code);
       if (!mounted) return;
+      if (preview.status == InviteStatus.alreadyMember) {
+        return await _home(preview.groupId);
+      }
       final joinsNow =
           widget.autoAccept && preview.status == InviteStatus.valid;
       _preview = preview;
@@ -188,12 +191,11 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
         webOnlyWindowName: '_self',
       );
 
-  void _openExistingHousehold() {
-    final preview = _preview;
-    if (preview != null) {
-      unawaited(ref.read(currentGroupIdProvider.notifier).set(preview.groupId));
-    }
-    context.goNamed('home');
+  /// They live there already: nothing to accept or read, their list opens.
+  Future<void> _home(String groupId) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final list = await landingAtHome(container, groupId);
+    if (mounted) context.go(list ?? '/home');
   }
 
   @override
@@ -203,7 +205,6 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
 
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
         title: const SizedBox.shrink(),
         leading: IconButton(
           icon: const AppIcon(name: 'xMark'),
@@ -263,7 +264,6 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
     final isJoining = _phase == _Phase.joining;
     final preview = _preview;
     final status = preview?.status;
-    final alreadyMember = status == InviteStatus.alreadyMember;
     final dead = _unknown || status == InviteStatus.expired;
 
     return KeyedSubtree(
@@ -288,12 +288,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
             ],
             _CodeLine(code: _code),
             const SizedBox(height: MitlistSpacing.xl),
-            if (alreadyMember)
-              AppAlert(
-                type: AppAlertType.info,
-                message: l10n.authJoinAlreadyMember(preview!.groupName),
-              )
-            else if (dead)
+            if (dead)
               AppAlert(
                 type: AppAlertType.warning,
                 message: l10n.authJoinExpired,
@@ -303,7 +298,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
                 type: AppAlertType.warning,
                 message: '${l10n.authJoinCouldNotLoad}\n$_previewError',
               ),
-            if (alreadyMember || dead || _previewError != null)
+            if (dead || _previewError != null)
               const SizedBox(height: MitlistSpacing.md),
             if (_joinError != null) ...[
               AppAlert(
@@ -312,15 +307,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
               ),
               const SizedBox(height: MitlistSpacing.md),
             ],
-            if (alreadyMember)
-              AppButton(
-                variant: AppButtonVariant.solid,
-                color: AppButtonColor.primary,
-                size: AppButtonSize.lg,
-                text: l10n.authJoinGoToHousehold,
-                onPressed: _openExistingHousehold,
-              )
-            else if (dead)
+            if (dead)
               AppButton(
                 variant: AppButtonVariant.outline,
                 color: AppButtonColor.neutral,
@@ -484,6 +471,8 @@ class _MemberCircles extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final shown = members.take(_maxShown).toList();
+    final letters =
+        badgeLetters({for (final m in members) m.userId: m.displayName});
     final extra = members.length - shown.length;
 
     Widget circle(String label, {bool more = false}) => Container(
@@ -518,7 +507,7 @@ class _MemberCircles extends StatelessWidget {
           spacing: MitlistSpacing.sm,
           runSpacing: MitlistSpacing.sm,
           children: [
-            for (final m in shown) circle(avatarInitials(m.displayName)),
+            for (final m in shown) circle(letters[m.userId]!),
             if (extra > 0) circle('+$extra', more: true),
           ],
         ),

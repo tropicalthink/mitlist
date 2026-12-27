@@ -4,8 +4,10 @@ import '../providers/group_provider.dart' show cachedGroupsProvider;
 import '../providers/list_provider.dart';
 import '../repositories/recipe_repository.dart';
 import '../router.dart' show currentGroupIdProvider;
+import '../storage/app_database.dart' show AppDatabase;
 import '../utils/active_group_context.dart';
 import '../utils/household_cooks.dart';
+import '../utils/live_events.dart';
 
 final recipeServiceProviderAsync = FutureProvider<RecipeService>((ref) async {
   return await RecipeService.create(ref);
@@ -40,14 +42,35 @@ final householdCooksProvider = FutureProvider.autoDispose
   // A housemate cooked something, or took it back.
   final live = ref.watch(sseServiceProvider).events.listen((event) {
     if (event.groupId != groupId) return;
-    if (event.type == 'recipe:cooked' || event.isResync) ref.invalidateSelf();
+    if (event.changesCooks) ref.invalidateSelf();
   });
   ref.onDispose(live.cancel);
   final repo = await ref.watch(recipeRepositoryProvider.future);
-  return repo.loadCooks(
-    groupId,
-    since: DateTime.now().subtract(const Duration(days: 365)),
-  );
+  // A cook made here that is not on the server after all.
+  final stale = repo.staleCooks.listen((stale) {
+    if (stale == groupId) ref.invalidateSelf();
+  });
+  ref.onDispose(stale.cancel);
+  // Another tab cooked something, or took back what this one shows, before it
+  // was sent. While they are being read, they are read once more instead.
+  var reading = true, changed = false;
+  if (AppDatabase.tabsShareDatabase) {
+    final queue = repo.cookQueueChanges
+        .listen((_) => reading ? changed = true : ref.invalidateSelf());
+    ref.onDispose(queue.cancel);
+  }
+  // From midnight, so that asking again asks the same thing: what is kept of
+  // the last answer serves until this one, and offline.
+  final now = DateTime.now();
+  final since = DateTime(now.year, now.month, now.day - 365);
+  HouseholdCooks cooks;
+  var reads = 0;
+  do {
+    changed = false;
+    cooks = await repo.loadCooks(groupId, since: since);
+  } while (changed && ++reads < 3);
+  reading = false;
+  return cooks;
 });
 
 /// The active household's cooks; empty without one.

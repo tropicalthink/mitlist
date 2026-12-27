@@ -26,11 +26,9 @@ type chromeCopy struct {
 	UnsubscribeLink string
 	AccountNote     string
 
-	// The tips series: the progress marker (a format string for position
-	// and total), the label above the button, and the tip link label.
-	EmailCounter string
-	TryItNow     string
-	Open         string
+	// The tips series: the label above the button, and the tip link label.
+	TryItNow string
+	Open     string
 	// TipsFooterLead leads into UnsubscribeLink in HTML; TipsTextFooterLead
 	// is the plain-text version, followed by the bare URL.
 	TipsFooterLead     string
@@ -44,7 +42,6 @@ var chromeCopies = map[string]chromeCopy{
 		Unsubscribe:        "Unsubscribe",
 		UnsubscribeLink:    "unsubscribe",
 		AccountNote:        "Account emails like password resets still arrive.",
-		EmailCounter:       "EMAIL %d / %d",
 		TryItNow:           "Try it now",
 		Open:               "Open",
 		TipsFooterLead:     "You get these because you made a mitlist account. They stop after a few weeks; to stop them now,",
@@ -56,7 +53,6 @@ var chromeCopies = map[string]chromeCopy{
 		Unsubscribe:        "Abmelden",
 		UnsubscribeLink:    "melde dich ab",
 		AccountNote:        "Konto-E-Mails wie das Zurücksetzen deines Passworts kommen weiterhin an.",
-		EmailCounter:       "E-MAIL %d / %d",
 		TryItNow:           "Probier es aus",
 		Open:               "Öffnen",
 		TipsFooterLead:     "Du bekommst diese E-Mails, weil du ein mitlist-Konto angelegt hast. Sie hören nach ein paar Wochen auf; wenn du sie schon jetzt nicht mehr möchtest,",
@@ -68,7 +64,6 @@ var chromeCopies = map[string]chromeCopy{
 		Unsubscribe:        "Darse de baja",
 		UnsubscribeLink:    "date de baja",
 		AccountNote:        "Los correos de la cuenta, como el de restablecer la contraseña, seguirán llegando.",
-		EmailCounter:       "CORREO %d / %d",
 		TryItNow:           "Pruébalo ahora",
 		Open:               "Abrir",
 		TipsFooterLead:     "Recibes estos correos porque creaste una cuenta de mitlist. Terminan en unas semanas; para dejar de recibirlos ya,",
@@ -80,7 +75,6 @@ var chromeCopies = map[string]chromeCopy{
 		Unsubscribe:        "Se désabonner",
 		UnsubscribeLink:    "désabonne-toi",
 		AccountNote:        "Les e-mails liés au compte, comme la réinitialisation du mot de passe, arrivent toujours.",
-		EmailCounter:       "E-MAIL %d / %d",
 		TryItNow:           "Essaie maintenant",
 		Open:               "Ouvrir",
 		TipsFooterLead:     "Tu reçois ces e-mails parce que tu as créé un compte mitlist. Ils s'arrêtent au bout de quelques semaines ; pour ne plus les recevoir dès maintenant,",
@@ -92,7 +86,6 @@ var chromeCopies = map[string]chromeCopy{
 		Unsubscribe:        "Afmelden",
 		UnsubscribeLink:    "meld je dan af",
 		AccountNote:        "Account-e-mails, zoals een wachtwoordreset, komen gewoon aan.",
-		EmailCounter:       "E-MAIL %d / %d",
 		TryItNow:           "Probeer het nu",
 		Open:               "Openen",
 		TipsFooterLead:     "Je krijgt deze e-mails omdat je een mitlist-account hebt aangemaakt. Ze stoppen na een paar weken; wil je ze nu al niet meer ontvangen,",

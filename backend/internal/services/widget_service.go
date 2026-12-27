@@ -368,7 +368,9 @@ func widgetList(list models.List, open models.OpenListItems, names map[uuid.UUID
 func widgetChores(current []models.CurrentChore, names map[uuid.UUID]string) []WidgetChore {
 	out := make([]WidgetChore, 0, len(current))
 	for _, c := range current {
-		if !c.Chore.IsActive {
+		// An area of the cleaning plan is on the note of whoever has it, as its
+		// week ends; nobody else has to know then (plans/076).
+		if !c.Chore.IsActive || c.Chore.PlanID != nil && !c.AssignedToMe {
 			continue
 		}
 		switch c.DueStatus {

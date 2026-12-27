@@ -87,6 +87,13 @@ func publishWentWith(hub *sse.Hub, groupID uuid.UUID, userID string) {
 	publishDomainEvent(hub, "meal_plan:updated", groupID, map[string]string{"group_id": groupID.String()})
 }
 
+// publishMemberHere tells a household that someone moved in, or is back: a
+// cleaning plan everyone is in has a place for them from its next week on.
+func publishMemberHere(hub *sse.Hub, groupID uuid.UUID, payload map[string]string) {
+	publishDomainEvent(hub, "member:joined", groupID, payload)
+	publishDomainEvent(hub, "chore:updated", groupID, map[string]string{"group_id": groupID.String()})
+}
+
 // publishStay tells a household that a member's last day or time away changed.
 // Whose turn comes next depends on it, so chores are read again too.
 func publishStay(hub *sse.Hub, groupID, userID uuid.UUID) {

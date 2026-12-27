@@ -895,9 +895,11 @@ var _ = register("chores", 10, "a turn", func(h *home, r *rand.Rand) {
 		return
 	}
 	p, path := h.me(r), "/chores/"+t.id
-	switch r.Intn(10) {
+	switch r.Intn(11) {
 	case 0, 1, 2, 3:
 		h.do(r, p, "POST", path+"/complete", m{"notes": h.l.name("cho")}, either)
+	case 10:
+		h.do(r, p, "POST", path+"/complete?done_by="+h.me(r).id, m{}, either)
 	case 4, 5:
 		h.do(r, p, "POST", path+"/skip", m{}, either)
 	case 6:
@@ -943,13 +945,49 @@ var _ = register("chores", 2, "a turn, named", func(h *home, r *rand.Rand) {
 	}
 })
 
+var _ = register("chores", 4, "what the note says", func(h *home, r *rand.Rand) {
+	// A part ticked for the turn on screen, thanks for one done before.
+	p := h.me(r)
+	var chores []struct {
+		Chore    struct{ ID string }
+		Pending  *struct{ ID string } `json:"pending_assignment"`
+		Subtasks []struct{ ID string }
+		Marks    []struct{ ID, By string }
+	}
+	_ = json.Unmarshal(h.l.get(p.node, p, "/chores/current?include=plan&group_id="+h.id, nil).body, &chores)
+	c, ok := pick(r, chores)
+	if !ok {
+		return
+	}
+	if part, ok := pick(r, c.Subtasks); ok && c.Pending != nil && chance(r, 50) {
+		h.do(r, p, "PATCH", "/chores/subtasks/"+part.ID+"?assignment_id="+c.Pending.ID+"&ticked_at="+h.l.w.now().Add(-time.Duration(r.Intn(90))*time.Minute).UTC().Format(time.RFC3339),
+			m{"completed": chance(r, 80)}, either)
+	}
+	if done, ok := pick(r, c.Marks); ok {
+		path := "/chores/" + c.Chore.ID + "/turns/" + done.ID + "/thanks"
+		h.do(r, p, "PUT", path, nil, either)
+		if chance(r, 25) {
+			h.do(r, p, "DELETE", path, nil, either)
+		}
+	}
+})
+
 var _ = register("chores", 3, "a chore is changed", func(h *home, r *rand.Rand) {
 	t := h.one(r, "chore")
 	if t == nil {
 		return
 	}
 	p := h.me(r)
-	switch r.Intn(6) {
+	switch r.Intn(7) {
+	case 6:
+		h.do(r, p, "POST", "/chores/"+t.id+"/offer", []m{
+			{"kind": "put_away", "yes": true},
+			{"kind": "mine", "yes": true},
+			{"kind": "rhythm", "every_days": 14, "yes": true},
+			{"kind": "weekday", "weekday": "tuesday", "yes": true},
+			{"kind": "rhythm", "every_days": 14, "yes": false},
+		}[r.Intn(5)], either)
+		h.settled() // put away, an area of the cleaning plan is out of it
 	case 0:
 		h.drop(r, p, t, "/chores/"+t.id)
 	case 1, 2:
@@ -957,6 +995,7 @@ var _ = register("chores", 3, "a chore is changed", func(h *home, r *rand.Rand) 
 		if h.do(r, p, "PATCH", "/chores/"+t.id, m{"name": name, "frequency": []string{"daily", "weekly"}[r.Intn(2)], "assignment_config": ids(h.some(r)), "is_active": chance(r, 75)}, works).ok() {
 			t.say(m{"name": name})
 		}
+		h.settled()
 	case 3:
 		title := h.l.name("cho")
 		h.add(h.do(r, p, "POST", "/chores/"+t.id+"/subtasks", m{"title": title}, works), "subtask", t.id, nil)
@@ -1246,7 +1285,7 @@ func (l *life) leaks(who, path string, a answer, may func(kind string) bool) {
 // Time
 // ---------------------------------------------------------------------------
 
-var jobNames = []string{"chore-scheduler", "recurring-expense", "chore-reminder", "weekly-summary", "pinwall-reminder", "list-reminder",
+var jobNames = []string{"chore-scheduler", "chore-days", "recurring-expense", "chore-reminder", "weekly-summary", "pinwall-reminder", "list-reminder",
 	"list-notification-digest", "activity-notification-digest", "member-stays", "member-claims", "guest-cleanup", "abandoned-households",
 	"dead-row-prune", "product-events-prune", "attachment-cleanup", "billing-webhook-prune"}
 

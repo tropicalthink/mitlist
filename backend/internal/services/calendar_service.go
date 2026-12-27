@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -170,8 +171,15 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 		pinwallPosts []models.PinwallPost
 		listsDue     []models.List
 		expenses     []models.Expense
+		cleaning     *repositories.Cleaning
 	)
-	err := trip.Together(ctx, func(ctx context.Context) error {
+	plan, _ := s.choreRepo.(cleaningStore)
+	err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		if plan != nil {
+			cleaning, err = plan.WholeCleaning(ctx, groupID)
+		}
+		return err
+	}, func(ctx context.Context) error {
 		var err error
 		plans, err = s.mealPlanRepo.ListMealPlansByGroup(ctx, groupID, rng.FirstDay, rng.LastDay)
 		return err
@@ -261,6 +269,28 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 				Status:       a.Status,
 			},
 		})
+	}
+
+	// The reader's own areas of the cleaning plan, a line where their week
+	// begins (plans/076). A housemate's would be nothing to do and nothing to
+	// plan around.
+	if cleaning != nil {
+		for _, w := range cleaning.WeeksOf(user.ID, from, end) {
+			status := "pending"
+			if w.Done {
+				status = "completed"
+			}
+			events = append(events, models.CalendarEvent{
+				ID:      w.Turn.String(),
+				Type:    models.EventTypeChore,
+				Title:   strings.Join(w.Names, ", "),
+				Date:    w.Starts,
+				GroupID: groupID,
+				Chore: &models.CalendarChore{
+					ChoreID: w.Area, AssignmentID: w.Turn, UserID: user.ID, Status: status, CleaningPlanID: &cleaning.Plan.ID,
+				},
+			})
+		}
 	}
 
 	// Recurring expenses

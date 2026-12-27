@@ -12,8 +12,10 @@ import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../router_redirect.dart';
+import '../../services/first_list_page.dart';
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
+import '../../sheets/join_household_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/oauth_flow.dart';
@@ -30,6 +32,7 @@ import '../../widgets/brand/squirrel_act.dart';
 import '../../widgets/brand/squirrel_motion.dart';
 import '../../widgets/google_logo.dart';
 import '../../widgets/guest_continue_button.dart';
+import '../../widgets/nothing_to_show_yet.dart';
 import 'cold_start_screen.dart';
 
 /// Where a signed-out visitor lands.
@@ -55,8 +58,12 @@ class WelcomeScreen extends ConsumerStatefulWidget {
 }
 
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+  /// The first list is on screen already and this page comes around it
+  /// (first/rest.dart).
+  static bool get _stands => ColdStartScreen.standing.currentContext != null;
+
   /// The server has had its moment to answer whether it starts guests.
-  bool _waited = false;
+  bool _waited = _stands;
   Timer? _waitTimer;
 
   /// Someone was signed in on this device and their session is over (they
@@ -64,7 +71,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   /// would sign them in as a new guest by itself, and that wipes what this
   /// device still holds for them, changes not sent yet included. Null until
   /// known; decided once, as the cold start's own guest is no such session.
-  bool? _returning;
+  bool? _returning = _stands ? false : null;
+
+  /// The guest who was here until the server ended their session: they have
+  /// no account to sign in to, so the page says how they get back in.
+  String? _lostGuest;
+
+  /// They would rather begin anew.
+  bool _startAnew = false;
 
   @override
   void initState() {
@@ -72,18 +86,24 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     _waitTimer = Timer(const Duration(milliseconds: 1200), () {
       if (mounted) setState(() => _waited = true);
     });
-    unawaited(_readLastSession());
+    if (_returning == null) unawaited(_readLastSession());
   }
 
   Future<void> _readLastSession() async {
     var returning = false;
+    String? lostGuest;
     try {
       final auth = await ref.read(authServiceProviderAsync.future);
       returning = auth.localDataOwner != null && !await auth.isAuthenticated();
+      if (returning) lostGuest = auth.lostGuestName;
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
-    if (mounted) setState(() => _returning = returning);
+    if (!mounted) return;
+    setState(() {
+      _returning = returning;
+      _lostGuest = lostGuest;
+    });
   }
 
   @override
@@ -114,12 +134,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       // A server without guest_start gets the account-first page either way.
       if (guestStart != false && _returning == null ||
           features.isLoading && !features.hasValue && !_waited) {
-        return const Scaffold(body: SizedBox.expand());
+        return const NothingToShowYet(child: Scaffold(body: SizedBox.expand()));
       }
-      if (guestStart != false && _returning == false) {
-        return const ColdStartScreen();
+      if (guestStart != false && (_returning == false || _startAnew)) {
+        return ColdStartScreen();
       }
     }
+    // The list drawn in HTML was not the way in after all.
+    unawaited(ref.read(firstListPageProvider)?.leave());
     return _buildAccountFirst(invited ? invite : null);
   }
 
@@ -137,16 +159,64 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final invitePreview = invited
         ? ref.watch(publicInvitePreviewProvider(normalizedInvite)).valueOrNull
         : null;
+    final expired = invitePreview?.status == InviteStatus.expired;
+    final lostGuest = invited ? null : _lostGuest;
     final nameDoor = invited &&
         providers != null &&
         providers.guest &&
         signupRefusal(providers.signup, hasInvite: true) == null &&
-        invitePreview?.status != InviteStatus.expired;
+        !expired;
+    // Whether someone without an invite can begin here at all.
+    final newcomers = providers != null &&
+        signupRefusal(providers.signup, hasInvite: false) == null;
+    final guestStart =
+        ref.watch(serverFeaturesProvider).valueOrNull?.guestStart == true;
 
     Widget wide(Widget child) => SizedBox(width: double.infinity, child: child);
 
+    // No account made or signed in to opens a household whose invite has run
+    // out: only a newer one does, or a list of their own.
+    Widget enterCode(String text, {required bool solid}) => wide(AppButton(
+          key: const ValueKey('welcome-enter-code'),
+          text: text,
+          size: AppButtonSize.lg,
+          variant: solid ? AppButtonVariant.solid : AppButtonVariant.outline,
+          color: solid ? AppButtonColor.primary : AppButtonColor.neutral,
+          onPressed: () => JoinHouseholdSheet.show(context, signedIn: false),
+        ));
+    Widget ownList(VoidCallback go) => wide(AppButton(
+          key: const ValueKey('welcome-own-list'),
+          text: l10n.inviteExpiredOwnList,
+          size: AppButtonSize.lg,
+          variant: AppButtonVariant.outline,
+          color: AppButtonColor.neutral,
+          onPressed: go,
+        ));
+    final haveAccount = wide(AppButton(
+      text: l10n.welcomeHaveAccount,
+      variant: AppButtonVariant.ghost,
+      color: AppButtonColor.neutral,
+      onPressed: () => context.goNamed('login'),
+    ));
+
     final actions = <Widget>[
-      if (nameDoor) ...[
+      if (expired) ...[
+        enterCode(l10n.inviteExpiredNewCode, solid: false),
+        if (newcomers) ...[
+          const SizedBox(height: MitlistSpacing.space3),
+          ownList(() => context.goNamed('welcome')),
+        ],
+        const SizedBox(height: MitlistSpacing.sm),
+        haveAccount,
+      ] else if (lostGuest != null) ...[
+        enterCode(l10n.guestBackEnterCode, solid: true),
+        if (newcomers && guestStart) ...[
+          const SizedBox(height: MitlistSpacing.space3),
+          ownList(() => setState(() => _startAnew = true)),
+        ],
+        const SizedBox(height: MitlistSpacing.sm),
+        haveAccount,
+      ] else if (nameDoor) ...[
         // Joining by name above is the one solid action; an account stays
         // one tap away for people who want one or already have one.
         wide(AppButton(
@@ -251,6 +321,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                             if (nameDoor) ...[
                               const SizedBox(height: MitlistSpacing.lg),
                               _JoinByName(
+                                // Known once the last session was looked at.
+                                key: ValueKey('join-as-${_lostGuest ?? ''}'),
+                                name: _lostGuest,
                                 code: normalizedInvite,
                                 household: invitePreview?.householdName,
                               ),
@@ -259,6 +332,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                 apple: providers.apple,
                               ),
                             ],
+                          ] else if (lostGuest != null) ...[
+                            const SizedBox(height: MitlistSpacing.xl),
+                            _NoteCard(
+                              headline: l10n.guestBackTitle(lostGuest),
+                              body: l10n.guestBackBody,
+                            ),
                           ],
                         ],
                       ),
@@ -393,16 +472,20 @@ class _InviteCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final normalized = code.trim().toUpperCase();
     final preview =
         ref.watch(publicInvitePreviewProvider(normalized)).valueOrNull;
     final (headline, subtitle) = switch (preview) {
       null => (l10n.welcomeInviteHeadline, l10n.welcomeInviteSubtitle),
-      PublicInvitePreview(status: InviteStatus.expired) => (
+      PublicInvitePreview(
+        status: InviteStatus.expired,
+        inviterName: final inviter,
+      ) =>
+        (
           l10n.welcomeInviteExpiredTitle,
-          l10n.welcomeInviteExpiredBody,
+          inviter == null
+              ? l10n.welcomeInviteExpiredBody
+              : l10n.welcomeInviteExpiredAsk(inviter),
         ),
       PublicInvitePreview(
         inviterName: final inviter?,
@@ -419,6 +502,31 @@ class _InviteCard extends ConsumerWidget {
         ),
     };
 
+    return _NoteCard(
+      headline: headline,
+      body: subtitle,
+      // Of no use to anyone once it has run out.
+      code: preview?.status == InviteStatus.expired ? null : normalized,
+    );
+  }
+}
+
+/// What this page has to say to whoever opened it, in its one card.
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({required this.headline, required this.body, this.code});
+
+  final String headline;
+  final String body;
+
+  /// The invite's code, to compare or read out.
+  final String? code;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final code = this.code;
     return AppCard(
       highlight: true,
       padding: AppCardPadding.lg,
@@ -437,31 +545,33 @@ class _InviteCard extends ConsumerWidget {
           ),
           const SizedBox(height: MitlistSpacing.sm),
           Text(
-            subtitle,
+            body,
             style: theme.textTheme.bodyLarge?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),
-          const SizedBox(height: MitlistSpacing.md),
-          Semantics(
-            label: l10n.inviteCodeLabel(normalized),
-            excludeSemantics: true,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: MitlistSpacing.space3,
-                vertical: MitlistSpacing.sm,
-              ),
-              color: scheme.surfaceContainerHighest,
-              child: Text(
-                normalized,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: scheme.onSurface,
-                  letterSpacing: 1.2,
+          if (code != null) ...[
+            const SizedBox(height: MitlistSpacing.md),
+            Semantics(
+              label: l10n.inviteCodeLabel(code),
+              excludeSemantics: true,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MitlistSpacing.space3,
+                  vertical: MitlistSpacing.sm,
+                ),
+                color: scheme.surfaceContainerHighest,
+                child: Text(
+                  code,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSurface,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -473,8 +583,11 @@ class _InviteCard extends ConsumerWidget {
 /// sets the name housemates will see, and heads for the join page with the
 /// invite already accepted. Email and password can be added later from You.
 class _JoinByName extends ConsumerStatefulWidget {
-  const _JoinByName({required this.code, required this.household});
+  const _JoinByName(
+      {super.key, required this.code, required this.household, this.name});
 
+  /// Who was here last, as a guest: most likely the same person.
+  final String? name;
   final String code;
   final String? household;
 
@@ -483,7 +596,7 @@ class _JoinByName extends ConsumerStatefulWidget {
 }
 
 class _JoinByNameState extends ConsumerState<_JoinByName> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.name);
   bool _joining = false;
 
   @override
@@ -509,13 +622,15 @@ class _JoinByNameState extends ConsumerState<_JoinByName> {
     setState(() => _joining = true);
     try {
       final auth = await ref.read(authServiceProviderAsync.future);
-      await auth.createGuest(inviteCode: widget.code);
+      final made = await auth.createGuest(inviteCode: widget.code);
       try {
-        await auth.updateMe(UpdateUserRequest(
-          firstName: parts.first,
-          // Empty, not left out: one word is the whole name.
-          lastName: parts.length > 1 ? parts.skip(1).join(' ') : '',
-        ));
+        if (!made.cameBack) {
+          await auth.updateMe(UpdateUserRequest(
+            firstName: parts.first,
+            // Empty, not left out: one word is the whole name.
+            lastName: parts.length > 1 ? parts.skip(1).join(' ') : '',
+          ));
+        }
       } catch (_) {
         // The household still gets them; the name can be set again in You.
       }
@@ -526,7 +641,7 @@ class _JoinByNameState extends ConsumerState<_JoinByName> {
       ref.read(promptBudgetProvider).markFirstRun();
       ref.read(pendingAuthNavigationProvider.notifier).state =
           acceptInvitePath(widget.code);
-      ref.read(isGuestProvider.notifier).state = true;
+      ref.read(isGuestProvider.notifier).state = made.user?.isGuest ?? true;
       ref.read(authStateProvider.notifier).state = true;
     } catch (e) {
       if (!mounted) return;

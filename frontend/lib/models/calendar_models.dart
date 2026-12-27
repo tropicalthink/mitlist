@@ -224,11 +224,16 @@ class CalendarChore {
   final String userId;
   final String status;
 
+  /// The cleaning plan whose area this is (plans/076): the reader's own for
+  /// the week that begins on the event's day, [choreId] the first of them.
+  final String? cleaningPlanId;
+
   const CalendarChore({
     required this.choreId,
     required this.assignmentId,
     required this.userId,
     required this.status,
+    this.cleaningPlanId,
   });
 
   factory CalendarChore.fromJson(Map<String, dynamic> json) => CalendarChore(
@@ -236,6 +241,7 @@ class CalendarChore {
         assignmentId: json['assignment_id'] as String,
         userId: json['user_id'] as String,
         status: json['status'] as String,
+        cleaningPlanId: json['cleaning_plan_id'] as String?,
       );
 }
 

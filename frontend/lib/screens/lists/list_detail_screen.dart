@@ -35,6 +35,12 @@ import '../../widgets/app_tap.dart';
 import '../../widgets/page_keys.dart';
 import '../../widgets/app_toast.dart';
 import '../../sheets/cost_summary_sheet.dart';
+import '../../providers/outbox_provider.dart' show failedEntityIdsProvider;
+import '../../providers/thread_meals_provider.dart'
+    show lineMealProvider, mealLineMark;
+import '../../utils/item_glyph.dart' show itemGlyphFor;
+import '../../widgets/screenful_first.dart';
+import '../../widgets/list/far_list.dart';
 import '../../widgets/list/list_all_done_panel.dart';
 import '../../widgets/list/list_composer_bar.dart';
 import '../../widgets/list/list_guest_doors.dart';
@@ -43,9 +49,7 @@ import '../../widgets/list/list_detail_skeleton.dart';
 import '../../widgets/list/shopping_now_line.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_item_edit.dart';
-import '../../widgets/list/list_detail_states.dart';
 import '../../widgets/list/list_done_section_header.dart';
-import '../../widgets/list/list_group_banner.dart';
 import '../../widgets/list/list_item_edit_accessory.dart';
 import '../../widgets/list/list_item_photo_viewer.dart';
 import '../../widgets/list/list_item_line.dart';
@@ -54,6 +58,7 @@ import '../../widgets/list/list_scan_launcher.dart';
 import '../../widgets/list/list_settle_collapse.dart';
 import '../../widgets/list/running_low_lines.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/first_words.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/household_tab_title.dart'
     show householdNameUnderTitleProvider;
@@ -67,6 +72,7 @@ import '../../services/first_home.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../widgets/list/list_household_lines.dart';
 import '../../widgets/hub/widget_promo_sheet.dart'
+    if (dart.library.js_interop) '../../widgets/hub/widget_promo_sheet_web.dart'
     show noteListVisitAndMaybeOfferWidgets;
 import '../../widgets/list/staple_chips.dart';
 import '../scanner/unfinished_scan.dart';
@@ -76,6 +82,7 @@ import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/load_error_state.dart';
 
 /// Optional [GoRouter] `extra` when opening a list from the hub (title shows immediately).
 class ListDetailRouteArgs {
@@ -176,7 +183,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           bool photoSending,
           bool photoFailed,
           String currency,
-          String category,
+          String? picture,
           bool pictures,
         }) inputs,
         Widget line,
@@ -470,14 +477,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     // The add line as the cold start left it, from the first frame: the very
     // field, so letters typed during the swap arrive.
     final handed = _fromColdStart ? handoff!.addLine : null;
-    if (handed != null && handed.take()) {
+    final lineHanded = handed != null && handed.take();
+    if (lineHanded) {
       _handedLine.dispose();
       _handedLine = handed;
-      _showProductSuggestions = handed.focus.hasFocus;
+      _showProductSuggestions =
+          handed.focus.hasFocus || handed.text.text.isNotEmpty;
       _typing.value = _typingAnItem;
     }
-    final carried = _fromColdStart ? handoff!.composerText : '';
-    if (carried.isNotEmpty && _newItemController.text.isEmpty) {
+    // Only for a line of this list's own: the very field says itself what is
+    // in it, and its words may have been entered since they were noted.
+    final carried = _fromColdStart && !lineHanded ? handoff!.composerText : '';
+    if (carried.isNotEmpty) {
       _newItemController.value = TextEditingValue(
         text: carried,
         selection: TextSelection.collapsed(offset: carried.length),
@@ -710,12 +721,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final handoff = ref.read(coldStartHandoffProvider);
     if (handoff == null || handoff.listId != widget.listId) return;
     ref.read(coldStartHandoffProvider.notifier).state = null;
-    if (handoff.composerText.isNotEmpty && _newItemController.text.isEmpty) {
-      _newItemController.value = TextEditingValue(
-        text: handoff.composerText,
-        selection: TextSelection.collapsed(offset: handoff.composerText.length),
-      );
-    }
     if (handoff.itemIds.isNotEmpty) {
       unawaited(_controller.recognizeItems(handoff.itemIds));
     }
@@ -1426,113 +1431,74 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     // among the open lines, then aim exactly once it is built.
     final index = _controller.openItemsSorted
         .indexWhere((item) => _controller.rowKeyFor(item.id) == key);
-    final far = index < 0 ? null : _farJump(key, position);
-    final estimate = far?.offset ??
+    final estimate = _farOffset(key) ??
         (index < 0 ? position.maxScrollExtent : index * _averageLineHeight());
-    if (far != null && far.to - far.from >= _passFrom) {
-      _passing = (from: far.from, to: far.to, height: far.height);
-      // The frame that ends the passing comes even when the jump moves nothing.
-      WidgetsBinding.instance.ensureVisualUpdate();
-    }
     position.jumpTo(
         estimate.clamp(position.minScrollExtent, position.maxScrollExtent));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _endPassing();
-      _scrollTo(key, attempts - 1);
-    });
+    // The frame that aims comes even when the jump moves nothing.
+    WidgetsBinding.instance.ensureVisualUpdate();
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _scrollTo(key, attempts - 1));
   }
 
-  /// A jump over fewer lines than this builds them as before.
-  static const _passFrom = 20;
+  /// A line fewer lines away than this is reached by building those between.
+  static const _farFrom = 20;
 
-  /// The open lines a far jump only passes ([_scrollTo]): the slots from
-  /// [from] up to [to] keep an average line's room in the jump's one layout
-  /// and are not built. A list lays out every line between where it is and
-  /// where it jumps to, and a line takes about a millisecond: jumping to the
-  /// end of a 500-line list was a frame of half a second.
-  ({int from, int to, double height})? _passing;
-
-  /// The places still standing in for a line. None once the jump's layout is
-  /// over, as the list drops what lies behind it.
-  final _passed = _Standing();
-
-  void _endPassing() {
-    if (_passing == null) return;
-    _passing = null;
-    // One that is still there gets its line.
-    if (_passed.count > 0 && mounted) setState(() {});
-  }
-
-  /// Where a jump to the open line [key], which is not built, lands, measured
-  /// from the nearest line that is; and the slots it passes on the way, each
-  /// taken as [height] high. So many lines round the landing are built that
-  /// none of the passed ones is near the screen: the room between the last
-  /// built line and the landing is exactly theirs. Null with no line built
-  /// to measure from.
-  ({double offset, int from, int to, double height})? _farJump(
-      String key, ScrollPosition position) {
+  /// Where the open line [key], far from every line that is built, lies in the
+  /// list, with the list made to go on from there. The lines between are not
+  /// built: [ListLineRuler] says how high they are, so the list stands where
+  /// it would had each been scrolled past. Null for a line nearby, or with no
+  /// line built to go by.
+  double? _farOffset(String key) {
     final slots = _controller.openSlots;
-    var target = -1, lo = -1, hi = -1;
-    RenderBox? loBox, hiBox;
-    final open = List<bool>.filled(slots.length, false);
+    final boxes = <int, RenderBox>{};
+    var target = -1;
     for (var s = 0; s < slots.length; s++) {
-      if (_controller.holdsPlace(slots[s])) continue;
-      open[s] = true;
       final rowKey = _controller.rowKeyFor(slots[s].id);
       if (rowKey == key) target = s;
       final box = _lineContexts[rowKey]?.findRenderObject();
-      if (box is RenderBox && box.attached && box.hasSize) {
-        if (lo < 0) {
-          lo = s;
-          loBox = box;
-        }
-        hi = s;
-        hiBox = box;
-      }
+      if (box is RenderBox && box.attached && box.hasSize) boxes[s] = box;
     }
-    if (target < 0 || loBox == null || hiBox == null) return null;
-    if (target >= lo && target <= hi) return null;
-    final viewport = RenderAbstractViewport.maybeOf(hiBox);
-    final height = _averageLineHeight();
-    if (viewport == null || height <= 0) return null;
-    int openBetween(int from, int to) {
-      var n = 0;
-      for (var s = from; s < to; s++) {
-        if (open[s]) n++;
-      }
-      return n;
+    if (target < 0 || boxes.isEmpty) return null;
+    if (boxes.keys.any((s) => (s - target).abs() < _farFrom)) return null;
+    final list = _openList.currentContext;
+    final top = FarReorderableList.topOf(list);
+    if (list == null || top == null) return null;
+    final ruler = ListLineRuler(
+      context,
+      width: boxes.values.first.size.width,
+      showPicture: _shoppingList,
+      currency: _controller.groupCurrency,
+    );
+    final failed = ref.read(failedEntityIdsProvider);
+    var offset = 0.0;
+    for (var s = 0; s < target; s++) {
+      final item = slots[s];
+      // A ticked line's place among the open ones is empty.
+      if (_controller.holdsPlace(item)) continue;
+      offset += boxes[s]?.size.height ??
+          ruler.heightOf(
+            item,
+            photo: _controller.photoBytesFor(item.id) != null ||
+                (_controller.photosFor(item.id)?.isNotEmpty ?? false),
+            failed: failed.contains(item.id),
+            forMeal: _mealMarkOf(item),
+          );
     }
+    if (!FarReorderableList.goOnFrom(list, target, offset)) return null;
+    _screenful.currentState?.again();
+    return top + offset;
+  }
 
-    const kept = RenderAbstractViewport.defaultCacheExtent;
-    if (target > hi) {
-      // Down: the target's top, were every line between of average height.
-      final offset = viewport.getOffsetToReveal(hiBox, 0).offset +
-          hiBox.size.height +
-          openBetween(hi + 1, target) * height;
-      final short = math.max(0.0, offset - position.maxScrollExtent);
-      // Lines above the landing the list keeps built.
-      var before = ((kept + short) / height).ceil() + 2;
-      var to = target;
-      while (to > hi + 1 && before > 0) {
-        to--;
-        if (open[to]) before--;
-      }
-      return (offset: offset, from: hi + 1, to: to, height: height);
-    }
-    // Up: the lines between the target and the first built one.
-    final offset = viewport.getOffsetToReveal(loBox, 0).offset -
-        openBetween(target, lo) * height;
-    final short = math.max(0.0, position.minScrollExtent - offset);
-    // Lines from the landing down that fill the screen and what the list
-    // keeps built below it.
-    var after =
-        ((position.viewportDimension + kept + short) / height).ceil() + 2;
-    var from = target;
-    while (from < lo && after > 0) {
-      if (open[from]) after--;
-      from++;
-    }
-    return (offset: offset, from: from, to: lo, height: height);
+  /// "for Thursday's curry", where the line would say it.
+  String? _mealMarkOf(ListItem item) {
+    final id = item.forMealPlanId;
+    final meal = id == null ? null : ref.read(lineMealProvider(id));
+    return meal == null
+        ? null
+        : mealLineMark(meal, AppLocalizations.of(context)!,
+            locale: Localizations.localeOf(context).toLanguageTag(),
+            now: DateTime.now());
   }
 
   double _averageLineHeight() {
@@ -2215,12 +2181,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Widget _buildGone(AppLocalizations l10n) {
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => context.go('/lists'),
-        ),
+        leading: MitlistBackButton(onPressed: () => context.go('/lists')),
         title: Text(
           _controller.listName,
           maxLines: 1,
@@ -2266,15 +2227,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             MitlistAppBar(
-              showStandardActions: false,
-              // The title's room: a lone guest's bar also holds two doors.
-              leadingWidth: ListGuestDoors.leadingWidth,
-              titleSpacing: 0,
-              leading: IconButton(
-                icon: const AppIcon(name: 'arrowLeft'),
-                tooltip: l10n.commonBack,
-                onPressed: () => Navigator.of(context).pop(_controller.dirty),
-              ),
+              leading: MitlistBackButton(
+                  onPressed: () =>
+                      Navigator.of(context).pop(_controller.dirty)),
               title: _editingTitle
                   ? FieldName(
                       name: l10n.commonListName,
@@ -2303,7 +2258,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 // where the first screen had them.
                 if (guestDoors == _GuestDoors.inBar)
                   ...ListGuestDoors.buttons(
-                    l10n,
+                    firstWordsOf(context),
                     keyPrefix: 'list',
                     onInvite: () => unawaited(_haveInvite()),
                     onSignIn: () => unawaited(_signInInstead()),
@@ -2417,21 +2372,20 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 child: AppButton(
                   key: const ValueKey('list-start-shopping'),
                   text: l10n.listDetailStartShopping,
-                  icon: const AppIcon(name: 'shoppingCartOutline'),
+                  icon: const AppIcon(name: 'shoppingCart'),
                   // One solid button on the screen: the share line's, while
                   // it is up.
                   variant: _householdAsk == HouseholdAsk.share
                       ? AppButtonVariant.outline
                       : AppButtonVariant.solid,
-                  onPressed: () => context.pushNamed('shoppingTrip'),
+                  onPressed: () => context.pushNamed('shoppingTrip',
+                      queryParameters: {'list': _controller.listId}),
                 ),
               ),
             ),
       body: LayoutBuilder(
         builder: (context, room) => Column(
           children: [
-            if (_controller.groupId != null)
-              ListGroupBanner(groupId: _controller.groupId!),
             if (_controller.groupId case final groupId?)
               ShoppingNowLine(groupId: groupId, listId: _controller.listId),
             Expanded(child: _buildBody()),
@@ -2485,6 +2439,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
+  /// The open lines, and the view they scroll in.
+  final _openList = GlobalKey();
+  final _screenful = GlobalKey<ScreenfulFirstState>();
+
   Widget _buildBodyContent() {
     if (_controller.isLoading) {
       // Rows this device holds arrive a frame or two into the push: the
@@ -2503,13 +2461,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ));
     }
     if (_controller.hasError) {
-      return _wrapForRefresh(ListDetailErrorView(
-        message: AppLocalizations.of(context)!.listDetailCouldNotLoad,
+      return _wrapForRefresh(LoadErrorState(
+        title: AppLocalizations.of(context)!.listDetailCouldNotLoad,
         onRetry: _runLoad,
-        // With no usable local snapshot, dismissing into an empty composer
-        // produces a screen whose actions cannot succeed. Leave the detail
-        // instead; cached lists never enter this full-screen error state.
-        onDismiss: () => Navigator.of(context).maybePop(),
       ));
     }
 
@@ -2517,129 +2471,126 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final slots = _controller.openSlots;
     final done = _controller.doneItemsSorted;
 
-    final items = CustomScrollView(
-      controller: _itemsScroll,
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        // Keyed slivers: the reorderable list and the running-low lines come
-        // and go between them, and an unkeyed line would lose its state
-        // (who just arrived, an ask already claimed) as the slots shift.
-        if (_controller.groupId case final groupId?)
-          SliverToBoxAdapter(
-            key: const ValueKey('people-line-sliver'),
-            child: ListPeopleLine(
-              groupId: groupId,
-              items: _controller.items,
-              meId: _controller.userId,
-              arrived: _arrivedMembers,
-              pictures: _shoppingList,
-            ),
+    final slivers = [
+      // Keyed slivers: the reorderable list and the running-low lines come
+      // and go between them, and an unkeyed line would lose its state
+      // (who just arrived, an ask already claimed) as the slots shift.
+      if (_controller.groupId case final groupId?)
+        SliverToBoxAdapter(
+          key: const ValueKey('people-line-sliver'),
+          child: ListPeopleLine(
+            groupId: groupId,
+            items: _controller.items,
+            meId: _controller.userId,
+            arrived: _arrivedMembers,
+            pictures: _shoppingList,
           ),
-        if (open.isNotEmpty)
-          SliverReorderableList(
-            itemCount: slots.length,
-            onReorderItem: (from, to) => unawaited(_onReorderSlots(from, to)),
-            itemBuilder: (context, slot) {
-              final item = slots[slot];
-              // A line ticked this visit keeps its place, empty, so the
-              // lines below keep theirs (the list keys each by its index).
-              if (_controller.holdsPlace(item)) {
-                return SizedBox.shrink(
-                    key: ValueKey('held-${_controller.rowKeyFor(item.id)}'));
-              }
-              if (_passing case final passing?
-                  when slot >= passing.from && slot < passing.to) {
-                return _PassedLine(
-                  key: ValueKey('passed-${_controller.rowKeyFor(item.id)}'),
-                  height: passing.height,
-                  standing: _passed,
-                );
-              }
-              final at = _controller.openIndexOfSlot(slot);
-              return LinePlace(
-                key: ValueKey(_controller.rowKeyFor(item.id)),
-                slot: slot,
-                first: at == 0,
-                last: at == open.length - 1,
-                child: _buildDismissibleItemRow(item, reorderable: true),
-              );
-            },
-          ),
-        if (_controller.groupId != null && _controller.listType == 'shopping')
-          ValueListenableBuilder<bool>(
-            valueListenable: _typing,
-            builder: (context, _, __) => SliverToBoxAdapter(
-              child: _typingAnItem
-                  ? const SizedBox.shrink()
-                  : RunningLowLines(
-                      groupId: _controller.groupId!,
-                      currentItemNames: _controller.items
-                          .where((it) => !it.checked)
-                          .map((it) => it.name.toLowerCase())
-                          .toSet(),
-                      currentCanonicalIds: _controller.items
-                          .where((it) => !it.checked)
-                          .map((it) => it.canonicalItemId)
-                          .whereType<String>()
-                          .toSet(),
-                      onAdd: _addRestockSuggestion,
-                    ),
-            ),
-          ),
-        if (_controller.groupId case final groupId?)
-          SliverToBoxAdapter(
-            key: const ValueKey('household-lines-sliver'),
-            child: ListHouseholdLines(
-              groupId: groupId,
-              listName: _controller.listName,
-              items: _controller.items,
-              meId: _controller.userId,
-              currency: _controller.groupCurrency,
-              pictures: _shoppingList,
-              onArrived: (ids) => setState(() => _arrivedMembers = ids),
-              onAsk: (ask) => setState(() => _householdAsk = ask),
-            ),
-          ),
-        if (open.isEmpty && done.isNotEmpty)
-          SliverToBoxAdapter(
-            key: const ValueKey('all-done-sliver'),
-            child: ListAllDonePanel(
-              onClearChecked: () => _clearItems(onlyChecked: true),
-              // The last priced line is ticked: the shop is done, and a
-              // household of two or more can split it in one tap (D-79).
-              onSplitShop: _offerSplitShop ? _generateExpense : null,
-              pictures: _shoppingList,
-              closing: _closing?.words,
-              drawNow: _closing?.play ?? false,
-              ink: LineInk.of(
-                makerId:
-                    _closing == null ? _controller.userId : _closing!.maker,
-                meId: _controller.userId,
-                roster: _controller.rosterIds,
-                theme: Theme.of(context),
-              ),
-            ),
-          ),
-        if (done.isNotEmpty)
-          SliverToBoxAdapter(
-            child: ListDoneSectionHeader(
-              doneCount: done.length,
-              expanded: _controller.doneSectionExpanded,
-              onToggle: _controller.toggleDoneSection,
-            ),
-          ),
-        if (done.isNotEmpty && _controller.doneSectionExpanded)
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => _buildDismissibleItemRow(done[index]),
-              childCount: done.length,
-            ),
-          ),
-        // Room to scroll the last lines up from the bottom edge.
-        const SliverToBoxAdapter(
-          child: SizedBox(height: MitlistSpacing.xxl * 2),
         ),
-      ],
+      if (open.isNotEmpty)
+        FarReorderableList(
+          key: _openList,
+          itemCount: slots.length,
+          onReorderItem: (from, to) => unawaited(_onReorderSlots(from, to)),
+          itemBuilder: (context, slot) {
+            final item = slots[slot];
+            // A line ticked this visit keeps its place, empty, so the
+            // lines below keep theirs (the list keys each by its index).
+            if (_controller.holdsPlace(item)) {
+              return SizedBox.shrink(
+                  key: ValueKey('held-${_controller.rowKeyFor(item.id)}'));
+            }
+            final at = _controller.openIndexOfSlot(slot);
+            return LinePlace(
+              key: ValueKey(_controller.rowKeyFor(item.id)),
+              slot: slot,
+              first: at == 0,
+              last: at == open.length - 1,
+              child: _buildDismissibleItemRow(item, reorderable: true),
+            );
+          },
+        ),
+      if (_controller.groupId != null && _controller.listType == 'shopping')
+        ValueListenableBuilder<bool>(
+          valueListenable: _typing,
+          builder: (context, _, __) => SliverToBoxAdapter(
+            child: _typingAnItem
+                ? const SizedBox.shrink()
+                : RunningLowLines(
+                    groupId: _controller.groupId!,
+                    currentItemNames: _controller.items
+                        .where((it) => !it.checked)
+                        .map((it) => it.name.toLowerCase())
+                        .toSet(),
+                    currentCanonicalIds: _controller.items
+                        .where((it) => !it.checked)
+                        .map((it) => it.canonicalItemId)
+                        .whereType<String>()
+                        .toSet(),
+                    onAdd: _addRestockSuggestion,
+                  ),
+          ),
+        ),
+      if (_controller.groupId case final groupId?)
+        SliverToBoxAdapter(
+          key: const ValueKey('household-lines-sliver'),
+          child: ListHouseholdLines(
+            groupId: groupId,
+            listName: _controller.listName,
+            items: _controller.items,
+            meId: _controller.userId,
+            currency: _controller.groupCurrency,
+            pictures: _shoppingList,
+            onArrived: (ids) => setState(() => _arrivedMembers = ids),
+            onAsk: (ask) => setState(() => _householdAsk = ask),
+          ),
+        ),
+      if (open.isEmpty && done.isNotEmpty)
+        SliverToBoxAdapter(
+          key: const ValueKey('all-done-sliver'),
+          child: ListAllDonePanel(
+            onClearChecked: () => _clearItems(onlyChecked: true),
+            // The last priced line is ticked: the shop is done, and a
+            // household of two or more can split it in one tap (D-79).
+            onSplitShop: _offerSplitShop ? _generateExpense : null,
+            pictures: _shoppingList,
+            closing: _closing?.words,
+            drawNow: _closing?.play ?? false,
+            ink: LineInk.of(
+              makerId: _closing == null ? _controller.userId : _closing!.maker,
+              meId: _controller.userId,
+              roster: _controller.rosterIds,
+              theme: Theme.of(context),
+            ),
+          ),
+        ),
+      if (done.isNotEmpty)
+        SliverToBoxAdapter(
+          child: ListDoneSectionHeader(
+            doneCount: done.length,
+            expanded: _controller.doneSectionExpanded,
+            onToggle: _controller.toggleDoneSection,
+          ),
+        ),
+      if (done.isNotEmpty && _controller.doneSectionExpanded)
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => _buildDismissibleItemRow(done[index]),
+            childCount: done.length,
+          ),
+        ),
+      // Room to scroll the last lines up from the bottom edge.
+      const SliverToBoxAdapter(
+        child: SizedBox(height: MitlistSpacing.xxl * 2),
+      ),
+    ];
+    final items = ScreenfulFirst(
+      key: _screenful,
+      builder: (cache) => CustomScrollView(
+        controller: _itemsScroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        scrollCacheExtent: cache,
+        slivers: slivers,
+      ),
     );
     final scheme = Theme.of(context).colorScheme;
     // The add line stays at the top whatever the scroll, and what matches
@@ -2767,7 +2718,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       photoSending: pending != null && !pending.failed,
       photoFailed: pending?.failed ?? false,
       currency: _controller.groupCurrency,
-      category: _controller.categoryFor(item),
+      // Its category only through the picture: most lines keep theirs when the
+      // catalogue's answers come in after the list.
+      picture: _shoppingList
+          ? itemGlyphFor(
+              canonicalItemId: item.canonicalItemId,
+              name: item.name,
+              category: _controller.categoryFor(item),
+            )?.glyph.emoji
+          : null,
       pictures: _shoppingList,
     );
     final cached = _lineCache[item.id];
@@ -3207,41 +3166,3 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
 /// Where a lone guest's "Invite code" and "Sign in" are ([ListGuestDoors]).
 enum _GuestDoors { none, inBar, inMenu }
-
-/// How many [_PassedLine]s are in the tree.
-class _Standing {
-  int count = 0;
-}
-
-/// The room of a line a far jump passes without building it
-/// ([_ListDetailScreenState._passing]).
-class _PassedLine extends StatefulWidget {
-  const _PassedLine({
-    super.key,
-    required this.height,
-    required this.standing,
-  });
-
-  final double height;
-  final _Standing standing;
-
-  @override
-  State<_PassedLine> createState() => _PassedLineState();
-}
-
-class _PassedLineState extends State<_PassedLine> {
-  @override
-  void initState() {
-    super.initState();
-    widget.standing.count++;
-  }
-
-  @override
-  void dispose() {
-    widget.standing.count--;
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox(height: widget.height);
-}

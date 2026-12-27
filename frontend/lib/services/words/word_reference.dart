@@ -6,9 +6,10 @@ import 'word_list.dart';
 
 /// The word list as the rows the database merges under the household's own.
 class WordReference implements GroceryReference {
-  WordReference(this._list);
+  WordReference(this._read);
 
-  final WordList _list;
+  final WordList Function() _read;
+  WordList get _list => _read();
   final Map<String, CanonicalItemsTableData> _rows = {};
   List<StoreAislesTableData> _aisles = const [];
 

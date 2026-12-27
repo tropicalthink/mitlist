@@ -7,6 +7,9 @@ import '../repositories/calendar_repository.dart';
 import '../repositories/meal_plan_repository.dart';
 import '../services/calendar_service.dart';
 import '../services/sse_service.dart';
+import '../services/tabs_ahead.dart';
+import '../utils/live_events.dart';
+import 'external_calendar_provider.dart' show currentUserIdProvider;
 import 'list_provider.dart' show appDatabaseProvider, sseServiceProvider;
 
 final calendarServiceProviderAsync =
@@ -27,7 +30,13 @@ final calendarRepositoryProvider =
     FutureProvider<CalendarRepository>((ref) async {
   final db = ref.watch(appDatabaseProvider);
   final service = await ref.read(calendarServiceProviderAsync.future);
-  final repo = CalendarRepository(db: db, remote: service);
+  final repo = CalendarRepository(
+    db: db,
+    remote: service,
+    currentUserId: () => ref.read(currentUserIdProvider).valueOrNull,
+  );
+  // Known by the time a window is read.
+  ref.listen(currentUserIdProvider, (_, __) {});
   // A housemate's shared calendar changed: cached windows must stop showing
   // what they may no longer share, also while the calendar is not open.
   final sub = ref.read(sseServiceProvider).events.listen((event) {
@@ -39,13 +48,27 @@ final calendarRepositoryProvider =
 });
 
 final calendarEventsProvider =
-    FutureProvider.family<List<CalendarEvent>, CalendarRange>(
-        (ref, range) async {
+    FutureProvider.family<List<CalendarEvent>, CalendarRange>((ref, range) {
   final link = ref.keepAlive();
   final expiry = Timer(const Duration(minutes: 5), link.close);
   ref.onDispose(expiry.cancel);
   _readAgainOnChange(ref, range.groupId);
 
+  // The first window was read before anyone opened the calendar: it is there
+  // in the first frame, and asked for like any cached one.
+  final ahead = ref
+      .read(tabsAheadProvider)
+      .takeCalendar(range.groupId, range.from, range.to);
+  void show(List<CalendarEvent> events) => ref.state = AsyncData(events);
+  if (ahead == null) return _readWindow(ref, range, show);
+  unawaited(ref
+      .read(calendarRepositoryProvider.future)
+      .then((repo) => _askWindow(ref, repo, range, show)));
+  return ahead;
+});
+
+Future<List<CalendarEvent>> _readWindow(Ref ref, CalendarRange range,
+    void Function(List<CalendarEvent>) show) async {
   // Cache-backed: every window fetched is persisted, so the first visit after
   // a cold start paints the last known window at once and the network copy
   // replaces it when it lands (offline, the cached one simply stays). Only a
@@ -54,13 +77,19 @@ final calendarEventsProvider =
   final repo = await ref.read(calendarRepositoryProvider.future);
   final cached = await repo.getCached(range.groupId, range.from, range.to);
   if (cached == null) return repo.load(range.groupId, range.from, range.to);
+  _askWindow(ref, repo, range, show);
+  return cached;
+}
+
+/// Puts the server's copy of a window over the one shown, when it lands.
+void _askWindow(Ref ref, CalendarRepository repo, CalendarRange range,
+    void Function(List<CalendarEvent>) show) {
   var disposed = false;
   ref.onDispose(() => disposed = true);
   unawaited(repo.load(range.groupId, range.from, range.to).then((fresh) {
-    if (!disposed) ref.state = AsyncData(fresh);
+    if (!disposed) show(fresh);
   }).catchError((Object _) {}));
-  return cached;
-});
+}
 
 /// A kept window reads again when what it shows changes: a housemate's (or
 /// this person's, from another screen or device) meal, chore, expense,
@@ -91,7 +120,7 @@ bool _changesCalendar(SseEvent event) {
       type.startsWith('meal_plan:') ||
       // A planned recipe's name is on its day.
       type == 'recipe:updated' ||
-      (type.startsWith('chore:') && !type.startsWith('chore:subtask')) ||
+      event.changesChores ||
       type.startsWith('expense:') ||
       type.startsWith('recurring_expense:') ||
       // A list's reminder is on the calendar.

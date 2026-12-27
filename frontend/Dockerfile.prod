@@ -16,6 +16,7 @@ COPY pubspec.yaml pubspec.lock ./
 # arrive with `COPY . .` below, which keeps the dependency layer cacheable
 # across ordinary code changes.
 COPY third_party/onnxruntime/pubspec.yaml ./third_party/onnxruntime/pubspec.yaml
+COPY web_plugins/ ./web_plugins/
 RUN flutter pub get
 # The Drift web worker needs only its own folder and package:drift, so it
 # compiles here, cached with the dependencies, instead of after every source
@@ -69,6 +70,8 @@ ENV MITLIST_API_UPSTREAM=http://backend:8000
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 # off: every browser throws away the app it saved, on its next visit.
 ENV MITLIST_WEB_OFFLINE=on
+# canvaskit: the app is drawn by Flutter's own engine again (1.5 MB more).
+ENV MITLIST_WEB_ENGINE=own
 # Which sites may show the app inside a page of theirs, and what a browser
 # that came over https is told about keeping to it (empty: nothing), see
 # nginx/default.conf.template.

@@ -76,6 +76,10 @@ class MitlistAnimations {
   // nothing runs.
   static const Duration inkDry = Duration(milliseconds: 600);
 
+  // The last subtask of a chore is seen ticked for this long before the chore
+  // itself is crossed off.
+  static const Duration lastPart = Duration(milliseconds: 420);
+
   // A ticked line holds its place while the pen draws the tick and the
   // strike, then settles into the ticked group. Scaled by tempo.
   static const Duration inkSettleHold = Duration(milliseconds: 460);
@@ -87,6 +91,10 @@ class MitlistAnimations {
 
   // A housemate's first name beside their mark, for a moment.
   static const Duration inkArrivalName = Duration(milliseconds: 1800);
+
+  // An acorn given in thanks, from the hand to its place: long enough to
+  // follow with the eyes, over before the next thing is read.
+  static const Duration throwAcross = Duration(milliseconds: 460);
 
   // "That was me" re-inks a guest's marks: the guest's ink holds this long
   // first, so the change is seen happening.

@@ -47,6 +47,13 @@ CalendarConnection _work(
 Finder _text(String s) => find.byWidgetPredicate(
     (w) => w is Text && (w.data ?? '').toLowerCase() == s.toLowerCase());
 
+/// Presses [choice] in the menu of the page's first connection.
+Future<void> openMenu(WidgetTester tester, String choice) async {
+  await tester.tap(find.byType(PopupMenuButton<VoidCallback>).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(choice).last);
+}
+
 void main() {
   late FakeExternalCalendarService api;
   late FakeDeviceCalendarSource phone;
@@ -286,7 +293,7 @@ void main() {
       (tester) async {
     await pump(tester);
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(find.text(l10n.sharedCalendarsEmpty), findsOneWidget);
+    expect(find.text(l10n.sharedCalendarsIntro), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('add-calendar-link')));
     await settle(tester);
@@ -326,14 +333,14 @@ void main() {
     await pump(tester);
     final l10n = lookupAppLocalizations(const Locale('en'));
 
-    await tester.tap(find.byTooltip(l10n.commonRemove));
+    await openMenu(tester, l10n.commonRemove);
     await settle(tester);
     expect(_text(l10n.sharedCalendarsRemoveTitle('Work')), findsOneWidget);
     await tester.tap(_text(l10n.commonCancel));
     await settle(tester);
     expect(api.calls.where((c) => c.startsWith('delete')), isEmpty);
 
-    await tester.tap(find.byTooltip(l10n.commonRemove));
+    await openMenu(tester, l10n.commonRemove);
     await settle(tester);
     await tester.tap(_text(l10n.commonRemove).last);
     await settle(tester);
@@ -346,7 +353,7 @@ void main() {
     api.connections = [_work()];
     await pump(tester);
     final l10n = lookupAppLocalizations(const Locale('en'));
-    await tester.tap(find.byTooltip(l10n.commonRename));
+    await openMenu(tester, l10n.commonRename);
     await settle(tester);
     await tester.enterText(
         find.descendant(
@@ -427,7 +434,7 @@ void main() {
     api.failures['syncIcs'] = const ApiException('x', code: 'rate_limited');
     await pump(tester);
     final l10n = lookupAppLocalizations(const Locale('en'));
-    await tester.tap(find.byTooltip(l10n.sharedCalendarsSyncNow));
+    await openMenu(tester, l10n.sharedCalendarsSyncNow);
     await settle(tester);
     expect(find.text(l10n.sharedCalendarsSyncTooSoon), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));

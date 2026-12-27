@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show Intl;
+import 'package:flutter/rendering.dart' show RenderSliverList;
+import 'package:intl/intl.dart' show DateFormat;
 import '../../../widgets/app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,35 +12,42 @@ import '../../../services/background_uploads.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/theme.dart' show MitlistTones;
 import '../../../theme/typography.dart';
-import '../../../utils/expense_categories.dart';
+import '../../../utils/calendar_days.dart';
 import '../../../widgets/app_divider.dart';
-import '../../../widgets/alert.dart';
 import '../../../widgets/app_button.dart';
+import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/list_entrance.dart';
 import '../../../widgets/member_badge.dart';
-import '../../../utils/hub_helpers.dart' show avatarInitials;
+import '../../../utils/member_names.dart';
 import '../../../widgets/spinner.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
 import '../../../widgets/app_refresh.dart';
+import '../../../widgets/load_error_state.dart';
 
-/// The Timeline tab: a flat list of expense rows under sticky day headers, with
-/// pull-to-refresh and infinite scroll (via [controller]).
+/// The Timeline tab: a flat list of expense rows under sticky month headers,
+/// with pull-to-refresh and infinite scroll (via [controller]).
 ///
-/// One lazy list holds every day's header and rows, so a frame costs the rows
-/// on screen however many days the household has (two years of history used
-/// to be a sliver per day, all laid out on every scroll frame). The sticky
-/// header is drawn over the list: it shows the day whose header has scrolled
-/// past the top, and the next day's header pushes it away.
+/// One lazy list holds every month's header and rows, so a frame costs the
+/// rows on screen however many the household has. The sticky header is drawn
+/// over the list: it shows the month whose header has scrolled past the top,
+/// and the next month's header pushes it away.
 class ExpenseTimelineBody extends StatefulWidget {
   final List<ExpenseGroupDisplay> groups;
   final ScrollController controller;
   final bool isLoadingMore;
   final bool hasPageError;
+  final VoidCallback onLoadMore;
   final Future<void> Function() onRefresh;
   final VoidCallback onAddExpense;
   final ValueChanged<ExpenseDisplay> onOpenExpense;
+
+  /// Opens what a month's money went to; the headers are the way there.
+  final ValueChanged<DateTime>? onOpenMonth;
+
+  /// Older expenses are still to be read: the last month says no total.
+  final bool hasMore;
 
   /// Initials per payer id and the household's member ids, for the payer
   /// badges' colours.
@@ -59,9 +67,12 @@ class ExpenseTimelineBody extends StatefulWidget {
     required this.controller,
     required this.isLoadingMore,
     required this.hasPageError,
+    required this.onLoadMore,
     required this.onRefresh,
     required this.onAddExpense,
     required this.onOpenExpense,
+    this.onOpenMonth,
+    this.hasMore = false,
     this.initials = const {},
     this.roster = const [],
     this.badgesPending = false,
@@ -70,55 +81,33 @@ class ExpenseTimelineBody extends StatefulWidget {
     this.intro,
   });
 
-  /// Quiet rows above the days ("Spent this month", "Repeating"), each
-  /// opening its own page.
+  /// Quiet rows above the months ("Repeating"), each opening its own page.
   final List<Widget> header;
 
   /// The tab's first-visit line (D-79): before the first expense it takes the
   /// empty state's place, since both would say the same thing.
   final Widget? intro;
 
-  /// How many times the rows' words were laid out only to measure them.
-  @visibleForTesting
-  static int get rowsMeasured => _RowFit.measured;
-
-  /// How wide the "You owe €12" line of [expense] is, and how wide the same
-  /// line is with zeros for its figures: the timeline measures the second in
-  /// place of the first.
-  @visibleForTesting
-  static ({double asWritten, double asMeasured})? shareLineWidths(
-      BuildContext context, ExpenseDisplay expense) {
-    final share = _ShareLine.of(context, expense);
-    if (share == null) return null;
-    return (
-      asWritten: share.width(context),
-      asMeasured: share.shape.width(context),
-    );
-  }
-
   @override
   State<ExpenseTimelineBody> createState() => _ExpenseTimelineBodyState();
 }
 
-/// What the sticky header shows: the day [group] (none at rest), moved up
-/// by [push] while the next day's header pushes it out.
+/// What the sticky header shows: the month [group] (none at rest), moved up
+/// by [push] while the next month's header pushes it out.
 typedef _Sticky = ({int? group, double push});
 
 class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
-  final _viewportKey = GlobalKey();
+  final _listKey = GlobalKey();
 
-  /// The day headers built right now (on screen or in the cache area).
-  final Map<int, BuildContext> _headers = {};
+  /// Where each month's header stands in the list; its rows come after it.
+  List<int> _starts = const [];
+
   final _sticky = ValueNotifier<_Sticky>((group: null, push: 0));
-
-  /// What the rows' words measured, so a build asks each kind of row once.
-  final _fit = _RowFit();
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_placeSticky);
-    PaintingBinding.instance.systemFonts.addListener(_fit.forget);
   }
 
   @override
@@ -134,50 +123,46 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
   @override
   void dispose() {
     widget.controller.removeListener(_placeSticky);
-    PaintingBinding.instance.systemFonts.removeListener(_fit.forget);
     _sticky.dispose();
     super.dispose();
   }
 
   double _headerHeight(BuildContext context) => math.max(
-        MitlistSpacing.space10,
-        // Grows with the text so a large font never clips the date.
+        MitlistSpacing.space12,
+        // Grows with the text so a large font never clips the month.
         MediaQuery.textScalerOf(context).scale(20) + MitlistSpacing.md,
       );
 
-  /// Finds the day whose header is above the top edge, from the headers
-  /// built right now: a few per screen, whatever the history's length.
+  /// Finds the month at the top edge from the rows built right now, however
+  /// long that month is.
   void _placeSticky() {
     if (!mounted) return;
-    final viewport = _viewportKey.currentContext?.findRenderObject();
-    if (viewport is! RenderBox || !viewport.attached) return;
-    final height = _headerHeight(context);
-    int? above;
-    double aboveTop = double.negativeInfinity;
-    int? below;
-    double belowTop = double.infinity;
-    for (final MapEntry(key: group, value: header) in _headers.entries) {
-      final box = header.findRenderObject();
-      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
-      final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
-      if (top < 0 && top > aboveTop) {
-        above = group;
-        aboveTop = top;
-      } else if (top >= 0 && top < belowTop) {
-        below = group;
-        belowTop = top;
+    final list = _listKey.currentContext?.findRenderObject();
+    if (list is! RenderSliverList || !list.attached || _starts.isEmpty) return;
+    final top =
+        widget.controller.offset - list.constraints.precedingScrollExtent;
+    if (top <= 0) {
+      _sticky.value = (group: null, push: 0);
+      return;
+    }
+    int? group;
+    var push = 0.0;
+    for (var row = list.firstChild; row != null; row = list.childAfter(row)) {
+      final at = list.childScrollOffset(row) ?? 0;
+      final index = list.indexOf(row);
+      if (group == null) {
+        if (at + row.size.height > top) group = _lastAtOrBefore(_starts, index);
+      } else if (group + 1 < _starts.length && index == _starts[group + 1]) {
+        push = math.min(0.0, at - top - row.size.height);
+        break;
       }
     }
-    // Deep in a long day, its own header may be past the built area: the day
-    // is then the one before the first header below.
-    above ??= below != null && below > 0 && widget.controller.offset > 0
-        ? below - 1
-        : null;
-    final push = below != null && below == (above ?? -1) + 1
-        ? math.min(0.0, belowTop - height)
-        : 0.0;
-    final next = (group: above, push: push);
-    if (next != _sticky.value) _sticky.value = next;
+    if (group == null) {
+      // Jumped past what is built: once the rows there are.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _placeSticky());
+      return;
+    }
+    _sticky.value = (group: group, push: push);
   }
 
   @override
@@ -200,8 +185,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
       );
     }
 
-    // Header of day g at starts[g], its rows right after it.
-    final starts = <int>[];
+    final starts = _starts = <int>[];
     var count = 0;
     for (final group in groups) {
       starts.add(count);
@@ -209,18 +193,23 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
     }
     final headerHeight = _headerHeight(context);
 
-    return LayoutBuilder(builder: (context, constraints) {
-      // When any row needs the amounts under its words (German, large text),
-      // every row takes that shape, so the column reads evenly.
-      final rowWidth = constraints.maxWidth - 2 * MitlistSpacing.md;
-      final stacked = _fit.anyNeedsStacking(
-          context, groups.expand((g) => g.expenses), rowWidth);
+    // Large text needs the whole width for the words: the amounts go under
+    // them, in every row.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >= 1.3;
+    final day = DateFormat.MMMd(l10n.localeName);
+    final today = DateTime.now();
+    _MonthHeader header(int g) => _MonthHeader(
+          month: groups[g],
+          height: headerHeight,
+          showsTotal: g < groups.length - 1 || !widget.hasMore,
+          onOpen: widget.onOpenMonth,
+        );
+    {
       return AppRefresh(
         onRefresh: widget.onRefresh,
         child: Stack(
           children: [
             CustomScrollView(
-              key: _viewportKey,
               controller: widget.controller,
               slivers: [
                 if (widget.header.isNotEmpty)
@@ -231,27 +220,23 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
                     ),
                   ),
                 SliverList(
+                  key: _listKey,
                   delegate: SliverChildBuilderDelegate((context, index) {
-                    var g = _lastAtOrBefore(starts, index);
-                    final group = groups[g];
+                    final g = _lastAtOrBefore(starts, index);
                     final row = index - starts[g] - 1;
-                    if (row < 0) {
-                      return _DayHeaderMarker(
-                        key: ValueKey('expense-day-$g'),
-                        group: g,
-                        headers: _headers,
-                        onPlaced: _placeSticky,
-                        child: _DayHeader(
-                            label: group.label, height: headerHeight),
-                      );
-                    }
-                    final expense = group.expenses[row];
+                    if (row < 0) return header(g);
+                    final expense = groups[g].expenses[row];
                     return ListEntrance(
                       index: row,
                       child: _ExpenseRow(
                         expense: expense,
+                        day: switch (daysBetween(expense.date, today)) {
+                          0 => l10n.expenseToday,
+                          1 => l10n.expenseYesterday,
+                          _ => day.format(expense.date),
+                        },
                         initials: widget.initials[expense.payerId] ??
-                            avatarInitials(expense.payer),
+                            memberInitials(expense.payer),
                         roster: widget.roster,
                         badgePending: widget.badgesPending,
                         faded: widget.former.contains(expense.payerId),
@@ -266,18 +251,14 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
                     padding: const EdgeInsets.all(MitlistSpacing.md),
                     sliver: SliverToBoxAdapter(
                       child: widget.hasPageError
-                          ? AppAlert(
-                              type: AppAlertType.error,
-                              message: l10n.expenseLoadMoreError,
-                            )
+                          ? LoadMoreError(onRetry: widget.onLoadMore)
                           : Center(
                               child: AppSpinner(size: AppSpinnerSize.sm),
                             ),
                     ),
                   ),
                 SliverToBoxAdapter(
-                  child:
-                      SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
+                  child: SizedBox(height: MitlistSpacing.fabClearance),
                 ),
               ],
             ),
@@ -295,8 +276,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
                   // The same words are in the list's own header for screen
                   // readers.
                   child: ExcludeSemantics(
-                    child: _DayHeader(
-                        label: groups[group].label, height: headerHeight),
+                    child: header(group),
                   ),
                 );
               },
@@ -304,7 +284,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
           ],
         ),
       );
-    });
+    }
   }
 
   /// The largest i with starts[i] <= index (starts ascending).
@@ -323,102 +303,91 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
   }
 }
 
-/// A day's header in the list. It tells the timeline while it is built, so
-/// the sticky header can be placed from the few built ones.
-class _DayHeaderMarker extends StatefulWidget {
-  const _DayHeaderMarker({
-    super.key,
-    required this.group,
-    required this.headers,
-    required this.onPlaced,
-    required this.child,
+/// A month and what it came to; a press opens what the money went to.
+class _MonthHeader extends StatelessWidget {
+  const _MonthHeader({
+    required this.month,
+    required this.height,
+    required this.showsTotal,
+    required this.onOpen,
   });
 
-  final int group;
-  final Map<int, BuildContext> headers;
-  final VoidCallback onPlaced;
-  final Widget child;
-
-  @override
-  State<_DayHeaderMarker> createState() => _DayHeaderMarkerState();
-}
-
-class _DayHeaderMarkerState extends State<_DayHeaderMarker> {
-  @override
-  void initState() {
-    super.initState();
-    widget.headers[widget.group] = context;
-    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onPlaced());
-  }
-
-  @override
-  void didUpdateWidget(_DayHeaderMarker oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.group != widget.group) {
-      if (identical(oldWidget.headers[oldWidget.group], context)) {
-        oldWidget.headers.remove(oldWidget.group);
-      }
-      widget.headers[widget.group] = context;
-    }
-  }
-
-  @override
-  void dispose() {
-    if (identical(widget.headers[widget.group], context)) {
-      widget.headers.remove(widget.group);
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
-}
-
-class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.label, required this.height});
-
-  final String label;
+  final ExpenseGroupDisplay month;
   final double height;
+  final bool showsTotal;
+  final ValueChanged<DateTime>? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final theme = Theme.of(context);
+    final open = onOpen;
+    final row = Container(
       height: height,
-      color: Theme.of(context).colorScheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          Expanded(
+            // The header has one height: at large text the month is written
+            // smaller beside its sum, not cut.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(month.label, style: theme.textTheme.titleMedium),
+            ),
+          ),
+          if (showsTotal) ...[
+            const SizedBox(width: MitlistSpacing.sm),
+            Text(
+              month.total,
+              maxLines: 1,
+              style: MitlistTypography.figure(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (open != null) ...[
+            const SizedBox(width: MitlistSpacing.xs),
+            AppIcon(
+              name: 'chevronRight',
+              size: MitlistSpacing.space5,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ],
+      ),
+    );
+    return Material(
+      color: theme.colorScheme.surface,
       child: Semantics(
         header: true,
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
+        child: open == null
+            ? row
+            : AppTap(ink: true, onTap: () => open(month.date), child: row),
       ),
     );
   }
 }
 
-/// One expense as a flat row: payer initials, description, who paid and
-/// the category, and the amount.
+/// One expense as a flat row: the payer's badge, what it was with its amount,
+/// and under them when it was and who paid with the reader's share.
 class _ExpenseRow extends ConsumerWidget {
   final ExpenseDisplay expense;
+
+  /// "Yesterday", "23 Dec".
+  final String day;
   final String initials;
   final Iterable<String> roster;
   final bool badgePending;
   final bool faded;
   final VoidCallback onTap;
 
-  /// The amounts go under the words instead of beside them; decided for
-  /// the whole list ([_RowFit.anyNeedsStacking]), so every row has the same
-  /// shape.
+  /// The amounts go under the words instead of beside them; the same for
+  /// every row, so the column reads evenly.
   final bool stacked;
 
   const _ExpenseRow({
     required this.expense,
+    required this.day,
     required this.initials,
     required this.roster,
     this.badgePending = false,
@@ -426,9 +395,6 @@ class _ExpenseRow extends ConsumerWidget {
     required this.onTap,
     required this.stacked,
   });
-
-  /// The amount side takes at most this share of a row.
-  static const _amountShare = 0.4;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -441,22 +407,63 @@ class _ExpenseRow extends ConsumerWidget {
     // discarded; the row says so, as a list item does.
     final failedToSave = ref.watch(
         failedEntityIdsProvider.select((ids) => ids.contains(expense.id)));
-    const amountFigures = [FontFeature.tabularFigures()];
     final share = _ShareLine.of(context, expense);
-    final categoryIcon = expenseCategoryIcon(expense.category);
-    final paidBy = expense.payerIsMe
-        ? l10n.expenseRowYouPaid
-        : l10n.expensePaidBy(expense.payer);
+    final amountWords =
+        formatExpenseCurrency(expense.amount, currency: expense.currency);
+    final convertedWords = !expense.isConverted
+        ? null
+        : l10n.expenseConvertedAmount(formatExpenseCurrency(expense.baseAmount,
+            currency: expense.baseCurrency));
     final label = [
       expense.description,
-      formatExpenseCurrency(expense.amount, currency: expense.currency),
+      amountWords,
       if (share != null) share.text,
-      if (failedToSave) l10n.listItemFailedSave else paidBy,
-      if (isNamedExpenseCategory(expense.category))
-        expenseCategoryLabel(l10n, expense.category),
+      if (failedToSave)
+        l10n.listItemFailedSave
+      else
+        expense.payerIsMe
+            ? l10n.expenseRowYouPaid
+            : l10n.expensePaidBy(expense.payer),
+      day,
     ].join(', ');
     // Said once, in [label]; the receipt's retry is a control of its own.
     Widget quiet(Widget child) => ExcludeSemantics(child: child);
+
+    final title = quiet(Text(
+      expense.description,
+      maxLines: stacked ? 4 : 2,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.titleSmall,
+    ));
+    // The day first: what is cut is the end of a long name.
+    final under = quiet(Text(
+      failedToSave ? l10n.listItemFailedSave : '$day · ${expense.payer}',
+      maxLines: stacked ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.bodySmall?.copyWith(
+          color: failedToSave ? scheme.error : scheme.onSurfaceVariant),
+    ));
+    final amount = quiet(FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerEnd,
+      child: Text(
+        amountWords,
+        maxLines: 1,
+        style: MitlistTypography.figure(color: scheme.onSurface),
+      ),
+    ));
+    final converted = convertedWords == null
+        ? null
+        : quiet(Text(
+            convertedWords,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ));
+
     return AppTapAround(
       ink: true,
       onTap: onTap,
@@ -473,130 +480,78 @@ class _ExpenseRow extends ConsumerWidget {
               horizontal: MitlistSpacing.md,
               vertical: MitlistSpacing.sm,
             ),
-            child: LayoutBuilder(builder: (context, constraints) {
-              final rowWidth = constraints.maxWidth;
-              final category = isNamedExpenseCategory(expense.category)
-                  ? expenseCategoryLabel(l10n, expense.category)
-                  : null;
-              final secondaryStyle =
-                  textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
-              Widget amountSide(CrossAxisAlignment align) => quiet(Column(
-                    crossAxisAlignment: align,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Text(
-                          formatExpenseCurrency(expense.amount,
-                              currency: expense.currency),
-                          maxLines: 1,
-                          style: textTheme.titleSmall
-                              ?.copyWith(fontFeatures: amountFigures),
-                        ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (badgePending)
+                  SizedBox.square(
+                    dimension: MitlistSpacing.space10,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest,
+                        shape: BoxShape.circle,
                       ),
-                      if (expense.isConverted)
-                        Text(
-                          l10n.expenseConvertedAmount(formatExpenseCurrency(
-                              expense.baseAmount,
-                              currency: expense.baseCurrency)),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontFeatures: amountFigures,
-                          ),
-                        ),
-                      if (share != null) share,
-                    ],
-                  ));
-              final amountMax = rowWidth * _amountShare;
-              return Row(
-                crossAxisAlignment: stacked
-                    ? CrossAxisAlignment.start
-                    : CrossAxisAlignment.center,
-                children: [
-                  if (badgePending)
-                    SizedBox.square(
-                      dimension: MitlistSpacing.space10,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    )
-                  else
-                    quiet(MemberBadge(
-                      userId: expense.payerId,
-                      initials: initials,
-                      roster: roster,
-                      size: MitlistSpacing.space10,
-                      faded: faded,
-                    )),
-                  const SizedBox(width: MitlistSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        quiet(Text(
-                          expense.description,
-                          maxLines: stacked ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleSmall,
-                        )),
-                        if (failedToSave)
-                          quiet(Text(
-                            l10n.listItemFailedSave,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall
-                                ?.copyWith(color: scheme.error),
-                          ))
-                        else
-                          quiet(Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (categoryIcon != null) ...[
-                                Icon(
-                                  categoryIcon,
-                                  key: const ValueKey(
-                                      'expense-row-category-icon'),
-                                  size: MitlistSpacing.space4,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: MitlistSpacing.xs),
-                              ],
-                              Flexible(
-                                child: _PaidByLine(
-                                  payer: paidBy,
-                                  category: category,
-                                  style: secondaryStyle,
-                                ),
+                    ),
+                  )
+                else
+                  quiet(MemberBadge(
+                    userId: expense.payerId,
+                    initials: initials,
+                    roster: roster,
+                    size: MitlistSpacing.space10,
+                    faded: faded,
+                  )),
+                const SizedBox(width: MitlistSpacing.space3),
+                Expanded(
+                  child: LayoutBuilder(builder: (context, room) {
+                    // Words left, amounts right, which take what they need up
+                    // to [most] of the row.
+                    Widget line(Widget words, Widget? right, double most) =>
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: words),
+                            if (right != null) ...[
+                              const SizedBox(width: MitlistSpacing.sm),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                    maxWidth: room.maxWidth * most),
+                                child: right,
                               ),
                             ],
-                          )),
+                          ],
+                        );
+                    return Column(
+                      crossAxisAlignment: stacked
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.stretch,
+                      children: [
+                        if (stacked) ...[
+                          title,
+                          under,
+                          amount,
+                          if (converted != null) converted,
+                          if (share != null) share,
+                        ] else ...[
+                          line(title, amount, 0.6),
+                          if (converted != null)
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: converted,
+                            ),
+                          line(under, share, 0.72),
+                        ],
                         if (receipt != null)
                           _ReceiptUploadLine(
                             failed: receipt.failed,
                             onRetry: () => uploads.retry(receipt),
                           ),
-                        if (stacked) ...[
-                          const SizedBox(height: MitlistSpacing.xs),
-                          amountSide(CrossAxisAlignment.start),
-                        ],
                       ],
-                    ),
-                  ),
-                  if (!stacked) ...[
-                    const SizedBox(width: MitlistSpacing.sm),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: amountMax),
-                      child: amountSide(CrossAxisAlignment.end),
-                    ),
-                  ],
-                ],
-              );
-            }),
+                    );
+                  }),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -604,149 +559,13 @@ class _ExpenseRow extends ConsumerWidget {
   }
 }
 
-/// Whether a row's words fit beside its amounts, remembered. The timeline
-/// asks every expense it holds on every build, and measuring the words of 800
-/// of them anew took a tenth of a second each time; what a row measures
-/// depends only on its category, the reader's share and the text setting.
-class _RowFit {
-  /// What every width here was measured in.
-  Object? _setting;
-  final _widths = <String, double>{};
-  final _answers = <(String, int?, String, double), bool>{};
-
-  /// How many times words were laid out to measure them (tests hold it).
-  static int measured = 0;
-
-  /// The fonts changed: nothing measured so far holds.
-  void forget() {
-    _widths.clear();
-    _answers.clear();
-  }
-
-  /// Whether any of [expenses] does not fit as words beside amounts in a row
-  /// [rowWidth] wide (inside its padding): its category would not fit beside
-  /// the amount side, or what the reader owes would not fit in it. The text
-  /// setting is looked up once for all of them, not once for each.
-  bool anyNeedsStacking(BuildContext context, Iterable<ExpenseDisplay> expenses,
-      double rowWidth) {
-    _settle(context);
-    return expenses.any((e) => _answer(context, e, rowWidth));
-  }
-
-  /// Forgets what was measured in another text setting.
-  void _settle(BuildContext context) {
-    final setting = (
-      MediaQuery.textScalerOf(context),
-      Theme.of(context).textTheme.bodySmall,
-      DefaultTextStyle.of(context).style,
-      Directionality.of(context),
-      Localizations.localeOf(context),
-      Intl.getCurrentLocale(),
-    );
-    if (setting != _setting) {
-      _setting = setting;
-      forget();
-    }
-    if (_answers.length > 4000) _answers.clear();
-  }
-
-  bool _answer(BuildContext context, ExpenseDisplay expense, double rowWidth) {
-    return _answers[(
-      expense.category,
-      expense.myNetMinor,
-      expense.baseCurrency,
-      rowWidth,
-    )] ??= _measure(context, expense, rowWidth);
-  }
-
-  bool _measure(BuildContext context, ExpenseDisplay expense, double rowWidth) {
-    final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-    final amountMax = rowWidth * _ExpenseRow._amountShare;
-    final textWidth = rowWidth -
-        MitlistSpacing.space10 -
-        MitlistSpacing.md -
-        MitlistSpacing.sm -
-        amountMax -
-        (expenseCategoryIcon(expense.category) == null
-            ? 0
-            : MitlistSpacing.space4 + MitlistSpacing.xs);
-    if (isNamedExpenseCategory(expense.category)) {
-      final label = expenseCategoryLabel(l10n, expense.category);
-      final width = _widths['c$label'] ??=
-          _count(() => _widthOf(context, label, textTheme.bodySmall));
-      if (width > textWidth) return true;
-    }
-    final share = _ShareLine.of(context, expense)?.shape;
-    if (share == null) return false;
-    final width =
-        _widths['s${share.text}'] ??= _count(() => share.width(context));
-    return width > amountMax;
-  }
-
-  static double _count(double Function() measure) {
-    measured++;
-    return measure();
-  }
-}
-
-/// How wide [text] is in [style] at the reader's text size, on one line.
-double _widthOf(BuildContext context, String text, TextStyle? style) =>
-    _widthOfSpan(context, TextSpan(text: text, style: style));
-
-double _widthOfSpan(BuildContext context, TextSpan span) {
-  final painter = TextPainter(
-    text: TextSpan(style: DefaultTextStyle.of(context).style, children: [span]),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
-}
-
-/// "Paid by Jonas · Groceries" under a row's description. When both do not
-/// fit on one line (German at 360 dp, large text) the category gets a line of
-/// its own, so it is never cut; the payer shortens first.
-class _PaidByLine extends StatelessWidget {
-  const _PaidByLine({required this.payer, this.category, this.style});
-
-  final String payer;
-  final String? category;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final category = this.category;
-    Text line(String text) => Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        );
-    if (category == null) return line(payer);
-    final joined = '$payer · $category';
-    return LayoutBuilder(builder: (context, constraints) {
-      if (_widthOf(context, joined, style) <= constraints.maxWidth) {
-        return line(joined);
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [line(payer), line(category)],
-      );
-    });
-  }
-}
-
 /// "You owe €12" / "You lent €30" under a row's amount: the reader's side of
 /// the expense, from the same split math as the balance. Nothing when they
 /// are not involved, come out even, or the splits are not known yet.
 class _ShareLine extends StatelessWidget {
-  const _ShareLine._(this.text, this.amount, this.owes);
+  const _ShareLine._(this.text, this.owes);
 
   final String text;
-  final String amount;
   final bool owes;
 
   static _ShareLine? of(BuildContext context, ExpenseDisplay expense) {
@@ -755,63 +574,27 @@ class _ShareLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final amount = formatExpenseCurrency(net.abs() / 100.0,
         currency: expense.baseCurrency);
-    final owes = net < 0;
     return _ShareLine._(
-      owes ? l10n.expenseRowYouOwe(amount) : l10n.expenseRowYouLent(amount),
-      amount,
-      owes,
+      net < 0 ? l10n.expenseRowYouOwe(amount) : l10n.expenseRowYouLent(amount),
+      net < 0,
     );
-  }
-
-  TextSpan _span(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = owes
-        ? MitlistTones.of(context).primaryText
-        : theme.colorScheme.tertiary;
-    final style = theme.textTheme.bodySmall?.copyWith(color: color);
-    final at = text.indexOf(amount);
-    return TextSpan(
-      style: style,
-      children: at < 0
-          ? [TextSpan(text: text)]
-          : [
-              TextSpan(text: text.substring(0, at)),
-              MitlistTypography.moneySpan(
-                amount,
-                MitlistTypography.money(
-                  color: color,
-                  weight: FontWeight.w500,
-                ).copyWith(fontSize: style?.fontSize),
-              ),
-              TextSpan(text: text.substring(at + amount.length)),
-            ],
-    );
-  }
-
-  /// How wide the line is on one line at the reader's text size.
-  double width(BuildContext context) => _widthOfSpan(context, _span(context));
-
-  static final _figure = RegExp('[0-9]');
-
-  /// This line with every figure of its amount a zero. It is exactly as wide:
-  /// the amount is set in the money face, whose figures all take one width,
-  /// so lines that differ only in their figures are measured once.
-  _ShareLine get shape {
-    final at = text.indexOf(amount);
-    if (at < 0) return this;
-    final zeros = amount.replaceAll(_figure, '0');
-    return _ShareLine._(
-        text.replaceRange(at, at + amount.length, zeros), zeros, owes);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Text.rich(
+    final theme = Theme.of(context);
+    return Text(
+      text,
       key: const ValueKey('expense-row-share'),
-      _span(context),
       textAlign: TextAlign.end,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: owes
+            ? MitlistTones.of(context).primaryText
+            : theme.colorScheme.tertiary,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
   }
 }

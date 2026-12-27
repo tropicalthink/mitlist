@@ -32,13 +32,13 @@ void main() {
       'amount_after': 4200,
       'currency': 'EUR',
     });
-    expect(formatActivityLine(a, en),
-        'Changed Groceries from €30.00 to €42.00 · today');
+    expect(
+        formatActivityLine(a, en), 'Changed Groceries from €30.00 to €42.00');
     // German money has a no-break space before the sign.
     expect(
       formatActivityLine(a, de),
       'Groceries von ${formatCurrency(3000, 'EUR', locale: 'de')} auf '
-      '${formatCurrency(4200, 'EUR', locale: 'de')} geändert · heute',
+      '${formatCurrency(4200, 'EUR', locale: 'de')} geändert',
     );
   });
 
@@ -49,7 +49,7 @@ void main() {
       'amount_after': 3000,
       'currency': 'EUR',
     });
-    expect(formatActivityLine(a, en), 'Edited Groceries · today');
+    expect(formatActivityLine(a, en), 'Edited Groceries');
   });
 
   test('a currency change shows both currencies', () {
@@ -60,8 +60,8 @@ void main() {
       'currency': 'USD',
       'currency_before': 'EUR',
     });
-    expect(formatActivityLine(a, en),
-        'Changed Groceries from €30.00 to \$30.00 · today');
+    expect(
+        formatActivityLine(a, en), 'Changed Groceries from €30.00 to \$30.00');
   });
 
   group('the feed says what happened (plans/069)', () {
@@ -83,24 +83,20 @@ void main() {
     test('a run of adds or ticks is one line', () {
       final adds = ev('list_item_added',
           {'title': 'Milk', 'context': 'Groceries', 'count': 8});
-      expect(
-          formatActivityLine(adds, en), 'Added 8 things to Groceries · today');
-      expect(formatActivityLine(adds, de),
-          '8 Sachen zu Groceries hinzugefügt · heute');
+      expect(formatActivityLine(adds, en), 'Added 8 things to Groceries');
+      expect(formatActivityLine(adds, de), '8 Sachen zu Groceries hinzugefügt');
       final ticks = ev('list_item_checked',
           {'title': 'Milk', 'context': 'Groceries', 'count': 6});
-      expect(formatActivityLine(ticks, en),
-          'Ticked off 6 things on Groceries · today');
+      expect(formatActivityLine(ticks, en), 'Ticked off 6 things on Groceries');
       final tick =
           ev('list_item_checked', {'title': 'Milk', 'context': 'Groceries'});
-      expect(
-          formatActivityLine(tick, en), 'Ticked off Milk on Groceries · today');
+      expect(formatActivityLine(tick, en), 'Ticked off Milk on Groceries');
       // One add still names the thing.
       expect(
           formatActivityLine(
               ev('list_item_added', {'title': 'Milk', 'context': 'Groceries'}),
               en),
-          'Added Milk to Groceries · today');
+          'Added Milk to Groceries');
     });
 
     test('a deleted expense stays, with what it was', () {
@@ -110,7 +106,7 @@ void main() {
         'amount': 4200,
         'currency': 'EUR',
       });
-      expect(formatActivityLine(a, en), 'Deleted Groceries (€42.00) · today');
+      expect(formatActivityLine(a, en), 'Deleted Groceries (€42.00)');
     });
 
     test('payments name the other side, "you" for the reader', () {
@@ -122,9 +118,9 @@ void main() {
         'target_user_id': 'u1',
         'target_user_name': 'Alex Chen',
       });
-      expect(formatActivityLine(sent, en), 'Paid Alex Chen €20.00 · today');
-      expect(formatActivityLine(sent, en, currentUserId: 'u1'),
-          'Paid you €20.00 · today');
+      expect(formatActivityLine(sent, en), 'Paid Alex Chen €20.00');
+      expect(
+          formatActivityLine(sent, en, currentUserId: 'u1'), 'Paid you €20.00');
       final confirmed = ev('settlement_confirmed', {
         'entity_type': 'settlement',
         'context': 'from',
@@ -133,8 +129,8 @@ void main() {
         'target_user_id': 'u3',
         'target_user_name': 'Kim Lee',
       });
-      expect(formatActivityLine(confirmed, en),
-          'Confirmed €20.00 from Kim Lee · today');
+      expect(
+          formatActivityLine(confirmed, en), 'Confirmed €20.00 from Kim Lee');
       final declined = ev('settlement_declined', {
         'entity_type': 'settlement',
         'context': 'to',
@@ -143,8 +139,8 @@ void main() {
         'target_user_id': 'u3',
         'target_user_name': 'Kim Lee',
       });
-      expect(formatActivityLine(declined, en),
-          'Declined paying Kim Lee €20.00 · today');
+      expect(
+          formatActivityLine(declined, en), 'Declined paying Kim Lee €20.00');
     });
 
     test('chore turns skipped, moved and handed on', () {
@@ -152,24 +148,42 @@ void main() {
           formatActivityLine(
               ev('chore_skipped', {'title': 'Bins', 'entity_type': 'chore'}),
               en),
-          'Skipped Bins · today');
+          'Skipped Bins');
       final moved = ev('chore_rescheduled', {
         'title': 'Bins',
         'entity_type': 'chore',
         'due_at': DateTime(2026, 12, 19, 12).toUtc().toIso8601String(),
       });
-      expect(
-          formatActivityLine(moved, en), 'Moved Bins to Sat, Dec 19 · today');
+      expect(formatActivityLine(moved, en), 'Moved Bins to Sat, Dec 19');
       final handed = ev('chore_handed_on', {
         'title': 'Bins',
         'entity_type': 'chore',
         'target_user_id': 'u1',
         'target_user_name': 'Alex Chen',
       });
-      expect(
-          formatActivityLine(handed, en), 'Handed Bins to Alex Chen · today');
+      expect(formatActivityLine(handed, en), 'Handed Bins to Alex Chen');
       expect(formatActivityLine(handed, en, currentUserId: 'u1'),
-          'Handed Bins to you · today');
+          'Handed Bins to you');
+    });
+
+    test('the cleaning plan made, changed, stopped, and a week swapped', () {
+      String line(String type, [Map<String, dynamic> more = const {}]) =>
+          formatActivityLine(
+              ev(type, {'entity_type': 'cleaning_plan', 'title': '', ...more}),
+              en,
+              currentUserId: 'u1');
+      expect(line('cleaning_plan_started'), 'Made a cleaning plan');
+      expect(line('cleaning_plan_changed'), 'Changed the cleaning plan');
+      expect(line('cleaning_plan_stopped'), 'Stopped the cleaning plan');
+      final swap = {
+        'due_at': DateTime.utc(2026, 12, 21).toIso8601String(),
+        'target_user_id': 'u2',
+        'target_user_name': 'Alex Chen',
+      };
+      expect(line('cleaning_plan_swapped', swap),
+          'Swapped the week of Dec 21 with Alex Chen');
+      expect(line('cleaning_plan_swapped', {...swap, 'target_user_id': 'u1'}),
+          'Swapped the week of Dec 21 with you');
     });
 
     test('a pinned note shows its start', () {
@@ -180,11 +194,11 @@ void main() {
                 'entity_type': 'pinwall_post'
               }),
               en),
-          'Pinned a note: Bins go out tomorrow · today');
+          'Pinned a note: Bins go out tomorrow');
       expect(
           formatActivityLine(
               ev('pinwall_post_created', {'entity_type': 'pinwall_post'}), en),
-          'Pinned a note · today');
+          'Pinned a note');
     });
 
     test('the saved copy reads back the same line', () {
@@ -206,7 +220,7 @@ void main() {
         'currency': 'EUR',
       });
       expect(formatActivityLine(ActivityLogModel.fromJson(edit.toJson()), en),
-          'Changed Groceries from €30.00 to €42.00 · today');
+          'Changed Groceries from €30.00 to €42.00');
     });
   });
 }

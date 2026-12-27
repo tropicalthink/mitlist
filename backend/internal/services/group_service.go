@@ -487,12 +487,14 @@ const joinedJustNow = 10 * time.Minute
 // never have heard the first answer.
 func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code string) (*repositories.Joined, error) {
 	var joined *repositories.Joined
+	var door repositories.InvitedInto
 	code = NormalizeInviteCode(code)
 	err := s.guesses.Guard(ctx, code, func(ctx context.Context, allowed func() error) (err error) {
 		joined, err = s.groupRepo.Join(ctx, code, userID, func(into repositories.InvitedInto) error {
 			if err := allowed(); err != nil {
 				return err
 			}
+			door = into
 			if time.Now().UTC().After(into.Invite.ExpiresAt) {
 				return &api.ValidationError{Message: "invite expired"}
 			}
@@ -515,8 +517,57 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 		}
 		return joined, nil
 	}
-	publishDomainEvent(s.hub, "member:joined", joined.Group.ID, map[string]string{"user_id": userID.String()})
+	publishMemberHere(s.hub, joined.Group.ID, map[string]string{"user_id": userID.String()})
+	s.tellJoined(ctx, userID, joined.Group, door)
 	return joined, nil
+}
+
+// joinsAnHour is how many people joining within an hour are each a push; the
+// rest of a house moving in at once is in the inbox and the feed.
+const joinsAnHour = 3
+
+// tellJoined tells the household who joined: whoever sent the invite, who is
+// waiting for it, and in a home of up to BigHouseholdMembers everyone else.
+func (s *GroupService) tellJoined(ctx context.Context, userID uuid.UUID, group *models.Group, door repositories.InvitedInto) {
+	if s.dispatcher == nil {
+		return
+	}
+	var to []uuid.UUID
+	lately := 0
+	for _, m := range door.Members {
+		if len(door.Members) < models.BigHouseholdMembers || (door.Invite.CreatedBy != nil && *door.Invite.CreatedBy == m.UserID) {
+			to = append(to, m.UserID)
+		}
+		if time.Since(m.MovedInAt) < time.Hour {
+			lately++
+		}
+	}
+	if len(to) == 0 {
+		return
+	}
+	tellAfter(ctx, userID, func(ctx context.Context) {
+		name := "Someone"
+		if s.userRepo != nil {
+			if who, err := s.userRepo.GetByID(ctx, userID); err == nil && who != nil && strings.TrimSpace(who.FirstName) != "" {
+				name = strings.TrimSpace(who.FirstName)
+			}
+		}
+		payload := models.NotificationPayload{
+			Screen:     models.ScreenHouseholdHub,
+			EntityType: models.EntityTypeMember,
+			ID:         userID.String(),
+			GroupID:    group.ID.String(),
+			ActorName:  name,
+			ActorID:    userID,
+			// The first of them is the household's own maker.
+			InboxOnly: lately > joinsAnHour,
+			Copy: models.NewNotificationCopy(models.NotificationTemplateMemberJoined, map[string]string{
+				"actor_name": name, "group_name": group.Name,
+			}),
+		}
+		_ = s.dispatcher.DispatchToUsers(ctx, to, group.ID, models.NotificationTypeMemberJoined,
+			name+" joined "+group.Name, "You see what each of you adds from now on.", payload)
+	})
 }
 
 // accountGone answers someone whose account was deleted while they joined.
@@ -759,7 +810,7 @@ func (s *GroupService) RestoreMember(ctx context.Context, userID, groupID, targe
 	if err != nil {
 		return err
 	}
-	publishDomainEvent(s.hub, "member:joined", groupID, map[string]string{"user_id": targetUserID.String(), "restored": "true"})
+	publishMemberHere(s.hub, groupID, map[string]string{"user_id": targetUserID.String(), "restored": "true"})
 	return nil
 }
 

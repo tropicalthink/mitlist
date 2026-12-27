@@ -120,6 +120,30 @@ void main() {
     });
   });
 
+  testWidgets(
+      'a replay that starts before the cursor brings what never came, and '
+      'nothing twice', (tester) async {
+    final server = FakeSseServer()..replaysBefore = 3;
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final got = <String>[];
+      sse.events.listen((e) => got.add('${e.payload['n']}'));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      server.publish('member:joined', 'g1', {'n': 1});
+      server.publish('list:item_created', 'g1', {'n': 2}, true);
+      server.publish('settlement:created', 'g1', {'n': 3});
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(got, ['1', '3']);
+
+      server.endOpenStreams();
+      server.publish('member:left', 'g1', {'n': 4});
+      await _elapse(tester, const Duration(seconds: 5));
+      expect(got, ['1', '3', '2', '4']);
+      return sse;
+    });
+  });
+
   testWidgets('a half-open connection is dropped after 65 s of silence',
       (tester) async {
     final server = FakeSseServer();
@@ -203,6 +227,53 @@ void main() {
       sse.backOnline();
       await _elapse(tester, const Duration(seconds: 2));
       expect(server.requests, hasLength(2));
+      expect(server.liveStreams, 1);
+      expect(types.where((t) => t == SseEvent.resyncType), hasLength(1));
+      return sse;
+    });
+  });
+
+  testWidgets(
+      'a stream that ended in the outage is replayed, and the screens read '
+      'again all the same', (tester) async {
+    final server = FakeSseServer();
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final types = <String>[];
+      sse.events.listen((e) => types.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      // The network goes; the last event it brought could not be read on.
+      server.link = SseLink.down;
+      server.endOpenStreams();
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(types, isNot(contains(SseEvent.resyncType)));
+
+      server.link = SseLink.up;
+      sse.backOnline();
+      await _elapse(tester, const Duration(seconds: 2));
+      expect(server.liveStreams, 1);
+      expect(server.requests.last.lastEventId, isNotNull);
+      expect(types.where((t) => t == SseEvent.resyncType), hasLength(1));
+      return sse;
+    });
+  });
+
+  testWidgets(
+      'a first stream that could not open: when it does, the screens that '
+      'read in vain meanwhile read again', (tester) async {
+    final server = FakeSseServer()..link = SseLink.down;
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final types = <String>[];
+      sse.events.listen((e) => types.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(server.liveStreams, 0);
+
+      server.link = SseLink.up;
+      sse.wake();
+      await _elapse(tester, const Duration(seconds: 2));
       expect(server.liveStreams, 1);
       expect(types.where((t) => t == SseEvent.resyncType), hasLength(1));
       return sse;
@@ -335,6 +406,26 @@ void main() {
       await _elapse(tester, const Duration(seconds: 4));
 
       expect(server.requests, hasLength(2));
+      expect(types, [SseEvent.resyncType]);
+      return sse;
+    });
+  });
+
+  testWidgets(
+      'a first stream that took long to open makes every screen read again',
+      (tester) async {
+    // The server starts a new stream with what the household did in its
+    // last moments, which covers the time between an opening app's reads
+    // and its stream. Not when the stream took this long.
+    final server = FakeSseServer()..answersAfter = const Duration(seconds: 12);
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final types = <String>[];
+      sse.events.listen((e) => types.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 14));
+
+      expect(server.requests, hasLength(1));
       expect(types, [SseEvent.resyncType]);
       return sse;
     });

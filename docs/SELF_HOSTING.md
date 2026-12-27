@@ -231,6 +231,15 @@ start, `./mitlist start` prints the setting at fault and how to fix it.
 - **I changed `POSTGRES_PASSWORD` and now it does not start.** The database
   keeps the password it was made with. Put the old one back.
 
+- **The disk is filling up.** With email set up, the owner gets a mail when less
+  than 2 GB are free, and another when it is well again (the same for a backup
+  that failed or anything else that stopped working). Old versions of the image
+  are the first to go: `docker image ls` shows them, and `./mitlist update`
+  keeps only one to go back to. Then old files in `backups`, once they are copied
+  somewhere else. Below 300 MB the server takes no new photos and makes no
+  backups, so the last room is the database's. If it does fill up, nobody can
+  save anything, the phones keep what people do, and all of it goes through by
+  itself within a minute or so of there being room again.
 - **Email or notifications stopped.** The server page in the app (You > Server)
   and `./mitlist doctor` say what is down, since when and why, for instance a
   password the mail server no longer takes. Fix the setting and run
@@ -260,6 +269,7 @@ All optional, all in `.env`, applied with `./mitlist start`.
 | Photos in S3 instead of on disk | `S3_BUCKET_NAME`, `S3_ENDPOINT_URL`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. Phones must reach that address. These photos are not in the backups |
 | Another PostgreSQL (16) | `DATABASE_URL`. Backups include it |
 | Browsers do not keep the app for when there is no connection | `MITLIST_WEB_OFFLINE=off`; those that have it drop it on their next visit |
+| The web app draws wrong in some browser | `MITLIST_WEB_ENGINE=canvaskit` until it is fixed: Flutter's own drawing engine instead of the app's small one, 1.5 MB more on a first visit |
 | Another site of yours shows the app inside a page (a dashboard) | `MITLIST_FRAME_ANCESTORS='self' https://dashboard.example.com`; without it only the app's own address may |
 | Browsers keep to https once they came over it | `MITLIST_HSTS=max-age=15552000`. It holds for every port of the name, so not while another service runs on plain http under the same one |
 | Limits for guests and spoken invite codes | `GUEST_*` and `INVITE_CODE_*` |

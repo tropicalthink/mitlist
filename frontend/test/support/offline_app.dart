@@ -26,6 +26,7 @@ import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/intl_locale_scope.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
+import 'package:mitlist/widgets/load_error_state.dart';
 import 'package:mitlist/widgets/brand/brand_spinner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -311,6 +312,26 @@ class _Auth implements AuthService {
 
   @override
   String? get localDataOwner => null;
+
+  @override
+  Future<User> getMe() async => cachedMe!;
+
+  @override
+  Future<({String code, DateTime until})> openHandover() async => (
+        code: 'K7PM-3XQD',
+        until: DateTime.now().add(const Duration(minutes: 10)),
+      );
+
+  @override
+  Future<bool> handoverTaken(String code) async => false;
+
+  @override
+  Future<HandoverView> lookAtHandover(String code) async => const HandoverView(
+        userId: 'someone-else',
+        name: 'Alexandra',
+        isGuest: false,
+        households: ['Sonnenblumenweg 12', 'Ferienhaus'],
+      );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<Never>.error(

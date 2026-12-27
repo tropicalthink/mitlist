@@ -146,6 +146,13 @@ const (
 	// HouseholdChangeMemberAway: a member set time away (chores' away
 	// mode). Detail is the first day, DueOn the last (plans/072 ripples).
 	HouseholdChangeMemberAway = "member_away"
+	// The cleaning plan (plans/076) was started, changed or stopped, or two
+	// people changed places in the week that starts on DueOn (with the actor,
+	// TargetUserID).
+	HouseholdChangeCleaningStarted = "cleaning_plan_started"
+	HouseholdChangeCleaningChanged = "cleaning_plan_changed"
+	HouseholdChangeCleaningStopped = "cleaning_plan_stopped"
+	HouseholdChangeCleaningSwapped = "cleaning_plan_swapped"
 )
 
 // FormerHousehold is a household someone used to live in and still has

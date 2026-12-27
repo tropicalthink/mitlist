@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -26,6 +27,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/server"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -43,6 +45,7 @@ type apiServer struct {
 	cnt     *container.Container
 	pool    *pgxpool.Pool
 	n       int
+	zone    string // where a seeded household lives; Europe/Amsterdam when empty
 }
 
 func newAPIServer(t *testing.T) *apiServer { return newAPIServerWith(t, nil) }
@@ -103,6 +106,11 @@ func serveAPI(t testing.TB, cfg *config.Config, pool *pgxpool.Pool) *apiServer {
 	require.NoError(t, registerRoutes(srv, cfg, cnt, pool))
 	t.Cleanup(func() {
 		cnt.SSEHub().Close()
+		// As at a shutdown: news still being saved would try the closed pool
+		// for a minute, and the next test waits for all news.
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		safego.Wait(ctx)
 		pool.Close()
 	})
 	return &apiServer{t: t, handler: srv.Router(), router: srv.Router(), cnt: cnt, pool: pool}
@@ -191,6 +199,7 @@ func idOf(t *testing.T, r reply, what string) string {
 func (s *apiServer) seed(t *testing.T, label string) *household {
 	t.Helper()
 	h := &household{label: label, ids: map[string]string{}}
+	zone := cmp.Or(s.zone, "Europe/Amsterdam")
 	h.owner, h.ownerTok = s.user(t, label+"Owner")
 	h.member, h.memTk = s.user(t, label+"Member")
 	h.ids["owner"], h.ids["member"] = h.owner.String(), h.member.String()
@@ -216,7 +225,7 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 		h.calls = append(h.calls, call{method, path, body, tok})
 	}
 	const v1 = "/api/v1"
-	g := idOf(t, must("group", "POST", v1+"/groups", map[string]any{"name": label + " home", "currency": "EUR", "time_zone": "Europe/Amsterdam"}, h.ownerTok), "group")
+	g := idOf(t, must("group", "POST", v1+"/groups", map[string]any{"name": label + " home", "currency": "EUR", "time_zone": zone}, h.ownerTok), "group")
 	h.ids["group"] = g
 	inv := must("invite", "POST", v1+"/groups/"+g+"/members", map[string]any{"role": "member"}, h.ownerTok).json()
 	code, _ := inv["code"].(string)
@@ -340,7 +349,7 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	// What came since (plans/064-067): sections, a temporary member, time
 	// away, list follows, a shopping trip, meals that are not recipes, a
 	// shared calendar.
-	home, err := time.LoadLocation("Europe/Amsterdam")
+	home, err := time.LoadLocation(zone)
 	require.NoError(t, err)
 	day := func(n int) string { return time.Now().In(home).AddDate(0, 0, n).Format("2006-01-02") }
 	h.ids["section"] = idOf(t, must("section", "POST", v1+"/groups/"+g+"/sections", map[string]any{"name": label + " top floor"}, h.ownerTok), "section")
@@ -349,6 +358,14 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	must("place list", "PUT", v1+"/lists/"+l+"/section", map[string]any{"section_id": h.ids["section"]}, h.ownerTok)
 	must("stay", "PUT", v1+"/groups/"+g+"/members/"+h.member.String()+"/stay", map[string]any{"leaves_on": day(60)}, h.ownerTok)
 	must("away", "PUT", v1+"/chores/away", map[string]any{"group_id": g, "starts_on": day(10), "ends_on": day(12)}, h.memTk)
+	h.ids["plan"], h.ids["area"], h.ids["swap"] = uuid.NewString(), uuid.NewString(), uuid.NewString()
+	must("cleaning plan", "PUT", v1+"/cleaning-plans/"+h.ids["plan"], map[string]any{
+		"group_id": g, "every_weeks": 1, "share": false, "everyone": true, "people": []string{h.owner.String(), h.member.String()},
+		"week_on": day(0), "swaps_on": day(7), "areas": []map[string]any{
+			{"id": h.ids["area"], "name": label + " kitchen area", "position": 0, "parts": []map[string]any{{"id": uuid.NewString(), "title": label + " worktops", "position": 0}}},
+			{"id": uuid.NewString(), "name": label + " bathroom area", "position": 1},
+		}}, h.ownerTok)
+	must("cleaning swap", "PUT", v1+"/cleaning-plans/"+h.ids["plan"]+"/swaps/"+h.ids["swap"], map[string]any{"week_on": day(7), "a": h.owner.String(), "b": h.member.String()}, h.ownerTok)
 	must("list opened", "POST", v1+"/lists/"+l+"/notifications/opened", nil, h.memTk)
 	must("list follow", "PUT", v1+"/lists/"+l+"/notifications/follow", map[string]any{"notify": false}, h.ownerTok)
 	must("shopping now", "PUT", v1+"/shopping/now", map[string]any{"group_id": g, "list_ids": []string{l}}, h.memTk)
@@ -417,11 +434,12 @@ func (h *household) fill(pattern string) (string, bool) {
 			prev = segs[i-1]
 		}
 		kind := map[string]string{
-			"lists": "list", "items": "item", "chores": "chore", "subtasks": "subtask", "expenses": "expense",
+			"lists": "list", "items": "item", "chores": "chore", "subtasks": "subtask", "turns": "turn", "expenses": "expense",
 			"splits": "split", "settlements": "settlement", "recurring-expenses": "recurring", "recipes": "recipe",
 			"meal-plans": "meal_plan", "posts": "post", "collections": "collection", "groups": "group",
 			"members": "member", "invites": "code", "cooks": "cook",
 			"sections": "section", "connections": "connection", "calendars": "calendar",
+			"cleaning-plans": "plan", "swaps": "swap",
 		}[prev]
 		switch param {
 		case "item_id":
@@ -522,7 +540,7 @@ func (h *household) idList() []string {
 
 // Routes where a stranger acting on the household is the product: an invite
 // code and a share token are credentials in themselves.
-var credentialRoutes = regexp.MustCompile(`/groups/join$|/invites/{code}/preview$|/groups/invites/{code}$|/shared-recipes/`)
+var credentialRoutes = regexp.MustCompile(`/groups/join$|/invites/{code}/(preview|card)$|/groups/invites/{code}$|/shared-recipes/`)
 
 // Routes that would end the attacker's own session or account mid-run.
 var selfEnding = regexp.MustCompile(`/auth/(logout|logout-all|change-password|token/refresh|claim-account|guest/convert)$|/me$|/widget-credential$`)

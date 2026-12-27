@@ -30,10 +30,9 @@ const columns = STATUS_ORDER.map((status: BoardStatus) => {
 ---
 
 <Layout tab="roadmap" title="Roadmap" description="What mitlist is reviewing, building, and has shipped, ranked by your votes.">
-  <section class="hero">
+  <section class="top">
     <div class="wrap">
-      <span class="stamp">Roadmap</span>
-      <h1 class="h1">Where things stand.</h1>
+      <h1 class="h1">Where things stand</h1>
       <p class="lead">
         Every public request, sorted by votes, in the column that matches its status. Upvote to move
         what matters to you up the list. This is drawn live from our tracker, so it is never behind.
@@ -46,13 +45,13 @@ const columns = STATUS_ORDER.map((status: BoardStatus) => {
     <div class="columns">
       {
         columns.map((column) => (
-          <section class:list={["column", `column--${column.status}`]} aria-labelledby={`col-${column.status}`}>
+          <section class="column" aria-labelledby={`col-${column.status}`}>
             <header class="column__head">
               <h2 class="column__title" id={`col-${column.status}`}>
-                <span class="dot" aria-hidden="true" />
+                <span class={`dot dot--${column.status}`} aria-hidden="true" />
                 {column.meta.label}
               </h2>
-              <span class="meta mono">{column.total}</span>
+              <span class="count">{column.total}</span>
             </header>
             <p class="column__hint meta">{column.meta.hint}</p>
             {column.items.length === 0 && !loadError && (
@@ -74,7 +73,7 @@ const columns = STATUS_ORDER.map((status: BoardStatus) => {
               ))}
             </ol>
             {column.status === "done" && column.total > column.items.length && (
-              <a class="column__more btn btn--sm" href="/updates">
+              <a class="text-link" href="/updates">
                 All {column.total} shipped
               </a>
             )}
@@ -86,73 +85,44 @@ const columns = STATUS_ORDER.map((status: BoardStatus) => {
 </Layout>
 
 <style>
-  .hero {
-    padding-block: clamp(2rem, 1.5rem + 2vw, 3.2rem) 1.8rem;
-  }
-  .hero .stamp {
-    margin-bottom: 1rem;
-  }
-  .hero .h1 {
-    margin-bottom: 0.7rem;
-  }
   .columns {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
     align-items: start;
-  }
-  .column {
-    background: var(--paper-3);
-    border: var(--border);
-    padding: 0.9rem;
-    display: grid;
-    gap: 0.75rem;
   }
   .column__head {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
   }
   .column__title {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 1.05rem;
-    letter-spacing: -0.02em;
-  }
-  .column--new .dot {
-    color: #0288d1;
-  }
-  .column--in_progress .dot {
-    color: var(--orange-600);
-  }
-  .column--done .dot {
-    color: var(--success-700);
+    gap: 0.6rem;
+    font-size: 1.25rem;
   }
   .column__hint {
-    margin-top: -0.35rem;
+    margin-top: 0.35rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--hairline);
   }
   .column__empty {
-    padding: 1.5rem 0.5rem;
-    text-align: center;
-    border: 2px dashed var(--line-2);
+    padding-block: 1.25rem;
+    color: var(--text-3);
   }
   .cards {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 0.6rem;
   }
   .card {
     display: flex;
-    gap: 0.75rem;
+    gap: 1rem;
     align-items: flex-start;
-    background: var(--paper);
-    border: var(--border);
-    box-shadow: var(--shadow-sm);
-    padding: 0.7rem;
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--hairline);
   }
   .card__body {
     min-width: 0;
@@ -160,22 +130,28 @@ const columns = STATUS_ORDER.map((status: BoardStatus) => {
     gap: 0.2rem;
   }
   .card__title {
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    line-height: 1.35;
     text-decoration: none;
+    overflow-wrap: anywhere;
   }
   .card__title:hover {
     text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
   }
-  .column__more {
-    justify-self: start;
+  .column .text-link {
+    margin-top: 0.5rem;
+  }
+  @media (min-width: 901px) {
+    /* The three hints are one or two lines; the first rows still start level. */
+    .column__hint {
+      min-height: calc(3.2em + 1rem);
+    }
   }
   @media (max-width: 900px) {
     .columns {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.5rem;
     }
   }
 </style>

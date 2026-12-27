@@ -17,6 +17,10 @@
   let t = 0, last = performance.now(), seen = -9, side = '', watch = '', changed = -9;
   let u = 0, start = 0, goal = 0, duration = .42, delay = 0, prev = -1;
   let tx = 0, ty = 0, x = 0, y = 0, tap = -9, blink = 3.7;
+  // Left alone it plays a round of its own every 11 seconds. Where it may rest (data-rests, a phone) it draws
+  // nothing for a while between two rounds: the acorn is back in its paws, and a touch wakes it at once.
+  const ROUND = 11, QUIET = 4, REST = 6000, rests = 'rests' in stage.dataset;
+  let skip = 0, nap = 0;
   // The head turns like a ball on a spring; the eyes get there first.
   const turn = { yaw: [12, 0], pitch: [-7, 0], roll: [0, 0] };
   let gx = .2, gy = .7, lidv = 0, lips = 0, spot = [14, 9, .6, -.8], spotAt = 0, seed = 7;
@@ -29,12 +33,12 @@
     const r = stage.getBoundingClientRect();
     const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
     tx = 2 * clamp(nx) - 1; ty = 2 * clamp(ny) - 1;
-    side = nx > (side === 'front' ? .42 : .52) ? 'front' : 'back'; seen = t;
+    side = nx > (side === 'front' ? .42 : .52) ? 'front' : 'back'; seen = t; skip = 0; if (nap) wake();
   }
   addEventListener('pointermove', point, { passive: true });
   addEventListener('pointerdown', point, { passive: true });
   function catchIt() {
-    tap = seen = t; side = u > .5 ? 'back' : 'front'; tx = u > .5 ? -.8 : .8; ty = -.1;
+    tap = seen = t; side = u > .5 ? 'back' : 'front'; tx = u > .5 ? -.8 : .8; ty = -.1; skip = 0; if (nap) wake();
   }
   stage.addEventListener('click', catchIt);
   stage.addEventListener('keydown', e => {
@@ -42,11 +46,19 @@
   });
   const put = (el, key, val) => { if (el.getAttribute(key) !== String(val)) el.setAttribute(key, val); };
   let raf, shown = true;
+  function wake() {
+    clearTimeout(nap); nap = 0; cancelAnimationFrame(raf); last = performance.now();
+    if (shown) raf = requestAnimationFrame(frame);
+  }
   function frame(now) {
     cancelAnimationFrame(raf);
-    const dt = Math.min(.09, (now - last) / 1000); last = now; t += dt;
+    // Half the frames where it may rest: enough for cut paper, and half the work for a phone.
+    if (rests && now - last < 25 && prev >= 0) { raf = requestAnimationFrame(frame); return; }
+    const dt = clamp((now - last) / 1000, 0, .09); last = now; t += dt;
     const still = media.matches || fixed;
-    const w = options.get('w') || (has('u') && num('u') === 0 ? 'none' : '') || (t - seen < 3.2 ? side : seen < 0 && (still || t % 11 > 1.65 && t % 11 < 6.9) ? 'front' : 'none');
+    // Alone from the start, or again once whoever came has kept still for a while.
+    const alone = seen < 0 ? t : t - seen - QUIET, round = alone < 0 ? -1 : (alone + skip) % ROUND;
+    const w = options.get('w') || (has('u') && num('u') === 0 ? 'none' : '') || (t - seen < 3.2 ? side : seen < 0 && still || round > 1.65 && round < 6.9 ? 'front' : 'none');
     if (w !== watch) {
       watch = w; changed = t; start = u; goal = +(w === 'front');
       // It notices the watcher first, and brings the acorn back slowly once the coast is clear.
@@ -60,7 +72,7 @@
     const surprise = still || !caught ? 0 : Math.sin(Math.PI * clamp(age / .3));
     // It checks on you just before it thinks the coast is clear, and now and then while you keep moving.
     const idle = t - seen;
-    const peek = !still && caught && age > .9 && (seen < 0 ? t % 11 > 6.1 && t % 11 < 6.75 : (idle > 2.45 && idle < 3.1) || age % 3.9 > 3.3);
+    const peek = !still && caught && age > .9 && (round >= 0 ? round > 6.1 && round < 6.75 : (idle > 2.45 && idle < 3.1) || age % 3.9 > 3.3);
     if (still) spot = skies[0]; else if (caught && !peek && t > spotAt) { spot = skies[Math.floor(rnd() * skies.length)]; spotAt = t + 1.2 + 1.5 * rnd(); }
     const dx = seen < 0 ? .7 : tx - .1, dy = seen < 0 ? -.05 : ty + .1, far = Math.hypot(dx, dy) || 1;
     const you = [clamp(30 * dx, -25, 25), clamp(-16 * dy, -10, 12), clamp(1.4 * dx, -1, 1), clamp(1.3 * dy, -.9, .9)];
@@ -154,12 +166,14 @@
     set(behind ? 'nutB' : 'nutF', ax - HEAD.x, ay - HEAD.y + hop + nib, angle + wob);
     set('armF', 0, hop + nib); set('armN', behind ? -x * 3 * (u - .74) : 0, hop + nib);
     if (L.word) L.word.el.style.transform = 'translate3d(' + (x * 3 * px).toFixed(2) + 'px,' + (y * 2 * px).toFixed(2) + 'px,0)';
-    if (!still && shown) raf = requestAnimationFrame(frame);
+    if (still || !shown) return;
+    if (rests && round > 9) { skip += ROUND - round + .05; nap = setTimeout(wake, REST); return; }
+    raf = requestAnimationFrame(frame);
   }
   // Out of sight it rests: nothing is worked out or drawn until it is back on the screen.
   if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
     const was = shown; shown = e.isIntersecting;
-    if (shown && !was) { cancelAnimationFrame(raf); last = performance.now(); frame(last); }
+    if (shown && !was) wake();
   }).observe(stage);
   const updateStill = () => { if (media.matches && !fixed) frame(performance.now()); };
   media.addEventListener('change', () => frame(performance.now()));

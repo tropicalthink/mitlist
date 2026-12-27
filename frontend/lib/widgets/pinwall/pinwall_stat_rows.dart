@@ -17,40 +17,28 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/home_summary.dart';
 
-/// Which chrome a [PinwallStatRow] renders in:
-///  - [tile]: one of the count tiles under Home's "Needs you" card — icon
-///    and label, the value large, the accent caption under it.
-///  - [indexCard]: the board's manila index-card line — icon, label + accent
-///    subtitle stacked, bold value on the right, ruled bottom border.
-enum PinwallStatRowStyle { tile, indexCard }
-
-/// The shared presentation for a single household stat. The two surfaces
-/// (Home's tiles, the board's index card) look different, so this only
-/// unifies the *chrome*; the domain-specific value computation lives in the
-/// `Pinwall*StatRow` widgets below (through `utils/home_summary.dart`) so it
-/// isn't duplicated between screens.
+/// One household stat on the board's manila index card: icon, label with an
+/// accent line under it, the value at the right, a ruled line below. What it
+/// counts is worked out in the `Pinwall*StatRow` widgets below (through
+/// `utils/home_summary.dart`).
 class PinwallStatRow extends StatelessWidget {
   const PinwallStatRow({
     super.key,
-    required this.style,
     required this.icon,
     required this.label,
     required this.value,
     required this.accent,
     required this.ink,
-    required this.muted,
     this.subtitle,
     this.rule,
     this.onTap,
   });
 
-  final PinwallStatRowStyle style;
   final IconData icon;
   final String label;
   final String value;
   final Color accent;
   final Color ink;
-  final Color muted;
   final String? subtitle;
   final Color? rule;
   final VoidCallback? onTap;
@@ -63,119 +51,64 @@ class PinwallStatRow extends StatelessWidget {
       onTap!();
     }
 
-    if (style == PinwallStatRowStyle.indexCard) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: rule ?? Colors.transparent, width: 1),
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: rule ?? Colors.transparent, width: 1),
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: AppTap(
-            ink: true,
-            onTap: onTap == null ? null : handleTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                64,
-                MitlistSpacing.sm + 2,
-                MitlistSpacing.md,
-                MitlistSpacing.sm + 2,
-              ),
-              child: Row(
-                children: [
-                  Icon(icon, size: 18, color: accent),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: AppTap(
+          ink: true,
+          onTap: onTap == null ? null : handleTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              64,
+              MitlistSpacing.sm + 2,
+              MitlistSpacing.md,
+              MitlistSpacing.sm + 2,
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: accent),
+                const SizedBox(width: MitlistSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (subtitle != null)
                         Text(
-                          label,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: ink,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          subtitle!,
+                          style: textTheme.labelSmall?.copyWith(color: accent),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (subtitle != null)
-                          Text(
-                            subtitle!,
-                            style:
-                                textTheme.labelSmall?.copyWith(color: accent),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  Text(
-                    value,
-                    style: textTheme.titleLarge?.copyWith(
-                      color: ink,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    maxLines: 1,
+                ),
+                const SizedBox(width: MitlistSpacing.sm),
+                Text(
+                  value,
+                  style: textTheme.titleLarge?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
                   ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return AppTap(
-      button: onTap != null,
-      label: [label, value, if (subtitle != null) subtitle].join(', '),
-      onTap: onTap == null ? null : handleTap,
-      ink: true,
-      child: Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.sm),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: accent),
-                const SizedBox(width: MitlistSpacing.xs),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: textTheme.labelSmall?.copyWith(color: muted),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  maxLines: 1,
                 ),
               ],
             ),
-            const SizedBox(height: MitlistSpacing.xs),
-            // A long amount ("CHF 1,234.50") shrinks rather than clipping
-            // in a third of a phone's width.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                style: textTheme.titleLarge?.copyWith(
-                  color: ink,
-                  fontWeight: FontWeight.w700,
-                ),
-                maxLines: 1,
-              ),
-            ),
-            if (subtitle != null)
-              Text(
-                subtitle!,
-                style: textTheme.labelSmall?.copyWith(color: accent),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -188,16 +121,12 @@ class PinwallChoresStatRow extends ConsumerWidget {
   const PinwallChoresStatRow({
     super.key,
     required this.groupId,
-    required this.style,
     required this.ink,
-    required this.muted,
     this.rule,
   });
 
   final String groupId;
-  final PinwallStatRowStyle style;
   final Color ink;
-  final Color muted;
   final Color? rule;
 
   @override
@@ -208,25 +137,18 @@ class PinwallChoresStatRow extends ConsumerWidget {
       chores.valueOrNull ?? const <CurrentChore>[],
       DateTime.now(),
     );
-    final overdue = mine.overdue.length;
-    final due = mine.dueToday.length;
+    final due = mine.overdue.length + mine.dueToday.length;
 
     final theme = Theme.of(context).colorScheme;
-    final accent = overdue > 0
-        ? theme.error
-        : (due > 0 ? theme.secondary : theme.tertiary);
+    final accent = due > 0 ? theme.secondary : theme.tertiary;
 
     return PinwallStatRow(
-      style: style,
       icon: Icons.cleaning_services_outlined,
       label: l10n.hubStatsChores,
-      value: '${overdue + due}',
-      subtitle: overdue > 0
-          ? l10n.hubStatsOverdueCount(overdue)
-          : (due > 0 ? l10n.hubStatsDue : l10n.hubStatsNothingOnYou),
+      value: '$due',
+      subtitle: due > 0 ? l10n.hubStatsDue : l10n.hubStatsNothingOnYou,
       accent: accent,
       ink: ink,
-      muted: muted,
       rule: rule,
       onTap: () => context.goNamed('chores'),
     );
@@ -239,7 +161,6 @@ class PinwallFinanceStatRow extends ConsumerWidget {
     super.key,
     required this.groupId,
     required this.currentUserId,
-    required this.style,
     required this.ink,
     required this.muted,
     this.rule,
@@ -247,7 +168,6 @@ class PinwallFinanceStatRow extends ConsumerWidget {
 
   final String groupId;
   final String? currentUserId;
-  final PinwallStatRowStyle style;
   final Color ink;
   final Color muted;
   final Color? rule;
@@ -267,14 +187,7 @@ class PinwallFinanceStatRow extends ConsumerWidget {
     final cents = balance.cents;
 
     final theme = Theme.of(context).colorScheme;
-    // The board's index card falls back to its ink-derived `muted` for a
-    // settled balance instead of Home's `onSurfaceVariant` — preserved as-is
-    // from the two original implementations.
-    final settledAccent =
-        style == PinwallStatRowStyle.indexCard ? muted : theme.onSurfaceVariant;
-
     return PinwallStatRow(
-      style: style,
       icon: Icons.receipt_outlined,
       label: l10n.hubStatsBalance,
       value: formatExpenseCurrency(cents.abs() / 100, currency: currency),
@@ -285,11 +198,8 @@ class PinwallFinanceStatRow extends ConsumerWidget {
               : (balance.hasExpenses
                   ? l10n.hubBalanceSettledUp
                   : l10n.hubBalanceNoExpenses),
-      accent: cents > 0
-          ? theme.tertiary
-          : (cents < 0 ? theme.error : settledAccent),
+      accent: cents > 0 ? theme.tertiary : (cents < 0 ? theme.error : muted),
       ink: ink,
-      muted: muted,
       rule: rule,
       onTap: () => context.goNamed('money'),
     );
@@ -305,16 +215,12 @@ class PinwallListsStatRow extends ConsumerWidget {
   const PinwallListsStatRow({
     super.key,
     required this.groupId,
-    required this.style,
     required this.ink,
-    required this.muted,
     this.rule,
   });
 
   final String groupId;
-  final PinwallStatRowStyle style;
   final Color ink;
-  final Color muted;
   final Color? rule;
 
   @override
@@ -328,7 +234,6 @@ class PinwallListsStatRow extends ConsumerWidget {
 
     final theme = Theme.of(context).colorScheme;
     return PinwallStatRow(
-      style: style,
       icon: Icons.shopping_cart_outlined,
       label: l10n.hubStatsLists,
       value: '${items.open}',
@@ -340,7 +245,6 @@ class PinwallListsStatRow extends ConsumerWidget {
           ? MitlistTones.of(context).primaryText
           : theme.tertiary,
       ink: ink,
-      muted: muted,
       rule: rule,
       onTap: () => context.goNamed('lists'),
     );

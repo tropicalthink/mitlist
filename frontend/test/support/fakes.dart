@@ -62,6 +62,13 @@ class FakeConnectivityService implements ConnectivityService {
   @override
   void reportRetryAfter(Duration wait) => serverAskedToWait = wait;
 
+  /// No-op: a test that wants a "read again" drives the live stream itself.
+  @override
+  void reportReadMissed() {}
+
+  @override
+  Stream<void> get onReadsMissed => const Stream.empty();
+
   @override
   void dispose() {
     _controller.close();

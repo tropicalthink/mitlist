@@ -74,7 +74,7 @@ void main() {
   });
   tearDown(() => db.close());
 
-  MealPlanRepository repo({bool? entries}) => MealPlanRepository(
+  MealPlanRepository repo({required bool entries}) => MealPlanRepository(
         db: db,
         remote: server,
         autoSync: false,

@@ -20,12 +20,9 @@ import '../providers/presence_provider.dart';
 import '../providers/section_provider.dart';
 import '../utils/calendar_days.dart';
 import '../widgets/app_bottom_sheet.dart';
-import '../widgets/settings_list.dart';
+import '../widgets/row_group.dart';
 import '../theme/spacing.dart';
-import '../widgets/alert.dart';
 import '../widgets/app_button.dart';
-import '../widgets/app_divider.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_currency_dropdown.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_icon.dart';
@@ -57,7 +54,11 @@ import '../moments/re_ink_host.dart';
 import '../providers/ripple_provider.dart';
 import '../utils/ripples.dart';
 import '../widgets/member_badge.dart';
-import '../widgets/spinner.dart';
+import '../widgets/link_row.dart';
+import '../widgets/day_heading.dart';
+import '../widgets/skeleton.dart';
+import '../widgets/load_error_state.dart';
+import '../widgets/app_button_pair.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -90,7 +91,12 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// active and of the former members are open.
   final _memberSearch = TextEditingController();
   bool _showAllMembers = false;
-  bool _showFormerMembers = false;
+
+  /// Null until the person folds or unfolds them.
+  bool? _showFormerMembers;
+
+  /// Who lives here could not be read, now or before.
+  bool _membersFailed = false;
 
   bool _isSaving = false;
 
@@ -187,6 +193,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   Future<void> _loadData({bool quiet = false}) async {
     setState(() {
       _isLoading = _group == null;
+      _membersFailed = false;
       _error = null;
     });
     var liveLanded = false;
@@ -243,6 +250,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           return await svc.listMembers(widget.groupId);
         } catch (_) {
           if (await repo.getCachedGroup(widget.groupId) == null) rethrow;
+          _membersFailed = _members.isEmpty;
           return _members;
         }
       }
@@ -733,19 +741,13 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _isLeaving = true);
-    final endingHere = ref.read(householdsEndingHereProvider)
-      ..add(widget.groupId);
     try {
-      final svc = await ref.read(groupServiceProviderAsync.future);
-      await svc.removeMember(widget.groupId, meId);
-      await ref.read(moveOffHouseholdProvider)(forget: widget.groupId);
-      endingHere.remove(widget.groupId);
+      await ref.read(leaveHouseholdProvider)(widget.groupId, meId);
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(
           context, l10n.sheetGroupSettingsLeftHousehold(_group?.name ?? ''));
     } catch (e) {
-      endingHere.remove(widget.groupId);
       if (!mounted) return;
       setState(() => _isLeaving = false);
       AppToast.error(
@@ -799,26 +801,15 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     if (_isLoading) {
-      return const Padding(
-        padding: EdgeInsets.all(MitlistSpacing.md),
-        child: Center(child: AppSpinner.page()),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (var i = 0; i < 5; i++) const RowSkeleton()],
       );
     }
 
     if (_error != null) {
-      return Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppAlert(type: AppAlertType.error, message: _error!),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(text: l10n.commonRetry, onPressed: _loadData),
-          ],
-        ),
-      );
+      return LoadErrorState(message: _error, onRetry: _loadData);
     }
 
     // Who lives here first: it is what people come for. Then the
@@ -843,9 +834,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ),
           _buildMembersSection(),
           const SizedBox(height: MitlistSpacing.lg),
-          _buildSettingsSection(),
+          _buildRowGroup(),
           const SizedBox(height: MitlistSpacing.lg),
-          _buildDangerZone(),
+          // Leaving or deleting: which one, the members say.
+          if (_members.isNotEmpty) _buildDangerZone(),
         ],
       ),
     );
@@ -860,7 +852,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// The household's details, one row each with what it is set to. Products
   /// and shops are the household in use's (their pages read it), so they
   /// show on its settings only.
-  Widget _buildSettingsSection() {
+  Widget _buildRowGroup() {
     final l10n = AppLocalizations.of(context)!;
     final group = _group;
     final may = _mayAdminister;
@@ -872,30 +864,30 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         : null;
     final storage = _storageUsage;
 
-    return SettingsSection(
+    return RowGroup(
       children: [
-        SettingsRow(
-          icon: const AppIcon(name: 'homeOutline'),
+        LinkRow(
+          icon: 'home',
           label: l10n.commonName,
           value: group?.name,
           subtitle: description.isEmpty ? null : description,
           onTap: may ? _editName : null,
         ),
-        SettingsRow(
-          icon: const AppIcon(name: 'banknotes'),
+        LinkRow(
+          icon: 'banknotes',
           label: l10n.currencyDropdownLabel,
           value: group?.currency,
           onTap: may ? _editCurrency : null,
         ),
         if (zone != null)
-          SettingsRow(
-            icon: const AppIcon(name: 'clockOutline'),
+          LinkRow(
+            icon: 'clockOutline',
             label: l10n.sheetGroupSettingsTimeZone,
             value: _readableZone(zone),
             onTap: () => _showTimeZone(zone),
           ),
-        SettingsRow(
-          icon: const AppIcon(name: 'cleaningServices'),
+        LinkRow(
+          icon: 'cleaningServices',
           label: l10n.sheetGroupSettingsChoreZonesLabel,
           value: l10n.householdChoreZonesCount(zones.length),
           onTap: () async {
@@ -904,15 +896,15 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           },
         ),
         if (sections != null)
-          SettingsRow(
-            icon: const AppIcon(name: 'squares2x2'),
+          LinkRow(
+            icon: 'squares2x2',
             label: l10n.sectionsTitle,
             value: l10n.householdSectionsCount(sections.length),
             onTap: _showSections,
           ),
         if (storage != null)
-          SettingsRow(
-            icon: const AppIcon(name: 'paperclip'),
+          LinkRow(
+            icon: 'paperclip',
             label: l10n.householdStorageTitle,
             subtitle: _storageUsed(storage, l10n),
             onTap: () => _showStorage(storage),
@@ -1032,110 +1024,98 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     final hidden = <int>[];
     final shownActive = big ? visible(active, _showAllMembers, hidden) : active;
     final hiddenActive = hidden.isEmpty ? 0 : hidden.first;
-    final foldFormer = big || former.length > 5;
     final shownFormer = searching ? visible(former, true, []) : former;
-    final formerOpen = searching || _showFormerMembers;
+    final formerOpen =
+        searching || (_showFormerMembers ?? former.any((m) => m.canRestore));
 
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // One line where it fits; with large text the button goes under.
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(l10n.sheetGroupSettingsMembersLabel,
-                      style: textTheme.titleSmall),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // One line where it fits; with large text the button goes under.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ListHeading(
+                active.isEmpty
+                    ? l10n.householdMembersHeading
+                    : l10n.commonMember(active.length),
+                first: true,
+              ),
+              AppButton(
+                size: AppButtonSize.sm,
+                variant: AppButtonVariant.outline,
+                text: l10n.sheetGroupSettingsInvite,
+                onPressed: () => InviteHouseholdSheet.show(
+                  context,
+                  groupId: widget.groupId,
                 ),
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(
-                    '${_members.where((m) => m.isActive).length}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall
-                        ?.copyWith(color: textTheme.titleSmall?.color),
-                  ),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  AppButton(
-                    size: AppButtonSize.sm,
-                    variant: AppButtonVariant.ghost,
-                    text: l10n.sheetGroupSettingsInvite,
-                    icon: const AppIcon(name: 'userPlus'),
-                    onPressed: () => InviteHouseholdSheet.show(
-                      context,
-                      groupId: widget.groupId,
-                    ),
-                  ),
-                ]),
-              ],
-            ),
-          ),
-          if (active.length > kHouseholdSizeNote) ...[
-            const SizedBox(height: MitlistSpacing.xs),
-            Text(
-              l10n.sheetGroupSettingsVeryBigNote(active.length),
-              style: textTheme.bodySmall,
-            ),
-          ],
-          if (active.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            if (big)
-              MemberSearchField(
-                controller: _memberSearch,
-                onChanged: (_) => setState(() {}),
               ),
-            const AppDivider(),
-            ...shownActive.map(_buildMemberTile),
-            if (big)
-              MemberListFooter(
-                hidden: hiddenActive,
-                total: active.length,
-                showAll: _showAllMembers,
-                searching: searching,
-                matched: shownActive.length + shownFormer.length,
-                onToggle: () =>
-                    setState(() => _showAllMembers = !_showAllMembers),
-              ),
-          ],
-          if (former.isNotEmpty && !foldFormer) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            Semantics(
-              header: true,
-              child: Text(l10n.sheetGroupSettingsFormerMembersLabel,
-                  style: textTheme.titleSmall),
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            const AppDivider(),
-            ...former.map(_buildMemberTile),
-          ],
-          // A big or long-lived household folds its former members: a hall
-          // where people come and go would list hundreds.
-          if (shownFormer.isNotEmpty && foldFormer) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              text: l10n.sheetGroupSettingsFormerMembersCount(former.length),
-              variant: AppButtonVariant.ghost,
-              size: AppButtonSize.sm,
-              icon: AppIcon(
-                  name: formerOpen ? 'chevronUp' : 'chevronDown', size: 16),
-              onPressed: searching
-                  ? null
-                  : () =>
-                      setState(() => _showFormerMembers = !_showFormerMembers),
-            ),
-            if (formerOpen) ...[
-              const AppDivider(),
-              ...shownFormer.map(_buildMemberTile),
             ],
-          ],
+          ),
+        ),
+        // Somebody always lives here: with nobody known, they are still on
+        // their way or did not come.
+        if (active.isEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          _membersFailed
+              ? WordsWithButton(
+                  words: Text(
+                    l10n.expenseCreationCouldNotLoadMembers,
+                    style: textTheme.bodyMedium,
+                  ),
+                  button: AppButton(
+                    text: l10n.commonRetry,
+                    variant: AppButtonVariant.outline,
+                    color: AppButtonColor.neutral,
+                    size: AppButtonSize.sm,
+                    onPressed: _loadData,
+                  ),
+                )
+              : const Column(children: [RowSkeleton(), RowSkeleton()]),
         ],
-      ),
+        if (active.length > kHouseholdSizeNote) ...[
+          const SizedBox(height: MitlistSpacing.xs),
+          Text(
+            l10n.sheetGroupSettingsVeryBigNote(active.length),
+            style: textTheme.bodySmall,
+          ),
+        ],
+        if (active.isNotEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          if (big)
+            MemberSearchField(
+              controller: _memberSearch,
+              onChanged: (_) => setState(() {}),
+            ),
+          ...shownActive.map(_buildMemberTile),
+          if (big)
+            MemberListFooter(
+              hidden: hiddenActive,
+              total: active.length,
+              showAll: _showAllMembers,
+              searching: searching,
+              matched: shownActive.length + shownFormer.length,
+              onToggle: () =>
+                  setState(() => _showAllMembers = !_showAllMembers),
+            ),
+        ],
+        // Folded: who has moved out is looked up, not read each time. Not
+        // while a removal can still be taken back.
+        if (shownFormer.isNotEmpty) ...[
+          LinkRow(
+            key: const ValueKey('members-former'),
+            icon: 'userGroup',
+            label: l10n.sheetGroupSettingsFormerMembersLabel,
+            value: '${former.length}',
+            expanded: formerOpen,
+            onTap: () => setState(() => _showFormerMembers = !formerOpen),
+          ),
+          if (formerOpen) ...shownFormer.map(_buildMemberTile),
+        ],
+      ],
     );
   }
 
@@ -1169,7 +1149,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// quiet guest was last here, and their last day, which reads as a
   /// question while it is someone else's word; before, the role.
   String _memberSubtitle(GroupMemberProfile member, AppLocalizations l10n) {
-    if (!member.isActive) return l10n.sheetGroupSettingsFormerMember;
     final String head;
     if (!_seniority) {
       head = _roleLabel(member.role, l10n);
@@ -1224,23 +1203,13 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// "That was me" about [member], a guest the reader may claim: the review
   /// sheet first, as a merge has no undo.
   Future<void> _claimMember(GroupMemberProfile member) async {
-    final l10n = AppLocalizations.of(context)!;
-    final pair = _members.where((m) => m.isActive).length == 2;
-    final outcome = await ThatWasMeSheet.show(
+    final said = await ThatWasMeSheet.claim(
       context,
       groupId: widget.groupId,
-      guestId: member.userId,
-      guestName: member.displayName,
+      guest: member,
+      pair: _members.where((m) => m.isActive).length == 2,
     );
-    if (!mounted || outcome != ThatWasMeOutcome.claimed) return;
-    AppToast.success(
-      context,
-      pair
-          ? l10n.thatWasMePairToast(
-              _when(DateTime.now().add(const Duration(days: 1))))
-          : l10n.thatWasMeAskedToast,
-    );
-    unawaited(_loadData());
+    if (said && mounted) unawaited(_loadData());
   }
 
   /// A housemate's "That was me": yes or no, after the same review.
@@ -1285,92 +1254,93 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     }
   }
 
-  /// The one thing the reader may do with [member]'s row besides their last
-  /// day, as the server says (D-82); null when nothing.
-  Widget? _seniorityAction(GroupMemberProfile member, AppLocalizations l10n) {
+  /// What waits for an answer about [member], under their name: an open
+  /// "That was me" (D-83), a removal or a "Moved out" to take back (D-82).
+  /// Everything else about them is in the row's menu.
+  Widget? _openAction(GroupMemberProfile member, AppLocalizations l10n) {
     if (!_seniority || member.userId == _meId) return null;
-    Widget button(String key, String text, VoidCallback onPressed,
-        {String? tooltip}) {
-      final child = AppButton(
-        key: ValueKey('$key-${member.userId}'),
-        text: text,
-        // Every row has one: say whose.
-        semanticLabel: tooltip ?? '$text, ${member.displayName}',
-        size: AppButtonSize.sm,
-        variant: AppButtonVariant.ghost,
-        onPressed: onPressed,
-      );
-      return tooltip == null
-          ? child
-          : Tooltip(
-              message: tooltip,
-              excludeFromSemantics: true,
-              child: child,
-            );
-    }
-
-    // "That was me" (D-83): an open claim on this guest decides the row;
-    // else a guest the reader may claim offers it beside the rest.
-    final claims = _claims;
-    if (member.isActive && claims != null) {
-      final claim = claims.on(member.userId);
-      if (claim != null) {
-        if (claim.canWithdraw) {
-          return button('member-claim-take-back', l10n.memberClaimTakeBack,
-              () => _takeBackClaim(member));
-        }
-        if (claim.canConfirm) {
-          return button('member-claim-review', l10n.memberClaimReview,
-              () => _reviewClaim(member, claim));
-        }
-        return null;
-      }
-      if (claims.claimable.contains(member.userId)) {
-        final claimButton = button(
-            'member-claim', l10n.memberClaimAction, () => _claimMember(member));
-        final other = _plainAction(member, l10n, button);
-        return other == null
-            ? claimButton
-            : Wrap(children: [claimButton, other]);
-      }
-    }
-    return _plainAction(member, l10n, button);
-  }
-
-  /// The row's D-82 action (restore, withdraw a "Moved out", remove, ask
-  /// "Moved out"), null when none.
-  Widget? _plainAction(
-    GroupMemberProfile member,
-    AppLocalizations l10n,
-    Widget Function(String key, String text, VoidCallback onPressed,
-            {String? tooltip})
-        button,
-  ) {
+    Widget button(String key, String text, VoidCallback onPressed) => AppButton(
+          key: ValueKey('$key-${member.userId}'),
+          text: text,
+          // Several rows may have one: say whose.
+          semanticLabel: '$text, ${member.displayName}',
+          size: AppButtonSize.sm,
+          variant: AppButtonVariant.ghost,
+          onPressed: onPressed,
+        );
     if (!member.isActive) {
       return member.canRestore
           ? button('member-restore', l10n.memberRestoreAction,
               () => _restore(member))
           : null;
     }
-    if (member.isAskedAbout && member.leaveRequestedBy == _meId) {
-      return button('member-withdraw', l10n.movedOutWithdraw,
-          () => _withdrawMovedOut(member));
+    if (_claims case final claims?) {
+      final claim = claims.on(member.userId);
+      if (claim != null) {
+        if (claim.canWithdraw) {
+          return button('member-claim-take-back', l10n.memberClaimTakeBack,
+              () => _takeBackClaim(member));
+        }
+        return claim.canConfirm
+            ? button('member-claim-review', l10n.memberClaimReview,
+                () => _reviewClaim(member, claim))
+            : null;
+      }
+      if (claims.claimable.contains(member.userId)) {
+        return button(
+            'member-claim', l10n.memberClaimAction, () => _claimMember(member));
+      }
     }
-    if (member.canRemove) {
-      return button(
-          'member-remove', l10n.commonRemove, () => _removeWithUndo(member),
-          tooltip:
-              l10n.sheetGroupSettingsRemoveMemberTooltip(member.displayName));
-    }
-    if (member.canAskMovedOut && !member.isAskedAbout) {
-      return button('member-moved-out', l10n.memberMovedOutAction,
-          () => _askMovedOut(member));
-    }
-    return null;
+    return member.isAskedAbout && member.leaveRequestedBy == _meId
+        ? button('member-withdraw', l10n.movedOutWithdraw,
+            () => _withdrawMovedOut(member))
+        : null;
+  }
+
+  /// The row's menu: their last day, that they moved out, removing them, as
+  /// far as the server lets the reader (D-82; before it, admins remove).
+  List<PopupMenuEntry<VoidCallback>> _menuOf(
+      GroupMemberProfile member, AppLocalizations l10n) {
+    if (!member.isActive) return const [];
+    final mine = member.userId == _meId;
+    final settled = !mine &&
+        _claims?.on(member.userId) == null &&
+        !(member.isAskedAbout && member.leaveRequestedBy == _meId);
+    final removes =
+        _seniority ? settled && member.canRemove : !mine && _iAmAdmin;
+    PopupMenuItem<VoidCallback> item(String key, String text, VoidCallback run,
+            {Color? color}) =>
+        PopupMenuItem(
+          key: ValueKey('$key-${member.userId}'),
+          value: run,
+          child:
+              Text(text, style: color == null ? null : TextStyle(color: color)),
+        );
+    return [
+      if (_maySetStay(member))
+        item('member-stay', l10n.memberStayMenu, () => _editStay(member)),
+      if (_seniority &&
+          settled &&
+          !removes &&
+          member.canAskMovedOut &&
+          !member.isAskedAbout)
+        item('member-moved-out', l10n.memberMovedOutAction,
+            () => _askMovedOut(member)),
+      if (removes)
+        item(
+            'member-remove',
+            l10n.commonRemove,
+            () => _seniority
+                ? _removeWithUndo(member)
+                : _confirmRemoveMember(member),
+            color: Theme.of(context).colorScheme.error),
+    ];
   }
 
   /// Everyone who ever lived there: the colours' slots.
   List<String> get _rosterIds => [for (final m in _members) m.userId];
+  Map<String, String> get _letters =>
+      badgeLetters({for (final m in _members) m.userId: m.displayName});
 
   static String _firstNameOf(GroupMemberProfile member) {
     final name = member.displayName.trim();
@@ -1380,20 +1350,15 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final mine = member.userId == _meId;
     // A guest nobody has seen for a week fades (D-82): usually one person's
     // lost session, which anyone may remove.
     final quiet = _seniority && isQuietGuest(member);
-    // Someone else's last day is set by tapping their row (an admin's
-    // choice), so a big household is not a column of icons; the reader's
-    // own row has the button.
-    final stayByTap = _maySetStay(member) && !mine;
-    final action = _seniorityAction(member, l10n);
-    final tile = ListTile(
+    final action = _openAction(member, l10n);
+    final menu = _menuOf(member, l10n);
+    return ListTile(
       contentPadding: EdgeInsets.zero,
       // Beside the name, not beside the middle of the row's button.
       titleAlignment: ListTileTitleAlignment.top,
-      onTap: stayByTap ? () => _editStay(member) : null,
       // Each person in their own colour and ink (plan 072); whoever no
       // longer lives there keeps theirs, faded.
       leading: Opacity(
@@ -1406,10 +1371,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           announcement: l10n.listMemberJoined(_firstNameOf(member)),
           child: MemberBadge(
             userId: member.userId,
-            initials: firstLetter(member.displayName),
+            initials:
+                _letters[member.userId] ?? memberInitials(member.displayName),
             roster: _rosterIds,
             size: MitlistSpacing.space10,
-            inked: member.isActive,
             faded: !member.isActive,
           ),
         ),
@@ -1419,7 +1384,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           Flexible(
             child: Text(
               member.displayName,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: quiet ? TextStyle(color: scheme.onSurfaceVariant) : null,
             ),
@@ -1432,50 +1397,37 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       ),
       // The row's action sits under its words, so a long name or German
       // keeps the whole width at 360.
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _memberSubtitle(member, l10n),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          // The button's own padding lines its word up with the name.
-          if (action != null)
-            Transform.translate(
-              offset: const Offset(-MitlistSpacing.space3, 0),
-              child: action,
+      subtitle: !member.isActive && action == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Former members stand under a heading that says so.
+                if (member.isActive)
+                  Text(
+                    _memberSubtitle(member, l10n),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                // The button's own padding lines its word up with the name.
+                if (action != null)
+                  Transform.translate(
+                    offset: const Offset(-MitlistSpacing.space3, 0),
+                    child: action,
+                  ),
+              ],
             ),
-        ],
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_maySetStay(member) && mine)
-            IconButton(
-              tooltip: l10n.memberStayTitle,
-              icon: AppIcon(name: 'calendarDays', size: 20),
-              onPressed: () => _editStay(member),
+      trailing: menu.isEmpty
+          ? null
+          : PopupMenuButton<VoidCallback>(
+              key: ValueKey('member-menu-${member.userId}'),
+              tooltip: l10n.memberMenuLabel(member.displayName),
+              icon: AppIcon(
+                  name: 'ellipsisVertical', color: scheme.onSurfaceVariant),
+              onSelected: (run) => run(),
+              itemBuilder: (_) => menu,
             ),
-          if (!_seniority &&
-              _iAmAdmin &&
-              member.isActive &&
-              member.userId != _meId)
-            IconButton(
-              tooltip: l10n
-                  .sheetGroupSettingsRemoveMemberTooltip(member.displayName),
-              icon: AppIcon(name: 'minusCircleOutline', size: 20),
-              onPressed: () => _confirmRemoveMember(member),
-            ),
-        ],
-      ),
-    );
-    if (!stayByTap) return tile;
-    return Semantics(
-      onTapHint: l10n.memberStayTooltip(member.displayName),
-      // The card's fill would hide the row's ink.
-      child: Material(type: MaterialType.transparency, child: tile),
     );
   }
 

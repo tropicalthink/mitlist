@@ -157,4 +157,11 @@ class MitlistColors {
   static const Color composerBgDark = Color(0xFF5D5000);
   static const Color composerBorderLight = Color(0xFFB8A800);
   static const Color composerBorderDark = Color(0xFF8B7A00);
+
+  /// The four of Google's own mark (widgets/google_logo.dart), the same on
+  /// light and dark as Google asks.
+  static const Color googleRed = Color(0xFFEA4335);
+  static const Color googleBlue = Color(0xFF4285F4);
+  static const Color googleYellow = Color(0xFFFBBC05);
+  static const Color googleGreen = Color(0xFF34A853);
 }

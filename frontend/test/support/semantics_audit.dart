@@ -1,7 +1,7 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart' show EditableText;
+import 'package:flutter/material.dart' show EditableText, Scaffold;
 import 'package:flutter_test/flutter_test.dart';
 
 /// What can be wrong with a screen for someone who hears it or works it
@@ -71,13 +71,16 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
       .binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!;
 
   String? previous;
-  void visit(SemanticsNode node, Matrix4 toRoot, List<String> above) {
+  // [shown] is what of the screen the scroll view it is in takes.
+  void visit(
+      SemanticsNode node, Matrix4 toRoot, List<String> above, Rect shown) {
     if (node.isInvisible || node.isMergedIntoParent) return;
     final matrix = toRoot.clone();
     if (node.transform != null) matrix.multiply(node.transform!);
     final data = node.getSemanticsData();
     final flags = data.flagsCollection;
     var said = above;
+    var inside = shown;
     if (!flags.isHidden) {
       final rect = MatrixUtils.transformRect(matrix, node.rect);
       final at = Rect.fromLTRB(
@@ -85,6 +88,7 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
           rect.top / view.devicePixelRatio,
           rect.right / view.devicePixelRatio,
           rect.bottom / view.devicePixelRatio);
+      if (data.scrollExtentMax != null) inside = shown.intersect(at);
       final label = data.label;
       final parts = [label, data.value, data.hint, data.tooltip];
       final name = parts.firstWhere((p) => p.trim().isNotEmpty,
@@ -161,11 +165,12 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
       }
 
       if (taps || holds) {
-        // Half scrolled out of view, a target is only as big as what shows.
-        final cut = at.left <= 0 ||
-            at.top <= 0 ||
-            at.right >= screen.right ||
-            at.bottom >= screen.bottom;
+        // Half scrolled out of view, a target is only as big as what shows
+        // (inside a sheet, which has a border of a pixel).
+        final cut = at.left <= shown.left + 1 ||
+            at.top <= shown.top + 1 ||
+            at.right >= shown.right - 1 ||
+            at.bottom >= shown.bottom - 1;
         if (!cut &&
             (at.width < minTarget - .01 || at.height < minTarget - .01)) {
           add(A11yFault.small);
@@ -175,11 +180,11 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
     if (node.mergeAllDescendantsIntoThisNode) return;
     for (final child in node
         .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)) {
-      visit(child, matrix, said);
+      visit(child, matrix, said, inside);
     }
   }
 
-  visit(root, Matrix4.identity(), const []);
+  visit(root, Matrix4.identity(), const [], screen);
   return [
     for (final p in problems)
       if (!allow.any(p.toString().contains)) p,
@@ -279,3 +284,57 @@ Future<List<String>> fieldsReplacedByTyping(WidgetTester tester) async {
   }
   return replaced;
 }
+
+/// Words the screen breaks in the middle ("Benachrichtigun-gen" without its
+/// hyphen), as `word in "text"`: a word too long for its line is written
+/// smaller (WholeWords, FittingTitle) or gets a line of its own.
+List<String> brokenWords(WidgetTester tester) {
+  final found = <String>{};
+  void visit(RenderObject object) {
+    if (object is RenderParagraph && object.hasSize) {
+      final text = object.text.toPlainText();
+      for (final word
+          in RegExp(r'[\p{L}\p{N}]{5,}', unicode: true).allMatches(text)) {
+        final lines = {
+          for (final part in object.getBoxesForSelection(
+              TextSelection(baseOffset: word.start, extentOffset: word.end)))
+            part.top.round(),
+        };
+        if (lines.length > 1) found.add('${word[0]} in "$text"');
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  visit(tester.binding.renderViews.first);
+  return found.toList();
+}
+
+/// Sums of money the screen cuts ("1.496,36" without its €): half a sum is a
+/// wrong one.
+List<String> cutSums(WidgetTester tester) {
+  final sum = RegExp(r'\d\s?[€£$]|[€£$]\s?\d');
+  final found = <String>{};
+  void visit(RenderObject object) {
+    if (object is RenderParagraph && object.hasSize) {
+      final text = object.text.toPlainText();
+      if (text.length < 20 && sum.hasMatch(text) && object.didExceedMaxLines) {
+        found.add(text);
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  visit(tester.binding.renderViews.first);
+  return found.toList();
+}
+
+/// Bars at the foot of a page that take more than half of it.
+List<String> tallFootBars(WidgetTester tester) => [
+      for (final element in find.byType(Scaffold).evaluate())
+        if ((element.widget as Scaffold).bottomNavigationBar case final bar?)
+          for (final e in find.byWidget(bar).evaluate())
+            if (e.size case final size?)
+              if (size.height > (element.size?.height ?? 0) / 2)
+                '${bar.runtimeType} is ${size.height.round()} high',
+    ];

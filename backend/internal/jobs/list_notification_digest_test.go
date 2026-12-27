@@ -22,10 +22,32 @@ type fakeListDigestRepo struct {
 	// big-house digest went out.
 	followers []uuid.UUID
 	sent      map[uuid.UUID]time.Time
+	// opened is when each person last opened the list.
+	opened map[uuid.UUID]time.Time
+	// heard are those who leave the list unopened and heard of it today.
+	heard []uuid.UUID
 }
 
-func (r *fakeListDigestRepo) ListFollowers(context.Context, uuid.UUID) ([]uuid.UUID, error) {
-	return r.followers, nil
+func (r *fakeListDigestRepo) HeardToday(context.Context, uuid.UUID, uuid.UUID, time.Time) ([]uuid.UUID, error) {
+	return r.heard, nil
+}
+
+func (r *fakeListDigestRepo) ListFollowers(_ context.Context, _ uuid.UUID, since time.Time) (out []uuid.UUID, _ error) {
+	for _, id := range r.followers {
+		if !r.opened[id].After(since) {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
+
+func (r *fakeListDigestRepo) OpenedSince(_ context.Context, _ uuid.UUID, since time.Time) (out []uuid.UUID, _ error) {
+	for id, at := range r.opened {
+		if at.After(since) {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 func (r *fakeListDigestRepo) MarkListDigestSent(_ context.Context, listID uuid.UUID, at time.Time) error {
@@ -220,4 +242,30 @@ func TestListNotificationDigest_SmallHouseTellsEveryone(t *testing.T) {
 
 	assert.Nil(t, dispatcher.users, "the whole household, through DispatchToGroup")
 	assert.Equal(t, "Mina added Milk to Groceries in Flat.", dispatcher.body)
+}
+
+// Someone who opened the list after the last thing was added has read it
+// there: the digest is for the others.
+func TestListNotificationDigest_LeavesOutWhoSawTheList(t *testing.T) {
+	added := middayUTC.Add(-10 * time.Minute)
+	saw, before, never := uuid.New(), uuid.New(), uuid.New()
+	opened := map[uuid.UUID]time.Time{saw: added.Add(time.Minute), before: added.Add(-time.Hour)}
+	batch := func(members int) listNotificationBatch {
+		return listNotificationBatch{
+			ID: uuid.New(), GroupID: uuid.New(), ActorID: uuid.New(), ListID: uuid.New(), ActorName: "Mina",
+			ListName: "Groceries", LastItemName: "Milk", ItemCount: 1, UpdatedAt: added, MemberCount: members, TimeZone: "UTC",
+		}
+	}
+
+	heard := []uuid.UUID{never}
+
+	small := &capturedDispatch{}
+	(&ListNotificationDigest{repo: &fakeListDigestRepo{batches: []listNotificationBatch{batch(4)}, opened: opened, heard: heard}, dispatcher: small, log: logger.New("test")}).RunAt(middayUTC)
+	assert.Equal(t, []uuid.UUID{saw}, small.payload.Except)
+	assert.Equal(t, heard, small.payload.Quiet)
+
+	big := &capturedDispatch{}
+	(&ListNotificationDigest{repo: &fakeListDigestRepo{batches: []listNotificationBatch{batch(20)}, opened: opened, heard: heard, followers: []uuid.UUID{saw, before, never}}, dispatcher: big, log: logger.New("test")}).RunAt(middayUTC)
+	assert.Equal(t, []uuid.UUID{before, never}, big.users)
+	assert.Equal(t, heard, big.payload.Quiet)
 }

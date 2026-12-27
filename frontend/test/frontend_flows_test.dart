@@ -70,10 +70,13 @@ import 'package:mitlist/services/home_service.dart';
 import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/services/notification_service.dart';
 import 'package:mitlist/services/recipe_service.dart';
+import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/services/token_store.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/app_card.dart';
+import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/hub_skeleton.dart';
 import 'package:mitlist/widgets/app_icon.dart';
@@ -136,10 +139,10 @@ void main() {
 
     await _pumpUi(tester);
 
-    // An empty chores tab has one way in: its empty state's button, not the
-    // FAB (plans/048, one primary action per screen).
-    expect(find.byTooltip('Add chore'), findsNothing);
-    await tester.tap(find.text('Add a chore'));
+    // Nothing yet: the note asks, with a few to press, and adding one's own
+    // stands where it does on every tab.
+    expect(_choresAsk, findsOneWidget);
+    await tester.tap(find.byTooltip('Add chore'));
     await _pumpAfter(tester);
     await tester.enterText(find.byType(TextField).first, 'Vacuum living room');
     await tester.pump();
@@ -160,10 +163,10 @@ void main() {
     // Vacuuming comes round weekly; the sheet fills that in from the name
     // (plans/064).
     expect(choreService.lastCreateRequest!.frequency, 'weekly');
-    expect(find.text('Vacuum living room'), findsOneWidget);
+    expect(find.text('Vacuum living room'), findsWidgets);
   });
 
-  testWidgets('chore detail flow opens and marks a chore done', (tester) async {
+  testWidgets('a chore is crossed off where it stands', (tester) async {
     await _setLargeSurface(tester);
     final groupService = FakeGroupService(groups: [group], groupDetail: group);
     final choreService = FakeChoreService(
@@ -195,13 +198,8 @@ void main() {
 
     await _pumpUi(tester);
 
-    expect(find.text('Wash dishes'), findsOneWidget);
-
-    await choreService.completeChore(
-      '33333333-3333-3333-3333-333333333333',
-      notes: null,
-    );
-    await choreRepo.refreshCurrentChores(groupId);
+    await tester.tap(find.byKey(
+        const ValueKey('note-mark-33333333-3333-3333-3333-333333333333')));
     await _pumpUi(tester);
 
     expect(choreService.completedIds,
@@ -253,7 +251,7 @@ void main() {
     await tester.tap(find.text('Groceries'));
     await _pumpAfter(tester);
 
-    expect(find.text('Expense details'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
   });
 
   testWidgets('recipe creation flow persists real recipe fields',
@@ -407,7 +405,7 @@ void main() {
     expect(find.text('Weekend Groceries'), findsOneWidget);
   });
 
-  testWidgets('a list card has one add button and its options on a long press',
+  testWidgets('a list card has its options on a long press, and no buttons',
       (tester) async {
     await _setLargeSurface(tester);
     final groupService = FakeGroupService(groups: [group], groupDetail: group);
@@ -438,8 +436,10 @@ void main() {
     await _pumpUi(tester);
 
     expect(find.text('Weekly groceries'), findsOneWidget);
-    expect(find.byTooltip('Quick add item'), findsOneWidget);
-    expect(find.byTooltip('List options'), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(AppCard), matching: find.byType(IconButton)),
+        findsNothing);
 
     await tester.longPress(find.text('Weekly groceries'));
     await _pumpAfter(tester);
@@ -551,16 +551,16 @@ void main() {
     await listRepo.refreshLists(groupId);
     await _pumpUi(tester);
 
-    expect(find.text('Shopping (1)'), findsOneWidget);
-    expect(find.text('To-do (1)'), findsOneWidget);
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(find.text('To-do'), findsOneWidget);
     expect(find.text('Custom'), findsNothing);
 
     listService.lists.removeWhere((l) => l.id == 'l2');
     await listRepo.refreshLists(groupId);
     await _pumpUi(tester);
 
-    expect(find.text('All (1)'), findsNothing);
-    expect(find.text('Shopping (1)'), findsNothing);
+    expect(find.text('All'), findsNothing);
+    expect(find.text('Shopping'), findsNothing);
   });
 
   testWidgets(
@@ -1005,7 +1005,7 @@ void main() {
     ]) {
       expect(find.text(row), findsOneWidget, reason: row);
     }
-    expect(find.text('Export expenses (CSV)'), findsNothing);
+    expect(find.text('Expenses'), findsNothing);
     expect(find.text('Improve offline handwriting OCR'), findsNothing);
     expect(find.text('Delete account'), findsNothing);
 
@@ -1027,9 +1027,9 @@ void main() {
         ),
       ],
     );
-    expect(find.text('All my data (JSON)'), findsOneWidget);
-    expect(find.text('Export expenses (CSV)'), findsOneWidget);
-    expect(find.text('Export calendar (.ics)'), findsOneWidget);
+    expect(find.text('All my data'), findsOneWidget);
+    expect(find.text('Expenses'), findsOneWidget);
+    expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('Improve offline handwriting OCR'), findsOneWidget);
     await tester.ensureVisible(find.text('Delete account'));
     expect(find.text('Delete account'), findsOneWidget);
@@ -1055,7 +1055,8 @@ void main() {
 
     final household = find.text('Test Household');
     expect(household, findsOneWidget);
-    expect(find.text('Household settings · 2 members'), findsOneWidget);
+    expect(find.text('Household settings'), findsOneWidget);
+    expect(find.text('2 members'), findsOneWidget);
     // Above every person-level row and the About links.
     final householdY = tester.getTopLeft(household).dy;
     for (final below in [
@@ -1084,9 +1085,9 @@ void main() {
       ],
     );
     await _pumpAfter(tester);
-    expect(find.text('Export expenses (CSV)'), findsNothing);
+    expect(find.text('Expenses'), findsNothing);
 
-    await tester.tap(find.text('All my data (JSON)'));
+    await tester.tap(find.text('All my data'));
     await _pumpAfter(tester);
     expect(authService.exportCalls, 1);
   });
@@ -1951,10 +1952,13 @@ void main() {
       ],
     );
 
-    expect(find.text('Water the plants'), findsOneWidget);
+    expect(
+        find.byKey(
+            const ValueKey('note-mark-55555555-5555-5555-5555-555555555555')),
+        findsOneWidget);
   });
 
-  testWidgets('a cached chore opens its details before the server answers',
+  testWidgets('held, a chore opens its turn before the server answers',
       (tester) async {
     await _setLargeSurface(tester);
     final groupService = FakeGroupService(groups: [group], groupDetail: group);
@@ -1983,10 +1987,11 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('Water the plants'));
+    await tester.longPress(find.byKey(
+        const ValueKey('note-mark-55555555-5555-5555-5555-555555555555')));
     await _pumpAfter(tester);
 
-    expect(find.text('Chore details'), findsOneWidget);
+    expect(find.text('Mark done'), findsOneWidget);
   });
 
   testWidgets('a hidden chores tab does not reload on a household switch',
@@ -2028,13 +2033,13 @@ void main() {
     await _pumpAfter(tester);
     expect(choreRepo.watchCalls, loads,
         reason: 'a hidden tab reloads when it is shown again');
-    expect(find.text('No chores yet'), findsOneWidget,
+    expect(_choresAsk, findsOneWidget,
         reason: 'what the hidden tab shows is left alone');
   });
 
   testWidgets(
-      'with nothing on you it opens on everyone, and the add button never '
-      'covers a chore (German, 360 wide)', (tester) async {
+      'with nothing on you the others\' chores show, and the add button never '
+      'covers one (German, 360 wide)', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final groupService = FakeGroupService(groups: [group], groupDetail: group);
@@ -2064,14 +2069,9 @@ void main() {
     );
 
     final l10n = await AppLocalizations.delegate.load(const Locale('de'));
-    final row = tester.getRect(
-      find
-          .ancestor(of: find.text('Bad putzen'), matching: find.byType(InkWell))
-          .first,
-    );
-    final add = tester.getRect(
-      find.widgetWithText(AppButton, l10n.choreAddChore),
-    );
+    final row = tester.getRect(find.byKey(
+        const ValueKey('note-mark-55555555-5555-5555-5555-555555555555')));
+    final add = tester.getRect(find.byTooltip(l10n.choreAddChore));
     expect(row.overlaps(add), isFalse,
         reason: 'the chore row $row is under the add button $add');
   });
@@ -2093,7 +2093,7 @@ void main() {
       ],
     );
 
-    expect(find.text('No chores yet'), findsOneWidget);
+    expect(_choresAsk, findsOneWidget);
   });
 
   testWidgets('expenses screen shows empty state when no expenses exist',
@@ -2267,13 +2267,14 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('Add a chore'));
+    await tester.tap(find.byTooltip('Add chore'));
     await _pumpAfter(tester);
 
-    final createButtons = find.widgetWithText(AppButton, 'Add chore');
-    expect(createButtons, findsAtLeast(1));
-    final button = tester.widget<AppButton>(createButtons.last);
-    expect(button.onPressed, isNull);
+    // The button is there, and brings whoever presses it to the name.
+    await tester.tap(find.widgetWithText(AppButton, 'Add chore').last);
+    await _pumpAfter(tester);
+    expect(choreService.lastCreateRequest, isNull);
+    expect(find.byType(BottomSheet), findsOneWidget);
   });
 
   testWidgets('an empty Lists tab starts a shopping list in one tap',
@@ -2386,7 +2387,7 @@ void main() {
     // No activity yet, so no empty feed; it arrives with the first event.
     expect(find.text('Activity'), findsNothing);
     // Home opens with what needs you.
-    expect(find.text('Needs you'), findsOneWidget);
+    expect(find.byType(NeedsYouSection), findsOneWidget);
     // The board no longer carries its own "At a glance" summary.
     expect(find.text('At a glance'), findsNothing);
   });
@@ -2440,7 +2441,7 @@ void main() {
     );
 
     // Alone in the household: nobody has joined yet.
-    expect(find.text('Joined the household \u00b7 today'), findsNothing);
+    expect(find.text('Joined the household'), findsNothing);
     final snapshotsBefore = home.calls;
 
     // Another household's news is not this one's.
@@ -2482,7 +2483,7 @@ void main() {
     expect(home.calls, greaterThan(snapshotsBefore));
     expect(find.byType(HubSkeleton), findsNothing);
     // Sam's arrival starts the activity feed, read again without a reload.
-    expect(find.text('Joined the household \u00b7 today'), findsOneWidget);
+    expect(find.text('Joined the household'), findsOneWidget);
   });
 
   testWidgets(
@@ -2629,7 +2630,7 @@ void main() {
           cachedListsByGroupProvider
               .overrideWith((ref, id) => Stream.value([groceries])),
           listItemCountsProvider.overrideWith((ref, id) => Stream.value({
-                groceries.id: (open: 3, total: 4),
+                groceries.id: (open: 3, total: 4, touched: null),
               })),
           cachedCurrentChoresByGroupProvider
               .overrideWith((ref, id) => Stream.value(const <CurrentChore>[])),
@@ -3039,6 +3040,10 @@ Future<void> _pumpAfter(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 300));
 }
 
+/// The Chores tab with nothing on it: the note asks what needs doing, and has
+/// a few to press.
+final _choresAsk = find.byKey(const ValueKey('chores-start-bins'));
+
 Future<void> _setLargeSurface(WidgetTester tester) async {
   await tester.binding.setSurfaceSize(const Size(1200, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -3104,8 +3109,10 @@ class FakeGroupService implements GroupService {
   }
 
   @override
-  Future<List<GroupMemberProfile>> listMembers(String groupId) =>
-      members ?? Future.value(const []);
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async {
+    if (ResponseCacheInterceptor.inSavedOnly) throw StateError('never saved');
+    return members ?? const [];
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -3287,6 +3294,7 @@ class FakeChoreService implements ChoreService {
   @override
   Future<void> completeChore(String id,
       {String? notes,
+      String? doneBy,
       String? assignmentId,
       DateTime? completedAt,
       String? idempotencyKey}) async {
@@ -3818,10 +3826,20 @@ class FakeChoreRepository implements ChoreRepository {
   FakeChoreRepository(this._service, {this.assignedToMe = true})
       : _controller = StreamController<List<CurrentChore>>.broadcast();
 
+  /// Each due today, the reader's or whoever gets to it's.
   List<CurrentChore> _toCurrent(List<Chore> chores) => chores
       .map((c) => CurrentChore(
             chore: c,
-            dueStatus: 'unscheduled',
+            pendingAssignment: ChoreAssignment(
+              id: 'turn-${c.id}',
+              choreId: c.id,
+              userId: '',
+              status: 'pending',
+              dueDate: DateTime.now(),
+              assignedAt: DateTime.now(),
+              completedAt: null,
+            ),
+            dueStatus: 'due_today',
             assignedToMe: assignedToMe,
           ))
       .toList();
@@ -3837,11 +3855,17 @@ class FakeChoreRepository implements ChoreRepository {
   @override
   Future<ChoreCreateResult> createOfflineFirst(
     CreateChoreRequest req, {
+    List<String> subtasks = const [],
+    String? startsWith,
+    DateTime? startsOn,
     Duration syncWindow = Duration.zero,
   }) async {
     final created = await _service.createChore(req);
     return ChoreCreateResult(chore: created, synced: true);
   }
+
+  @override
+  Future<bool> hasReadChores(String groupId) async => false;
 
   @override
   Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async {
@@ -3852,35 +3876,14 @@ class FakeChoreRepository implements ChoreRepository {
   @override
   Future<void> refreshCurrentChores(String groupId) async {
     final current = await _service.listCurrentChores(groupId);
-    _controller.add(current);
+    _controller.add(_toCurrent([for (final row in current) row.chore]));
   }
 
   @override
-  Future<void> applyExternalCompletion(String groupId, String choreId) async {}
-
-  @override
-  Future<void> completeOfflineFirst(String choreId, {String? groupId}) async {
+  Future<void> completeOfflineFirst(String choreId,
+      {String? groupId, String? doneBy}) async {
     await _service.completeChore(choreId, notes: null);
   }
-
-  @override
-  Future<void> skipOfflineFirst(String choreId,
-      {String? reason, String? groupId}) async {}
-
-  @override
-  Future<void> rescheduleOfflineFirst(String choreId, DateTime dueDate,
-      {String? groupId}) async {}
-
-  @override
-  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {}
-
-  @override
-  Future<void> updateOfflineFirst(
-      Chore existing, UpdateChoreRequest req) async {}
-
-  @override
-  Future<void> deleteOfflineFirst(String choreId,
-      {required String groupId, String? name}) async {}
 
   @override
   Future<CurrentChore?> getCachedChore(String groupId, String choreId) async {
@@ -3889,32 +3892,7 @@ class FakeChoreRepository implements ChoreRepository {
   }
 
   @override
-  Future<List<ChoreSubtask>> getCachedSubtasks(String choreId) async =>
-      const [];
-
-  @override
-  Future<List<ChoreSubtask>> loadSubtasks(String choreId) async => const [];
-
-  @override
-  Future<ChoreSubtask> addSubtaskOfflineFirst(
-      String choreId, String title) async {
-    final now = DateTime.now();
-    return ChoreSubtask(
-      id: 'local-subtask',
-      choreId: choreId,
-      title: title,
-      createdAt: now,
-      updatedAt: now,
-    );
-  }
-
-  @override
-  Future<void> toggleSubtaskOfflineFirst(
-      String choreId, String subtaskId, bool completed) async {}
-
-  @override
-  Future<void> deleteSubtaskOfflineFirst(
-      String choreId, String subtaskId) async {}
+  Future<void> readSubtasks(Chore chore) async {}
 
   @override
   Future<void> drainOutboxOnce() async {}
@@ -3924,6 +3902,10 @@ class FakeChoreRepository implements ChoreRepository {
 
   @override
   void detachSse() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
 }
 
 class FakeListRepository implements ListRepository {

@@ -206,9 +206,16 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		if !q.Kinds.Away {
 			mergeKinds += " AND kind <> 'member_away'"
 		}
+		// The cleaning plan's likewise (plans/076).
+		if !q.Kinds.Cleaning {
+			mergeKinds += " AND kind NOT LIKE 'cleaning_plan_%'"
+		}
 		sources = append(sources, `(SELECT 'hc:' || hc.id::text, hc.kind, hc.title,
 		        hc.created_at, hc.actor_id, hc.group_id,
-		        CASE hc.kind WHEN 'household_edited' THEN 'group' WHEN 'section_edited' THEN 'section' ELSE 'member' END,
+		        CASE hc.kind WHEN 'household_edited' THEN 'group' WHEN 'section_edited' THEN 'section'
+		            WHEN 'cleaning_plan_started' THEN 'cleaning_plan' WHEN 'cleaning_plan_changed' THEN 'cleaning_plan'
+		            WHEN 'cleaning_plan_stopped' THEN 'cleaning_plan' WHEN 'cleaning_plan_swapped' THEN 'cleaning_plan'
+		            ELSE 'member' END,
 		        COALESCE(hc.target_user_id::text, hc.group_id::text), hc.detail, NULL::text, NULL::bigint, NULL::text,
 		        hc.target_user_id, (hc.due_on::timestamp AT TIME ZONE 'UTC'), hc.target_user_id
 		FROM (

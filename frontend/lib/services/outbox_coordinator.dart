@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:logger/logger.dart';
 
 import '../repositories/account_repository.dart';
+import '../repositories/outbox_drainer.dart'
+    show forgetLinksTo, forgetUntoldLinks;
 import '../repositories/chore_repository.dart';
 import '../repositories/finance_repository.dart';
 import '../repositories/group_repository.dart';
@@ -253,6 +255,25 @@ class OutboxCoordinator {
     return _drainNow();
   }
 
+  /// Sends everything queued, and what a sent change queues behind it (a
+  /// line's link to a dinner follows the dinner, a receipt's tick its
+  /// expense), before a moment after which the server would refuse it all:
+  /// leaving a household. Ends once nothing waits, a pass sent nothing
+  /// (offline, or the server refuses), or after [limit].
+  Future<void> sendEverythingQueued(
+      {Duration limit = const Duration(seconds: 8)}) async {
+    final clock = Stopwatch()..start();
+    for (var pass = 0; pass < 4; pass++) {
+      final waiting = await _db.outboxPendingIds();
+      final left = limit - clock.elapsed;
+      if (waiting.isEmpty || left <= Duration.zero) return;
+      await flushSession(reason: 'everything, now')
+          .timeout(left, onTimeout: () {});
+      final still = await _db.outboxPendingIds();
+      if (still.containsAll(waiting)) return;
+    }
+  }
+
   /// Tells the coordinator the router moved to [location]. Leaving a screen
   /// ends its editing session, so a pending session is flushed; navigation
   /// on a quiet app (nothing queued) does nothing.
@@ -395,10 +416,14 @@ class OutboxCoordinator {
     if (isCreate && entityId != null) {
       await _pinwallRepo.dropLinksTo(entityId);
       await _recipeRepo.dropMealLinksTo(entityId);
+      // A line for it, or ticked by its receipt, is the person's own line
+      // and tick: it stays, and no longer says what it was for.
+      await forgetLinksTo(_db, entityId);
     }
     if (isCreate && entityType != null && entityId != null) {
       await _db.deleteLocalEntity(entityType, entityId);
     }
+    if (op.type == 'updateItem') await forgetUntoldLinks(_db, op);
     await _db.deleteOutboxOp(opId);
     if (isCreate && entityId != null) {
       // Changes to what was never made can never be sent.
@@ -443,7 +468,7 @@ class OutboxCoordinator {
         case 'listItem':
           final listId = payload['listId'] as String?;
           if (listId != null) await _listRepo.refreshItems(listId);
-        case 'chore':
+        case 'chore' || 'choreSubtask' || 'choreTurn' || 'cleaningPlan':
           if (groupId != null) await _choreRepo.refreshCurrentChores(groupId);
         case 'expense':
           if (groupId != null) await _financeRepo.refreshGroup(groupId);

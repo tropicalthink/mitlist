@@ -21,11 +21,11 @@ import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/live_events.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
@@ -34,10 +34,14 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
-import '../../widgets/money_text.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
+import '../../widgets/app_divider.dart';
+import '../../utils/member_names.dart';
+import '../../widgets/whole_words.dart';
+import '../../moments/pieces/ink_strike_text.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -93,9 +97,7 @@ class _RecurringExpensesScreenState
     unawaited(sse.connect(groupId));
     _liveSub = sse.events.listen((event) {
       if (event.groupId != groupId) return;
-      if (event.type.startsWith('recurring_expense:') || event.isResync) {
-        _live.schedule(groupId);
-      }
+      if (event.changesRepeating) _live.schedule(groupId);
     });
   }
 
@@ -183,10 +185,10 @@ class _RecurringExpensesScreenState
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
-    return {
+    return shortMemberNames({
       for (final e in summary?.balances ?? const <BalanceEntry>[])
         e.userId: e.displayName,
-    };
+    });
   }
 
   Future<void> _loadMembers(String groupId, int request) async {
@@ -289,18 +291,17 @@ class _RecurringExpensesScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: MitlistAppBar(title: Text(l10n.recurringAppBarTitle)),
+      appBar: MitlistAppBar.titleText(
+        l10n.recurringAppBarTitle,
+      ),
       body: _buildBody(),
       // The empty state carries its own add button; one is enough.
       floatingActionButton:
           !_hasHousehold || _isLoading || _error != null || _items.isEmpty
               ? null
-              : AppButton(
-                  size: AppButtonSize.lg,
+              : AddButton(
+                  label: l10n.recurringAddRecurringTooltip,
                   onPressed: () => _openSheet(),
-                  text: l10n.recurringAddRecurring,
-                  icon: const AppIcon(name: 'plus'),
-                  tooltip: l10n.recurringAddRecurringTooltip,
                 ),
     );
   }
@@ -329,15 +330,7 @@ class _RecurringExpensesScreenState
   Widget _buildBodyContent() {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) {
-      return ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        itemCount: 6,
-        itemBuilder: (_, __) => const Padding(
-          padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: AppSkeleton(width: double.infinity, height: 72),
-        ),
-      );
+      return const RowsSkeleton(leading: 0);
     }
     if (_error != null) {
       return _wrapForRefresh(
@@ -373,7 +366,12 @@ class _RecurringExpensesScreenState
         ),
       );
     }
-    final divider = Theme.of(context).colorScheme.outlineVariant;
+    // What comes next first; what is paused waits at the end.
+    final items = [
+      ..._items.where((i) => i.isActive).toList()
+        ..sort((a, b) => a.nextDue.compareTo(b.nextDue)),
+      ..._items.where((i) => !i.isActive),
+    ];
     // Without an admin (D-82) only someone in a repeating expense deletes
     // it; a person who cannot is not offered it.
     final seniority =
@@ -388,31 +386,23 @@ class _RecurringExpensesScreenState
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearanceOf(context),
+        MitlistSpacing.fabClearance,
       ),
       children: [
-        AppCard(
-          variant: AppCardVariant.outlined,
-          padding: AppCardPadding.none,
-          child: Column(
-            children: [
-              for (var i = 0; i < _items.length; i++) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: divider),
-                _RecurringRow(
-                  item: _items[i],
-                  payerName: _userLabels[_items[i].payerId] ?? '',
-                  formatFrequency: _formatFrequency,
-                  onEdit: () => _openSheet(existing: _items[i]),
-                  onToggle: () => _toggleActive(_items[i]),
-                  onDelete: mayDelete(_items[i])
-                      ? () => _deleteItem(_items[i].id)
-                      : null,
-                  isSubmitting: _submittingId == _items[i].id,
-                ),
-              ],
-            ],
+        for (final (i, item) in items.indexed) ...[
+          if (i > 0) const AppDivider(),
+          _RecurringRow(
+            item: item,
+            payerName: item.payerId == me
+                ? AppLocalizations.of(context)!.activityYou
+                : _userLabels[item.payerId] ?? '',
+            formatFrequency: _formatFrequency,
+            onEdit: () => _openSheet(existing: item),
+            onToggle: () => _toggleActive(item),
+            onDelete: mayDelete(item) ? () => _deleteItem(item.id) : null,
+            isSubmitting: _submittingId == item.id,
           ),
-        ),
+        ],
       ],
     );
   }
@@ -502,12 +492,7 @@ class _RecurringRow extends StatelessWidget {
       ink: true,
       onTap: isSubmitting ? null : onEdit,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          MitlistSpacing.md,
-          MitlistSpacing.sm,
-          MitlistSpacing.xs,
-          MitlistSpacing.sm,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
         child: Row(
           children: [
             Expanded(
@@ -521,20 +506,19 @@ class _RecurringRow extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Expanded(
-                          child: Text(
+                          child: WholeWords(
                             item.description,
                             style: textTheme.bodyLarge?.copyWith(
                               color: isActive ? scheme.onSurface : muted,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: InkStrikeText.linesFor(context),
                           ),
                         ),
                         const SizedBox(width: MitlistSpacing.sm),
-                        MoneyText(
+                        Text(
                           formatCurrency(item.amount, item.currency),
                           maxLines: 1,
-                          style: MitlistTypography.money(
+                          style: MitlistTypography.figure(
                             color: isActive ? scheme.onSurface : muted,
                           ),
                         ),
@@ -547,13 +531,6 @@ class _RecurringRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(color: muted),
                     ),
-                    if (item.splitEveryone == true)
-                      Text(
-                        l10n.recurringSplitEveryone,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(color: muted),
-                      ),
                   ],
                 ),
               ),
@@ -615,7 +592,8 @@ class _RecurringRow extends StatelessWidget {
     if (diff == 0) return l10n.expenseToday;
     if (diff == 1) return l10n.recurringTomorrow;
     if (diff == -1) return l10n.expenseYesterday;
-    return d.year == today.year
+    // The year only where it could be another one.
+    return diff.abs() < 300
         ? DateFormat.MMMd().format(date)
         : DateFormat.yMMMd().format(date);
   }

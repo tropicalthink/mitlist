@@ -332,6 +332,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	get("/groups/{id}/weekly-summary", "?tz=Europe%2FBerlin")
 	get("/groups/invites/{code}", "")
 	get("/invites/{code}/preview", "")
+	get("/invites/{code}/card", "")
 	get("/groups/{groupID}/grocery/graph", "?since_version=0")
 	get("/lists", inG+page)
 	get("/lists/sync", inG)
@@ -354,7 +355,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	get("/recurring-expenses", inG+page)
 	get("/recurring-expenses/{id}", "")
 	get("/chores", inG+page)
-	get("/chores/current", inG+"&limit=100&offset=0&due_soon_days=7&include=handoffs")
+	get("/chores/current", inG+"&limit=100&offset=0&due_soon_days=7&include=handoffs,plan,cleaning")
 	get("/chores/load", inG+"&days=30")
 	get("/chores/away", inG+"&include=ended")
 	get("/chores/{id}", "")
@@ -590,7 +591,17 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	add("PATCH /chores/{id}", "", func() any { return map[string]any{"name": uniq("bins out")} }, newChore)
 	add("POST /chores/{id}/complete", "", is(map[string]any{}), newChore)
 	add("POST /chores/{id}/undo", "", nil, func() { newChore(); make1("POST", "/chores/"+h.ids["chore"]+"/complete", map[string]any{}, h.ownerTok) })
+	newThanks := func() {
+		newChore()
+		make1("POST", "/chores/"+h.ids["chore"]+"/complete?done_by="+h.member.String(), map[string]any{}, h.ownerTok)
+		var turn string
+		require.NoError(t, r.pool.QueryRow(context.Background(), "SELECT id::text FROM chore_assignments WHERE chore_id = $1 AND status = 'completed'", h.ids["chore"]).Scan(&turn))
+		h.ids["turn"] = turn
+	}
+	add("PUT /chores/{id}/turns/{turn_id}/thanks", "", nil, newThanks)
+	add("DELETE /chores/{id}/turns/{turn_id}/thanks", "", nil, newThanks)
 	add("POST /chores/{id}/skip", "", is(map[string]any{"skip_reason": "away"}), newChore)
+	add("POST /chores/{id}/offer", "", is(map[string]any{"kind": "put_away", "yes": false}), newChore)
 	add("POST /chores/{id}/rotate", "", is(map[string]any{}), func() {
 		newChore()
 		_, err := r.pool.Exec(context.Background(), "DELETE FROM chore_assignments WHERE chore_id = $1", h.ids["chore"])
@@ -612,6 +623,19 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	add("DELETE /chores/away", inG, nil, func() {
 		make1("PUT", "/chores/away", map[string]any{"group_id": g, "starts_on": local.AddDate(0, 0, 10).Format("2006-01-02"), "ends_on": local.AddDate(0, 0, 12).Format("2006-01-02")}, h.ownerTok)
 	})
+	// The cleaning plan, made with the household.
+	startPlan := func() { make1("PUT", "/cleaning-plans/"+h.ids["plan"], map[string]any{"group_id": g}, h.ownerTok) }
+	swap := func() any {
+		return map[string]any{"week_on": local.AddDate(0, 0, 7).Format("2006-01-02"), "a": h.owner.String(), "b": h.member.String()}
+	}
+	newSwap := func() { startPlan(); h.ids["swap"] = uuid.NewString() }
+	add("PUT /cleaning-plans/{id}", "", func() any { n++; return map[string]any{"group_id": g, "share": n%2 == 0} }, startPlan)
+	add("PUT /cleaning-plans/{id}/swaps/{swap_id}", "", swap, newSwap)
+	add("DELETE /cleaning-plans/{id}/swaps/{swap_id}", "", nil, func() {
+		newSwap()
+		make1("PUT", "/cleaning-plans/"+h.ids["plan"]+"/swaps/"+h.ids["swap"], swap(), h.ownerTok)
+	})
+	add("DELETE /cleaning-plans/{id}", "", nil, startPlan)
 	template := func() any {
 		return map[string]any{"group_id": g, "name": uniq("weekly reset"), "frequency": "weekly", "rotation_type": "rotate", "period_interval": 1, "assignment_type": "round_robin"}
 	}
@@ -824,6 +848,19 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	}, noToken)
 	add("POST /auth/token/refresh", "", func() any { return map[string]any{"refresh_token": str("refresh_token")} }, newSession, noToken)
 	add("POST /auth/logout", "", func() any { return map[string]any{"refresh_token": str("refresh_token")} }, newSession, as(func() string { return str("access_token") }))
+	// Going on as the same person on another device.
+	handover := ""
+	ask := func() {
+		newSession()
+		handover, _ = make1("POST", "/auth/handover", nil, str("access_token"))["code"].(string)
+	}
+	theCode := func() any { return map[string]any{"code": handover} }
+	asGuest := as(func() string { return str("access_token") })
+	add("POST /auth/handover", "", nil, newSession, asGuest)
+	add("POST /auth/handover/look", "", theCode, ask, noToken)
+	add("POST /auth/handover/take", "", theCode, ask, noToken)
+	add("POST /auth/handover/taken", "", theCode, ask, asGuest)
+	add("POST /auth/sign-out-others", "", func() any { return map[string]any{"refresh_token": str("refresh_token")} }, newSession, asGuest)
 	add("POST /auth/device-tokens", "", is(map[string]any{"platform": "android", "token": "speed-fcm-token-0123456789"}), nil)
 	add("POST /auth/integration-credentials", "", func() any {
 		return map[string]any{"name": uniq("HA"), "group_ids": []string{g}, "scopes": []string{"lists:read"}}

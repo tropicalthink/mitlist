@@ -158,6 +158,9 @@ void main() {
 
     expect(savedMs, lessThanOrEqualTo(16));
     expect(freshMs, lessThanOrEqualTo(_latency.inMilliseconds + 16));
-    await tester.pump(const Duration(seconds: 2));
+    // What was read is sent, then counted anew.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 2));
+    }
   });
 }

@@ -120,6 +120,8 @@ var laws = []string{
 		UNION ALL SELECT 'a turn ' || a.status || ' ' || c.name AS what FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE c.group_id = m.group_id AND m.user_id IN (a.user_id, a.handed_from)
 			AND NOT EXISTS (SELECT 1 FROM chore_completions d WHERE d.assignment_id = a.id AND d.completed_at >= m.left_at - interval '2 seconds')
 		UNION ALL SELECT 'a done chore ' || d.id::text AS what FROM chore_completions d WHERE d.group_id = m.group_id AND d.completed_by = m.user_id AND d.completed_at < m.left_at - interval '2 seconds'
+		UNION ALL SELECT 'thanks for ' || t.assignment_id::text AS what FROM chore_thanks t WHERE t.group_id = m.group_id AND t.user_id = m.user_id AND t.created_at < m.left_at - interval '2 seconds'
+		UNION ALL SELECT 'a tick ' || s.title AS what FROM chore_subtasks s JOIN chores c ON c.id = s.chore_id WHERE c.group_id = m.group_id AND s.ticked_by = m.user_id AND s.updated_at < m.left_at - interval '2 seconds'
 		UNION ALL SELECT 'a rotation ' || c.name AS what FROM chores c WHERE c.group_id = m.group_id AND c.assignment_config::text LIKE '%' || m.user_id || '%'
 		UNION ALL SELECT 'a dinner ' || p.id::text AS what FROM meal_plans p WHERE p.group_id = m.group_id AND m.user_id IN (p.cook_user_id, p.created_by)
 		UNION ALL SELECT 'a cook ' || k.id::text AS what FROM recipe_cooks k WHERE k.group_id = m.group_id AND k.user_id = m.user_id AND k.created_at < m.left_at - interval '2 seconds'
@@ -135,10 +137,16 @@ var laws = []string{
 		" AND NOT EXISTS (SELECT 1 FROM group_memberships m JOIN users u ON u.id = m.user_id WHERE m.group_id = g.id AND u.deleted_at IS NOT NULL)",
 	`SELECT 'money of someone who never lived there ' || x.u FROM (SELECT group_id g, payer_id u FROM expenses UNION SELECT group_id, user_id FROM splits UNION SELECT group_id, from_user_id FROM settlements UNION SELECT group_id, to_user_id FROM settlements) x
 		WHERE NOT EXISTS (SELECT 1 FROM group_memberships m WHERE m.group_id = x.g AND m.user_id = x.u)`,
-	"SELECT 'an open turn of someone who left: ' || c.name || ' ' || a.user_id FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE a.status = 'pending' AND NOT " + fmt.Sprintf(lives, "c.group_id", "a.user_id"),
+	// An area of the cleaning plan is given on by whoever reads it next, or
+	// the job: home.plan holds that nobody ever sees it with them.
+	"SELECT 'an open turn of someone who left: ' || c.name || ' ' || a.user_id FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE a.status = 'pending' AND c.plan_id IS NULL AND NOT " + fmt.Sprintf(lives, "c.group_id", "a.user_id"),
 	"SELECT 'two open turns at one moment: ' || c.name || ' ' || a.due_date FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE a.status = 'pending' GROUP BY c.name, a.due_date HAVING COUNT(*) > 1",
 	"SELECT 'a turn finished twice: ' || assignment_id FROM chore_completions GROUP BY assignment_id HAVING COUNT(*) > 1",
 	"SELECT 'finished without a completion: ' || a.id FROM chore_assignments a WHERE a.status = 'completed' AND NOT EXISTS (SELECT 1 FROM chore_completions d WHERE d.assignment_id = a.id)",
+	"SELECT 'thanks for a turn that is not done, or to oneself: ' || t.assignment_id FROM chore_thanks t WHERE NOT EXISTS (SELECT 1 FROM chore_completions d WHERE d.assignment_id = t.assignment_id AND d.group_id = t.group_id AND d.completed_by <> t.user_id)",
+	"SELECT 'ended without saying what was ticked: ' || a.id FROM chore_assignments a WHERE a.status IN ('completed', 'skipped') AND a.ticks IS NULL",
+	"SELECT 'an open turn has ended ticks: ' || a.id FROM chore_assignments a WHERE a.status = 'pending' AND a.ticks IS NOT NULL",
+	"SELECT 'a tick from before its turn: ' || s.title FROM chore_subtasks s JOIN chore_assignments a ON a.chore_id = s.chore_id WHERE s.completed AND a.status IN ('completed', 'skipped') AND a.completed_at > s.updated_at + interval '2 seconds'",
 	"SELECT 'a completion of an open turn: ' || a.id FROM chore_assignments a JOIN chore_completions d ON d.assignment_id = a.id WHERE a.status = 'pending'",
 	"SELECT 'an open line claimed by someone who left: ' || i.name FROM list_items i JOIN lists l ON l.id = i.list_id WHERE i.claimed_by IS NOT NULL AND NOT i.checked AND i.deleted_at IS NULL AND NOT " + fmt.Sprintf(lives, "l.group_id", "i.claimed_by"),
 	"SELECT 'a dinner to be cooked by someone who left: ' || p.id FROM meal_plans p WHERE p.date > now() AND p.cook_user_id IS NOT NULL AND NOT " + fmt.Sprintf(lives, "p.group_id", "p.cook_user_id"),

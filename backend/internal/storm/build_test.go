@@ -64,13 +64,42 @@ import (
 // "go build -overlay" so that no source file changes: its clock can be
 // moved, and its jobs run when told to instead of on their schedule.
 
-var apiBinary = sync.OnceValues(buildAPI)
-
-func buildAPI() (string, error) {
+var apiBinary = sync.OnceValues(func() (string, error) {
 	src := os.Getenv("STORM_SRC")
 	if src == "" {
 		src = "../.."
 	}
+	return buildAPI(src)
+})
+
+var oldTree string
+
+// oldAPIBinary is the server of the release STORM_OLD names, by its tag.
+var oldAPIBinary = sync.OnceValues(func() (string, error) {
+	tag := os.Getenv("STORM_OLD")
+	dir, err := os.MkdirTemp("", "mitlist-storm-old-")
+	if err != nil {
+		return "", err
+	}
+	// The server reads its migrations from where it was built, so its tree
+	// stays as long as it runs.
+	oldTree = dir
+	root, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return "", fmt.Errorf("find the repository: %w", err)
+	}
+	tree := filepath.Join(dir, "tree.tar")
+	archive := exec.Command("git", "-C", strings.TrimSpace(string(root)), "archive", "-o", tree, tag, "backend", "contracts") //nolint:gosec // our own tag
+	if out, err := archive.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("the server of %s: %w: %s", tag, err, out)
+	}
+	if out, err := exec.Command("tar", "-x", "-f", tree, "-C", dir).CombinedOutput(); err != nil { //nolint:gosec // our own file
+		return "", fmt.Errorf("the server of %s: %w: %s", tag, err, out)
+	}
+	return buildAPI(filepath.Join(dir, "backend"))
+})
+
+func buildAPI(src string) (string, error) {
 	src, err := filepath.Abs(src)
 	if err != nil {
 		return "", err
@@ -134,6 +163,14 @@ func buildAPI() (string, error) {
 	}
 	if letters := filepath.Join(src, "internal/services/letters.go"); exists(letters) {
 		if err := patch(letters, "letterPoll    = 5 * time.Second", "letterPoll    = 30 * time.Millisecond"); err != nil {
+			return "", err
+		}
+	}
+	// Pushes to phones go to whoever STORM_FCM names (post_test.go).
+	if fcm := filepath.Join(src, "internal/services/push/fcm.go"); exists(fcm) {
+		if err := patch(fcm,
+			"import (\n", "import (\n\t\"cmp\"\n\t\"os\"\n",
+			"fmt.Sprintf(\"https://fcm.googleapis.com/v1/", "fmt.Sprintf(cmp.Or(os.Getenv(\"STORM_FCM\"), \"https://fcm.googleapis.com\")+\"/v1/"); err != nil {
 			return "", err
 		}
 	}
@@ -220,6 +257,12 @@ func TestMain(m *testing.M) {
 	if os.Getenv("MITLIST_STORM") == "1" {
 		if bin, err := apiBinary(); err == nil {
 			_ = os.RemoveAll(filepath.Dir(bin))
+		}
+		if os.Getenv("STORM_OLD") != "" {
+			if bin, err := oldAPIBinary(); err == nil {
+				_ = os.RemoveAll(filepath.Dir(bin))
+			}
+			_ = os.RemoveAll(oldTree)
 		}
 	}
 	os.Exit(code)

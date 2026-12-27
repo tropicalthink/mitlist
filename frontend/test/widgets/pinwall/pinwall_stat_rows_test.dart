@@ -30,7 +30,7 @@ Future<void> _pump(
   List<CurrentChore> chores = const [],
   FinanceSummary? finance,
   List<ItemList> lists = const [],
-  Map<String, ({int open, int total})> itemCounts = const {},
+  Map<String, ListCounts> itemCounts = const {},
   String currency = 'USD',
 }) async {
   await tester.pumpWidget(
@@ -72,7 +72,7 @@ Future<void> _pump(
   await tester.pump();
 }
 
-CurrentChore _overdueChore({
+CurrentChore _waitingChore({
   String id = 'chore-1',
   DateTime? due,
   bool mine = true,
@@ -93,7 +93,7 @@ CurrentChore _overdueChore({
         id: 'assignment-1',
         choreId: id,
         userId: 'user-1',
-        dueDate: due ?? _now.subtract(const Duration(days: 2)),
+        dueDate: due ?? DateTime.now().subtract(const Duration(days: 2)),
         status: 'pending',
         assignedAt: _now,
         completedAt: null,
@@ -151,44 +151,17 @@ const _callerOwes = FinanceSummary(
 
 void main() {
   group('PinwallStatRow', () {
-    testWidgets('tile style renders label, value, and caption', (tester) async {
+    testWidgets('renders label, subtitle, and value stacked', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: PinwallStatRow(
-              style: PinwallStatRowStyle.tile,
-              icon: Icons.receipt_outlined,
-              label: 'Balance',
-              value: '+\$25',
-              subtitle: 'Owed to you',
-              accent: Colors.green,
-              ink: _ink,
-              muted: _muted,
-              onTap: () {},
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text('Balance'), findsOneWidget);
-      expect(find.text('+\$25'), findsOneWidget);
-      expect(find.text('Owed to you'), findsOneWidget);
-    });
-
-    testWidgets('indexCard style renders label, subtitle, and value stacked',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PinwallStatRow(
-              style: PinwallStatRowStyle.indexCard,
               icon: Icons.receipt_outlined,
               label: 'Balance',
               value: '+\$25',
               subtitle: 'Open',
               accent: Colors.green,
               ink: _ink,
-              muted: _muted,
               onTap: () {},
             ),
           ),
@@ -198,86 +171,91 @@ void main() {
       expect(find.text('Balance'), findsOneWidget);
       expect(find.text('Open'), findsOneWidget);
       expect(find.text('+\$25'), findsOneWidget);
-      // indexCard style has no trailing chevron.
-      expect(find.byIcon(Icons.chevron_right), findsNothing);
     });
   });
 
   group('PinwallChoresStatRow', () {
-    testWidgets('tile style shows the count and the overdue caption',
+    testWidgets('shows how many are on you, and that they are due',
         (tester) async {
       await _pump(
         tester,
         const PinwallChoresStatRow(
           groupId: _groupId,
-          style: PinwallStatRowStyle.tile,
           ink: _ink,
-          muted: _muted,
         ),
-        chores: [_overdueChore()],
+        chores: [_waitingChore()],
       );
 
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('1 overdue'), findsOneWidget);
+      expect(find.text('due'), findsOneWidget);
     });
 
-    testWidgets('indexCard style splits count and overdue subtitle',
-        (tester) async {
+    testWidgets('splits the count and its words', (tester) async {
       await _pump(
         tester,
         const PinwallChoresStatRow(
           groupId: _groupId,
-          style: PinwallStatRowStyle.indexCard,
           ink: _ink,
-          muted: _muted,
         ),
-        chores: [_overdueChore()],
+        chores: [_waitingChore()],
       );
 
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('1 overdue'), findsOneWidget);
+      expect(find.text('due'), findsOneWidget);
     });
   });
 
   group('PinwallChoresStatRow counts only what is on the caller', () {
-    testWidgets('a flatmate\'s overdue chore is not on you', (tester) async {
+    testWidgets('one that has waited for weeks is whoever\'s by now',
+        (tester) async {
       await _pump(
         tester,
         const PinwallChoresStatRow(
           groupId: _groupId,
-          style: PinwallStatRowStyle.tile,
           ink: _ink,
-          muted: _muted,
         ),
-        chores: [_overdueChore(mine: false)],
+        chores: [
+          _waitingChore(due: DateTime.now().subtract(const Duration(days: 20))),
+        ],
+      );
+
+      expect(find.text('0'), findsOneWidget);
+    });
+
+    testWidgets('a flatmate\'s chore is not on you', (tester) async {
+      await _pump(
+        tester,
+        const PinwallChoresStatRow(
+          groupId: _groupId,
+          ink: _ink,
+        ),
+        chores: [_waitingChore(mine: false)],
       );
 
       expect(find.text('0'), findsOneWidget);
       expect(find.text('Nothing on you'), findsOneWidget);
     });
 
-    testWidgets('due today and overdue both count', (tester) async {
+    testWidgets('one of today and one that has waited both count',
+        (tester) async {
       final now = DateTime.now();
       await _pump(
         tester,
         const PinwallChoresStatRow(
           groupId: _groupId,
-          style: PinwallStatRowStyle.tile,
           ink: _ink,
-          muted: _muted,
         ),
         chores: [
-          _overdueChore(),
-          _overdueChore(
+          _waitingChore(),
+          _waitingChore(
             id: 'chore-2',
             due: DateTime(now.year, now.month, now.day, 12),
           ),
         ],
       );
 
-      // Both count; the caption leads with the overdue one.
       expect(find.text('2'), findsOneWidget);
-      expect(find.text('1 overdue'), findsOneWidget);
+      expect(find.text('due'), findsOneWidget);
     });
   });
 
@@ -289,7 +267,6 @@ void main() {
         const PinwallFinanceStatRow(
           groupId: _groupId,
           currentUserId: _caller,
-          style: PinwallStatRowStyle.tile,
           ink: _ink,
           muted: _muted,
         ),
@@ -309,7 +286,6 @@ void main() {
         const PinwallFinanceStatRow(
           groupId: _groupId,
           currentUserId: 'user-2',
-          style: PinwallStatRowStyle.tile,
           ink: _ink,
           muted: _muted,
         ),
@@ -321,14 +297,12 @@ void main() {
       expect(find.text('Owed to you'), findsOneWidget);
     });
 
-    testWidgets('indexCard style splits the amount and its direction',
-        (tester) async {
+    testWidgets('splits the amount and its direction', (tester) async {
       await _pump(
         tester,
         const PinwallFinanceStatRow(
           groupId: _groupId,
           currentUserId: _caller,
-          style: PinwallStatRowStyle.indexCard,
           ink: _ink,
           muted: _muted,
         ),
@@ -345,7 +319,6 @@ void main() {
       const row = PinwallFinanceStatRow(
         groupId: _groupId,
         currentUserId: _caller,
-        style: PinwallStatRowStyle.tile,
         ink: _ink,
         muted: _muted,
       );
@@ -379,9 +352,7 @@ void main() {
         tester,
         const PinwallListsStatRow(
           groupId: _groupId,
-          style: PinwallStatRowStyle.tile,
           ink: _ink,
-          muted: _muted,
         ),
         lists: [
           _list('list-1'),
@@ -389,9 +360,9 @@ void main() {
           _list('list-3', archived: true),
         ],
         itemCounts: {
-          'list-1': (open: 3, total: 5),
-          'list-2': (open: 2, total: 2),
-          'list-3': (open: 7, total: 7),
+          'list-1': (open: 3, total: 5, touched: null),
+          'list-2': (open: 2, total: 2, touched: null),
+          'list-3': (open: 7, total: 7, touched: null),
         },
       );
 
@@ -399,17 +370,15 @@ void main() {
       expect(find.text('items left'), findsOneWidget);
     });
 
-    testWidgets('indexCard style splits count and caption', (tester) async {
+    testWidgets('splits count and caption', (tester) async {
       await _pump(
         tester,
         const PinwallListsStatRow(
           groupId: _groupId,
-          style: PinwallStatRowStyle.indexCard,
           ink: _ink,
-          muted: _muted,
         ),
         lists: [_list('list-1')],
-        itemCounts: {'list-1': (open: 1, total: 4)},
+        itemCounts: {'list-1': (open: 1, total: 4, touched: null)},
       );
 
       expect(find.text('1'), findsOneWidget);
@@ -420,16 +389,14 @@ void main() {
         (tester) async {
       const row = PinwallListsStatRow(
         groupId: _groupId,
-        style: PinwallStatRowStyle.tile,
         ink: _ink,
-        muted: _muted,
       );
 
       await _pump(
         tester,
         row,
         lists: [_list('list-1')],
-        itemCounts: {'list-1': (open: 0, total: 4)},
+        itemCounts: {'list-1': (open: 0, total: 4, touched: null)},
       );
       expect(find.text('All done'), findsOneWidget);
 

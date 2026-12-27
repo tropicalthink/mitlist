@@ -84,6 +84,9 @@ type CalendarChore struct {
 	AssignmentID uuid.UUID `json:"assignment_id"`
 	UserID       uuid.UUID `json:"user_id"`
 	Status       string    `json:"status"`
+	// CleaningPlanID marks the reader's areas of the cleaning plan, on the day
+	// their week begins (plans/076); ChoreID is the first of them.
+	CleaningPlanID *uuid.UUID `json:"cleaning_plan_id,omitempty"`
 }
 
 // CalendarRecurringExpense holds recurring-expense-specific calendar data.

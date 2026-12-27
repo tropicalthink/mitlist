@@ -7,12 +7,13 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_bottom_sheet.dart';
-import '../../widgets/app_icon.dart';
 import '../../widgets/brand/squirrel_act.dart';
 import '../../widgets/brand/squirrel_motion.dart';
 import '../../widgets/spinner.dart';
 import 'smart_capture_flow.dart'
     if (dart.library.js_interop) 'smart_capture_deferred.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
 
 /// Asks whether to take a photo or pick one from the gallery.
 Future<ImageSource?> pickCaptureSource(
@@ -24,17 +25,18 @@ Future<ImageSource?> pickCaptureSource(
   return showAppBottomSheet<ImageSource>(
     context: context,
     title: title,
-    body: Column(
-      mainAxisSize: MainAxisSize.min,
+    body: RowGroup(
       children: [
-        ListTile(
-          leading: const AppIcon(name: 'camera'),
-          title: Text(l10n.scanTakePhoto),
+        LinkRow(
+          icon: 'camera',
+          label: l10n.scanTakePhoto,
+          chevron: false,
           onTap: () => Navigator.of(context).pop(ImageSource.camera),
         ),
-        ListTile(
-          leading: const AppIcon(name: 'image'),
-          title: Text(l10n.scanChooseFromGallery),
+        LinkRow(
+          icon: 'image',
+          label: l10n.scanChooseFromGallery,
+          chevron: false,
           onTap: () => Navigator.of(context).pop(ImageSource.gallery),
         ),
       ],

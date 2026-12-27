@@ -100,7 +100,8 @@ void main() {
   // and larger text make them on a phone.
   testWidgets('a word wider than its card is written smaller, not broken',
       (tester) async {
-    await _open(tester, const [], names: ['Boodschappen'], width: 360);
+    // The first list leads as wide as the page; the second is a card.
+    await _open(tester, const [], names: ['Food', 'Boodschappen'], width: 360);
     final title = tester.renderObject<RenderParagraph>(find.descendant(
         of: find.text('Boodschappen'), matching: find.byType(RichText)));
     expect(title.size.height, lessThan(24), reason: 'one line');

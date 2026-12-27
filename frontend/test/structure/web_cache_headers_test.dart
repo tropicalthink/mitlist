@@ -45,7 +45,7 @@ void main() {
   });
 
   test('the page and the app\'s own files are checked again on every load', () {
-    expect(blocks['= /index.html'], contains('no-store'));
+    expect(blocks[r'~ ^/index(_canvaskit)?\.html$'], contains('no-store'));
     expect(blocks['/'], contains('Cache-Control "no-cache"'));
   });
 
@@ -77,6 +77,17 @@ void main() {
       expect(image, contains('''MITLIST_FRAME_ANCESTORS="'self'"'''),
           reason: '$file: without a value nginx would not start');
       expect(image, contains('MITLIST_HSTS=""'), reason: file);
+    }
+  });
+
+  test('the web server can put everyone back on Flutter\'s own engine', () {
+    expect(conf, contains(r'rewrite ^/index\.html$ $mitlist_page;'));
+    expect(conf, contains('/index_canvaskit.html;'));
+    // An invite's link gives the page without going through the address above.
+    expect(conf, contains(r'try_files $mitlist_page =404;'));
+    for (final file in ['Dockerfile.prod', '../selfhost/Dockerfile']) {
+      expect(File(file).readAsStringSync(), contains('MITLIST_WEB_ENGINE=own'),
+          reason: file);
     }
   });
 

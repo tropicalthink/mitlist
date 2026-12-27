@@ -507,3 +507,35 @@ func TestChoreReminder_UndeliverablePushIsSettled(t *testing.T) {
 	assert.Len(t, inbox.sent, 1)
 	assert.True(t, store.sent[turn.AssignmentID])
 }
+
+// An area shared by two is one turn: both hear of it, once.
+func TestChoreReminder_AnAreaIsToldToBothWhoShareIt(t *testing.T) {
+	const zone = "Europe/Berlin"
+	group, jo, sam := uuid.New(), uuid.New(), uuid.New()
+	today := householdDay(zone, 2027, time.March, 1)
+	kitchen := turnDue(jo, group, "Kitchen", today.AddDate(0, 0, 6), zone)
+	kitchen.Area = true
+	shared := kitchen
+	shared.UserID = sam
+	store := newFakeChoreTurns(turnDue(jo, group, "Bins", today.Add(12*time.Hour), zone), kitchen, shared)
+	inbox := &reminderInbox{}
+	job := &ChoreReminder{repo: everyTurn{store}, dispatcher: inbox, log: logger.New("test")}
+	job.RunAt(today.Add(9 * time.Hour))
+	job.RunAt(today.Add(10 * time.Hour))
+
+	require.Len(t, inbox.sent, 2)
+	said := map[uuid.UUID]string{}
+	for _, s := range inbox.sent {
+		said[s.users[0]] = s.body
+	}
+	assert.Equal(t, "Bins. Yours from today: Kitchen", said[jo])
+	assert.Equal(t, "Yours from today: Kitchen", said[sam])
+}
+
+// everyTurn has the areas too, which the store picks by the day their week
+// begins.
+type everyTurn struct{ *fakeChoreTurns }
+
+func (f everyTurn) ListUnremindedTurns(ctx context.Context, _ time.Time) ([]choreTurn, error) {
+	return f.fakeChoreTurns.ListUnremindedTurns(ctx, time.Now().AddDate(10, 0, 0))
+}

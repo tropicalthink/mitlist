@@ -3,7 +3,9 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/chore_provider.dart';
@@ -13,6 +15,8 @@ import 'package:mitlist/providers/ripple_provider.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/screens/chores/chores_screen.dart';
 import 'package:mitlist/storage/app_database.dart' show AppDatabase;
+import 'package:mitlist/utils/chore_turn.dart';
+import 'package:mitlist/utils/chore_words.dart';
 import 'package:mitlist/utils/ripples.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,7 +50,7 @@ CurrentChore _handed(String id, String name, DateTime until,
 
 /// Answers for the first household only; the other's server is unreachable.
 class _OneHousehold extends OfflineChoreService {
-  _OneHousehold(List<MemberAway> away) : super(load: const [], away: away);
+  _OneHousehold(List<MemberAway> away) : super(away: away);
 
   @override
   Future<List<MemberAway>?> listAway(String groupId) async =>
@@ -55,7 +59,7 @@ class _OneHousehold extends OfflineChoreService {
 
 /// Away until the reader says they are back.
 class _BackEarly extends OfflineChoreService {
-  _BackEarly(MemberAway mine) : super(load: const [], away: [mine]);
+  _BackEarly(MemberAway mine) : super(away: [mine]);
 
   bool _back = false;
 
@@ -83,7 +87,6 @@ void main() {
       await h.pump(
         tester,
         chores: [_handed('c1', 'Bins', until)],
-        load: const [],
         mode: mode,
         wrap: reduce
             ? (child) => Builder(
@@ -104,8 +107,10 @@ void main() {
 
   testWidgets('further ahead, the line names the date', (tester) async {
     final until = today.add(const Duration(days: 12));
-    await h
-        .pump(tester, chores: [_handed('c1', 'Bins', until)], load: const []);
+    await h.pump(
+      tester,
+      chores: [_handed('c1', 'Bins', until)],
+    );
     expect(
       find.text(h.l10n
           .momentAwayHandedDate('Aylin', DateFormat.MMMd('en').format(until))),
@@ -113,12 +118,30 @@ void main() {
     );
   });
 
+  test('a shortened month at the end of the sentence has one full stop',
+      () async {
+    await initializeDateFormatting('fr');
+    final line = choreHandedLine(
+      lookupAppLocalizations(const Locale('fr')),
+      ChoreTurn.of(_handed('c1', 'Bins', DateTime(2027, 1, 4)),
+          me: theoId, now: DateTime(2026, 12, 26)),
+      ChorePeople(
+          me: theoId, fullNames: const {theoId: 'Theo', aylinId: 'Aylin'}),
+      now: DateTime(2026, 12, 26),
+    );
+    expect(line, endsWith('jusqu’au 4 janv.'));
+    expect(line, isNot(contains('..')));
+  });
+
   testWidgets('a turn passed on because someone left says nothing more',
       (tester) async {
-    await h.pump(tester, chores: [
-      _handed('c1', 'Bins', today.add(const Duration(days: 3)),
-          reason: 'leaving'),
-    ], load: const []);
+    await h.pump(
+      tester,
+      chores: [
+        _handed('c1', 'Bins', today.add(const Duration(days: 3)),
+            reason: 'leaving'),
+      ],
+    );
     expect(find.textContaining('this one’s yours'), findsNothing);
   });
 
@@ -126,7 +149,6 @@ void main() {
     final until = today.add(const Duration(days: 3));
     await h.pump(tester,
         chores: [_handed('c1', 'Mülleimer', until)],
-        load: const [],
         locale: const Locale('de'),
         size: const Size(360, 800));
     expect(
@@ -146,8 +168,7 @@ void main() {
       handed: 2,
     );
     final chores = [houseChore('c1', 'Bins', mine: true)];
-    await h.pump(tester,
-        chores: chores, load: const [], away: [ended], userId: 'me');
+    await h.pump(tester, chores: chores, away: [ended], userId: 'me');
     expect(find.text(h.l10n.momentAwayBack), findsOneWidget);
 
     // The next visit, with what this one remembered.
@@ -158,11 +179,7 @@ void main() {
     };
     await tester.pumpWidget(const SizedBox());
     await h.pump(tester,
-        chores: chores,
-        load: const [],
-        away: [ended],
-        userId: 'me',
-        prefs: kept);
+        chores: chores, away: [ended], userId: 'me', prefs: kept);
     expect(find.text(h.l10n.momentAwayBack), findsNothing);
   });
 
@@ -171,7 +188,6 @@ void main() {
     final until = today.add(const Duration(days: 3));
     await h.pump(tester,
         chores: [houseChore('c1', 'Bins', mine: true)],
-        load: const [],
         userId: 'me',
         overrides: [
           choreServiceProviderAsync.overrideWith((ref) async => _BackEarly(
@@ -238,7 +254,6 @@ void main() {
       (tester) async {
     await h.pump(tester,
         chores: [houseChore('c1', 'Bins', mine: true)],
-        load: const [],
         userId: 'me',
         away: [
           MemberAway(
@@ -250,6 +265,37 @@ void main() {
     expect(find.text(h.l10n.momentAwayBack), findsNothing);
   });
 
+  testWidgets('a housemate the note says is away is not told a second time',
+      (tester) async {
+    final until = today.add(const Duration(days: 5));
+    final away = [
+      MemberAway(userId: aylinId, startsOn: today, endsOn: until),
+    ];
+    final line =
+        h.l10n.choreAwayOne('Aylin', DateFormat.MMMd('en').format(until));
+    final now = DateTime.now();
+    await h.pump(tester,
+        chores: [
+          rhythmChore('c1', 'Bins',
+              turn: ChoreAssignment(
+                id: 'a1',
+                choreId: 'c1',
+                userId: 'me',
+                status: 'pending',
+                dueDate: DateTime(now.year, now.month, now.day, 12),
+                assignedAt: now,
+                completedAt: null,
+                handedFrom: aylinId,
+                handedReason: 'away',
+                awayEndsOn: until,
+              )),
+        ],
+        away: away,
+        userId: 'me');
+    expect(h.note(tester).join(' '), contains('Aylin’s away'));
+    expect(find.text(line), findsNothing);
+  });
+
   group('time away that no longer holds', () {
     final until = today.add(const Duration(days: 5));
     Future<void> visit(WidgetTester tester, List<MemberAway> away,
@@ -257,7 +303,6 @@ void main() {
         h.pump(
           tester,
           chores: [houseChore('c1', 'Bins', mine: true)],
-          load: const [],
           away: away,
           userId: 'me',
           prefs: {
@@ -339,7 +384,6 @@ void main() {
     );
     await h.pump(tester,
         chores: [houseChore('c1', 'Bins', mine: true)],
-        load: const [],
         userId: 'me',
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
@@ -381,7 +425,7 @@ void main() {
 }
 
 class _AwayByGroup extends OfflineChoreService {
-  _AwayByGroup(this.byGroup) : super(load: const []);
+  _AwayByGroup(this.byGroup) : super();
   final Map<String, List<MemberAway>> byGroup;
 
   @override

@@ -54,9 +54,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonClear => 'Clear';
 
   @override
-  String get commonSkip => 'Skip';
-
-  @override
   String get commonChange => 'Change';
 
   @override
@@ -208,10 +205,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeAssistantRevokedSuccess => 'Home Assistant connection revoked';
 
   @override
-  String get homeAssistantLoadFailed =>
-      'Could not load Home Assistant connections.';
-
-  @override
   String get homeAssistantReadOnly => 'Read only';
 
   @override
@@ -279,10 +272,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupsJoinWithCode => 'Join with code';
 
   @override
-  String get groupsFailedLoad => 'Failed to load households';
-
-  @override
-  String get groupsFailedMore => 'Failed to load more households';
+  String get groupsFailedLoad => 'Couldn\'t load your households';
 
   @override
   String get groupsEmptyTitle => 'No households yet';
@@ -303,9 +293,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreAddChore => 'Add chore';
 
   @override
-  String get choreAddHouseholds => 'Households';
-
-  @override
   String get choreNoHouseholdTitle => 'No household yet';
 
   @override
@@ -319,26 +306,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreNoChoresTitle => 'No chores yet';
 
   @override
-  String get choreNoChoresDesc =>
-      'Track repeating household tasks. Assign them to anyone in your group.';
-
-  @override
-  String get choreAddAChore => 'Add a chore';
-
-  @override
-  String get choreSectionOverdue => 'Overdue';
-
-  @override
-  String get choreSectionToday => 'Today';
-
-  @override
   String get choreSectionThisWeek => 'This week';
-
-  @override
-  String get choreSectionLater => 'Later';
-
-  @override
-  String get choreNothingOnYou => 'Nothing on you right now';
 
   @override
   String choreDoneSnackbar(String choreTitle) {
@@ -346,62 +314,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get choreDoneRecently => 'Done recently';
-
-  @override
-  String get choreLedgerYou => 'You';
-
-  @override
   String get choreLedgerSomeone => 'Someone';
-
-  @override
-  String choreLedgerDoneBy(String who, String when) {
-    return '$who · $when';
-  }
-
-  @override
-  String get choreLedgerJustNow => 'just now';
-
-  @override
-  String choreLedgerHoursAgo(int count) {
-    return '${count}h ago';
-  }
-
-  @override
-  String get choreLedgerYesterday => 'yesterday';
-
-  @override
-  String choreBackOnDate(String date) {
-    return 'back $date';
-  }
-
-  @override
-  String get choreUpForGrabs => 'Up for grabs';
-
-  @override
-  String choreDoneBackSnackbar(String choreTitle, String date) {
-    return '$choreTitle done, back $date';
-  }
-
-  @override
-  String choreDoneNextSnackbar(String choreTitle, String name, String date) {
-    return '$choreTitle done. Next: $name, $date';
-  }
-
-  @override
-  String choreSkippedSnackbar(String choreTitle) {
-    return '$choreTitle skipped';
-  }
-
-  @override
-  String choreSkippedNextSnackbar(String choreTitle, String name) {
-    return '$choreTitle skipped. Next: $name';
-  }
-
-  @override
-  String choreMovedToTomorrowSnackbar(String choreTitle) {
-    return '$choreTitle moved to tomorrow';
-  }
 
   @override
   String choreUndoneSnackbar(String choreTitle) {
@@ -412,34 +325,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreWhoEveryone => 'Everyone';
 
   @override
-  String get choreWhoNoOne => 'No one';
-
-  @override
   String choreWhoAlways(String name) {
     return 'Always $name';
   }
 
   @override
-  String choreWhoAmongSelected(int count) {
-    return 'Rotates between the $count people you picked.';
-  }
-
-  @override
   String get choreWhoOrderLabel => 'Order';
-
-  @override
-  String get choreDetailRhythm => 'Repeats';
-
-  @override
-  String choreLoadSummary(num count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count chores',
-      one: '$count chore',
-    );
-    return '$_temp0 done in the last $days days';
-  }
 
   @override
   String get choreFailedComplete =>
@@ -450,24 +341,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Failed to undo chore execution. Please try again.';
 
   @override
-  String get choreFailedSkip => 'Failed to skip chore. Please try again.';
-
-  @override
   String get choreFailedUpdateSubtask =>
       'Failed to update subtask. Please try again.';
 
   @override
-  String get choreFailedAddSubtask =>
-      'Failed to add subtask. Please try again.';
-
-  @override
   String get choreCreateListFirst => 'Create a shopping list first.';
-
-  @override
-  String get choreAddSuppliesToList => 'Add supplies to list';
-
-  @override
-  String get choreSuppliesAdded => 'Supplies added to list';
 
   @override
   String get choreFailedAddSupplies =>
@@ -481,100 +359,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreStatusDone => 'Done';
 
   @override
-  String get choreStatusOverdue => 'Overdue';
-
-  @override
-  String get choreStatusDueToday => 'Due today';
-
-  @override
-  String get choreStatusDueSoon => 'Due soon';
-
-  @override
-  String get choreStatusScheduled => 'Scheduled';
-
-  @override
-  String get choreStatusPending => 'Pending';
-
-  @override
   String get choreYourTurn => 'Your turn';
 
   @override
   String choreSomeonesTurn(String name) {
-    return '$name\'s turn';
+    return '$name’s turn';
   }
 
   @override
   String get choreRefreshFailed => 'Couldn\'t refresh. Showing saved chores.';
-
-  @override
-  String get choreYoureClear => 'Nothing due right now';
-
-  @override
-  String choreHeroDescSingular(num count) {
-    return '$count chore needs you now.';
-  }
-
-  @override
-  String choreHeroDescPlural(num count) {
-    return '$count chores need you now.';
-  }
-
-  @override
-  String choreMeLabel(num count) {
-    return 'Me ($count)';
-  }
-
-  @override
-  String choreEveryoneLabel(num count) {
-    return 'Everyone ($count)';
-  }
-
-  @override
-  String get choreHowItSplits => 'How it splits';
-
-  @override
-  String choreHouseOverdue(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count chores overdue in the house',
-      one: '$count chore overdue in the house',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String choreNextInRotation(String name) {
-    return 'then $name';
-  }
-
-  @override
-  String choreSupplySingular(num count) {
-    return '$count supply';
-  }
-
-  @override
-  String choreSupplyPlural(num count) {
-    return '$count supplies';
-  }
-
-  @override
-  String get choreFrequencyHourly => 'Hourly';
-
-  @override
-  String get choreFrequencyDaily => 'Daily';
-
-  @override
-  String get choreFrequencyWeekly => 'Weekly';
-
-  @override
-  String get choreFrequencyMonthly => 'Monthly';
-
-  @override
-  String get choreFrequencyYearly => 'Yearly';
-
-  @override
-  String get choreFrequencyAsNeeded => 'As needed';
 
   @override
   String get choreFrequencyOneOff => 'One-off';
@@ -655,43 +448,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String choreMarkNotDone(String title) {
-    return 'Mark $title as not done';
-  }
-
-  @override
-  String choreMarkDone(String title) {
-    return 'Mark $title as done';
-  }
-
-  @override
-  String choreCarryingShare(num my, num total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$total open chores',
-      one: '$total open chore',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: 'None of the $total open chores are yours',
-      one: 'The one open chore isn\'t yours',
-    );
-    String _temp2 = intl.Intl.pluralLogic(
-      my,
-      locale: localeName,
-      other: '$my of $total open chores are yours',
-      one: '$my of $_temp0 is yours',
-      zero: '$_temp1',
-    );
-    return '$_temp2';
-  }
-
-  @override
-  String get choreNothingShare => 'Nothing on you right now';
-
-  @override
   String get choreCreationTitle => 'Add chore';
 
   @override
@@ -707,72 +463,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreCreationZoneLabel => 'Zone';
 
   @override
-  String get choreCreationZoneNone => 'No zone';
-
-  @override
-  String get choreCreationZoneManageHint => 'Long-press a zone to remove it';
-
-  @override
   String get choreCreationRemoveZoneTitle => 'Remove zone?';
 
   @override
   String choreCreationRemoveZoneBody(String zone) {
     return '$zone will no longer be offered when adding a chore. Chores already in it keep it.';
   }
-
-  @override
-  String get choreCreationRepeatsLabel => 'Repeats';
-
-  @override
-  String get choreCreationRecurrenceNone => 'None';
-
-  @override
-  String get choreCreationRecurrenceHourly => 'Hourly';
-
-  @override
-  String get choreCreationRecurrenceDaily => 'Daily';
-
-  @override
-  String get choreCreationRecurrenceWeekly => 'Weekly';
-
-  @override
-  String get choreCreationRecurrenceMonthly => 'Monthly';
-
-  @override
-  String get choreCreationRecurrenceYearly => 'Yearly';
-
-  @override
-  String get choreCreationRecurrenceAdaptive => 'Adaptive';
-
-  @override
-  String get choreCreationHintNone =>
-      'A one-time chore. It won\'t come back on its own.';
-
-  @override
-  String get choreCreationHintHourly => 'Comes back every set number of hours.';
-
-  @override
-  String get choreCreationHintDaily => 'Comes back every set number of days.';
-
-  @override
-  String get choreCreationHintWeekly =>
-      'Comes back each week on the days you pick.';
-
-  @override
-  String get choreCreationHintMonthly => 'Comes back monthly on the same date.';
-
-  @override
-  String get choreCreationHintYearly => 'Comes back yearly on the same date.';
-
-  @override
-  String get choreCreationHintAdaptive =>
-      'Comes back based on when it was last done, not the calendar.';
-
-  @override
-  String get choreCreationIntervalHint => '1';
-
-  @override
-  String get choreCreationMoreOptions => 'More options';
 
   @override
   String get choreCreationAssignLabel => 'Who';
@@ -806,24 +502,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Picks someone at random each time.';
 
   @override
-  String get choreCreationAssignHintNone =>
-      'Stays unassigned. Anyone in the household can pick it up.';
-
-  @override
-  String get choreCreationLogWhenDone => 'Log when done, don\'t tick off';
-
-  @override
-  String get choreCreationLogWhenDoneHelper =>
-      'Records the date without marking it complete. Good for tasks you want a history of.';
-
-  @override
-  String get choreCreationRollOver => 'Roll over if missed';
-
-  @override
-  String get choreCreationRollOverHelper =>
-      'Shifts to the next due date instead of piling up as overdue.';
-
-  @override
   String get choreCreationNotesHint =>
       'Notes (optional): steps, reminders, anything useful';
 
@@ -855,30 +533,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreDaySun => 'Sun';
 
   @override
-  String get choreDetailTitle => 'Chore details';
-
-  @override
-  String get choreDetailAssignee => 'Whose turn';
-
-  @override
-  String get choreDetailNextUp => 'Next up';
-
-  @override
-  String get choreDetailDue => 'Due';
-
-  @override
-  String get choreDetailTracked => 'Times done';
-
-  @override
-  String get choreDetailLastDone => 'Last done';
-
-  @override
-  String get choreDetailLastBy => 'Last by';
-
-  @override
-  String get choreDetailAverage => 'Average';
-
-  @override
   String get choreDetailSubtasks => 'Subtasks';
 
   @override
@@ -888,25 +542,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreDetailSupplies => 'Supplies';
 
   @override
-  String get choreDetailAddSuppliesToList => 'Add supplies to list';
-
-  @override
   String get choreDetailMarkDone => 'Mark done';
 
   @override
-  String get choreDetailMoveToTomorrow => 'Move to tomorrow';
-
-  @override
   String get choreDetailUndoLast => 'Undo the last turn';
-
-  @override
-  String get choreDetailSkipTitle => 'Skip chore';
-
-  @override
-  String get choreDetailSkipReason => 'Reason (optional)';
-
-  @override
-  String get choreDetailSkipReasonHint => 'e.g. Away this week';
 
   @override
   String get choreDetailDeleteTitleDialog => 'Delete chore';
@@ -916,21 +555,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This will permanently delete this chore and its history.';
 
   @override
-  String get choreDetailDeleteSubtask => 'Delete subtask';
-
-  @override
   String get choreDetailSubtaskMarkNotDone => 'Mark subtask as not done';
 
   @override
   String get choreDetailSubtaskMarkDone => 'Mark subtask as done';
-
-  @override
-  String get choreLoadTitle => 'Who\'s doing the chores';
-
-  @override
-  String choreLoadEmpty(num days) {
-    return 'No chores have been completed in the last $days days yet. Once people start ticking things off, the split shows up here.';
-  }
 
   @override
   String get recipeAppBarTitle => 'Kitchen';
@@ -943,9 +571,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSortNewest => 'Newest';
-
-  @override
-  String get recipeSortOldest => 'Oldest';
 
   @override
   String get recipeSortAZ => 'A-Z';
@@ -1013,9 +638,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeFailedLoad => 'Your kitchen didn\'t load';
 
   @override
-  String get recipeFailedMore => 'The rest of your recipes didn\'t load';
-
-  @override
   String get recipeBuildKitchen => 'Build your kitchen';
 
   @override
@@ -1041,9 +663,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$visible of $_temp0';
   }
-
-  @override
-  String get recipeFilterAll => 'All';
 
   @override
   String get recipeFilterShared => 'Shared';
@@ -1175,9 +794,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeCreationTitle => 'New recipe';
-
-  @override
-  String get recipeCreationStartHeadline => 'Start your recipe';
 
   @override
   String get recipeCreationMoreDetails => 'More details';
@@ -1660,12 +1276,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookModeClose => 'Close';
 
   @override
-  String get cookModeDecreaseServings => 'Decrease servings';
-
-  @override
-  String get cookModeIncreaseServings => 'Increase servings';
-
-  @override
   String get cookModeStartCooking => 'Start cooking';
 
   @override
@@ -1822,13 +1432,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseAddFirstExpense => 'Add first expense';
-
-  @override
-  String get expenseLoadError =>
-      'Couldn\'t load expenses. Check your connection.';
-
-  @override
-  String get expenseLoadMoreError => 'Failed to load more expenses.';
 
   @override
   String expensePaidBy(String payer) {
@@ -2001,19 +1604,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listSearchLabel => 'Search lists';
 
   @override
-  String get listSearchHint => 'Name, e.g. groceries';
-
-  @override
   String get listScanTooltip => 'Scan receipt or list';
 
   @override
   String get listSortLabel => 'Sort';
-
-  @override
-  String get listSortNewest => 'Newest';
-
-  @override
-  String get listSortOldest => 'Oldest';
 
   @override
   String get listSortAZ => 'A–Z';
@@ -2108,20 +1702,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listCouldNotDelete => 'Couldn\'t delete list.';
 
   @override
-  String get listQuickAddItemTooltip => 'Quick add item';
-
-  @override
-  String listQuickAddItemSemantics(String name) {
-    return 'Quick add item to $name';
-  }
-
-  @override
   String get listOptionsTooltip => 'List options';
-
-  @override
-  String listSharedWith(String name) {
-    return 'Shared with $name';
-  }
 
   @override
   String listDetailEditName(String name) {
@@ -2367,9 +1948,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarDayMenuHint => 'Opens day options';
 
   @override
-  String get calendarNothingPlanned => 'Nothing planned';
-
-  @override
   String get calendarNothingAhead => 'Nothing ahead';
 
   @override
@@ -2563,11 +2141,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarCreateHousehold => 'Create household';
-
-  @override
-  String calendarWeekHeader(String weekStart, String weekEnd) {
-    return '$weekStart – $weekEnd';
-  }
 
   @override
   String calendarMonthHeader(String month, num year) {
@@ -2837,26 +2410,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountCreateFullAccount => 'Create full account';
 
   @override
-  String get accountExportEverything => 'All my data (JSON)';
+  String get accountExportEverything => 'All my data';
 
   @override
   String get accountExportUnsupported =>
       'This server doesn\'t offer exporting all your data yet.';
 
   @override
-  String get accountExportCSV => 'Export expenses (CSV)';
-
-  @override
-  String get accountShareJSON => 'Share expenses (JSON)';
-
-  @override
-  String get accountCopyJSON => 'Copy expenses (JSON)';
-
-  @override
-  String get accountExportCalendar => 'Export calendar (.ics)';
-
-  @override
-  String get accountJSONCopied => 'Expenses JSON copied to clipboard';
+  String get accountExportCalendar => 'Calendar';
 
   @override
   String get accountCreateAccountTitle => 'Create your account';
@@ -2892,24 +2453,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsAppBarTitle => 'Notifications';
 
   @override
-  String get notificationsMarkAllRead => 'Mark all read';
-
-  @override
-  String get notificationsFailedLoad =>
-      'Couldn\'t load your notifications. Check your connection and try again.';
-
-  @override
-  String get notificationsFailedLoadMore =>
-      'Couldn\'t load older notifications. Try again in a moment.';
-
-  @override
-  String get notificationsFailedMarkAllRead =>
-      'Couldn\'t mark them as read. Try again in a moment.';
-
-  @override
-  String get notificationsFailedMarkRead => 'Failed to mark as read.';
-
-  @override
   String get notificationsNoHouseholdDesc =>
       'Create or join a household to receive notifications.';
 
@@ -2926,15 +2469,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationsSectionToday => 'Today';
-
-  @override
-  String get notificationsSectionYesterday => 'Yesterday';
-
-  @override
-  String get notificationsSectionEarlier => 'Earlier';
-
-  @override
   String get notificationsTimeNow => 'now';
 
   @override
@@ -2948,15 +2482,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String notificationsTimeDays(int days) {
-    return '${days}d';
-  }
-
-  @override
-  String get notifPrefAppBarTitle => 'Notification preferences';
-
-  @override
-  String get notifPrefFailedLoad => 'Failed to load notification preferences.';
+  String get notifPrefFailedLoad => 'Couldn\'t load your notification settings';
 
   @override
   String get notifPrefFailedSave =>
@@ -3279,9 +2805,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanReviewAddToWhichList => 'Add to which list?';
-
-  @override
-  String get scanReviewNewListOption => 'New list…';
 
   @override
   String get scanReviewScannedList => 'Scanned list';
@@ -4361,11 +3884,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authJoinExpired => 'This invite has expired. Ask for a fresh one.';
 
   @override
-  String authJoinAlreadyMember(String name) {
-    return 'You\'re already a member of $name.';
-  }
-
-  @override
   String get authJoinTitle => 'Join household';
 
   @override
@@ -4382,9 +3900,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authJoinYoureIn => 'You\'re in.';
-
-  @override
-  String get authJoinGoToHousehold => 'Go to household';
 
   @override
   String authJoinInviteCodeSemantic(String code) {
@@ -4461,8 +3976,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hubActivityTitle => 'Activity';
 
   @override
-  String get hubActivityEmpty =>
-      'Nothing happening yet.\nActivity from your household will appear here.';
+  String get hubActivityEmpty => 'Nothing happening yet';
 
   @override
   String get hubActivityError =>
@@ -4500,10 +4014,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appBottomSheetKeepEditing => 'Keep editing';
 
   @override
-  String get sheetExpenseDetailTitle => 'Expense details';
-
-  @override
-  String get sheetExpenseDetailSplits => 'Splits';
+  String get sheetExpenseDetailSplits => 'Shares';
 
   @override
   String get sheetSettlementTitle => 'Record settlement';
@@ -4825,13 +4336,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetGroupSettingsSaveZones => 'Save zones';
 
   @override
-  String get sheetGroupSettingsMembersLabel => 'Members';
-
-  @override
   String get sheetGroupSettingsFormerMembersLabel => 'Former members';
-
-  @override
-  String get sheetGroupSettingsFormerMember => 'No longer in the household';
 
   @override
   String sheetGroupSettingsVeryBigNote(int count) {
@@ -4888,11 +4393,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetGroupSettingsInvite => 'Invite';
 
   @override
-  String sheetGroupSettingsRemoveMemberTooltip(String name) {
-    return 'Remove $name';
-  }
-
-  @override
   String get tonightRecipe => 'Recipe';
 
   @override
@@ -4908,75 +4408,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tonightPlanDinner => 'Plan dinner';
 
   @override
-  String activityAddedToList(String name, String when) {
-    return 'Added $name to a list · $when';
+  String activityAddedToList(String name) {
+    return 'Added $name to a list';
   }
 
   @override
-  String activityAddedToNamedList(String name, String list, String when) {
-    return 'Added $name to $list · $when';
+  String activityAddedToNamedList(String name, String list) {
+    return 'Added $name to $list';
   }
 
   @override
-  String activityAddedItemToList(String when) {
-    return 'Added an item to a list · $when';
-  }
+  String get activityAddedItemToList => 'Added an item to a list';
 
   @override
-  String activityLoggedExpense(String name, String when) {
-    return 'Logged $name · $when';
+  String activityLoggedExpense(String name) {
+    return 'Logged $name';
   }
 
   @override
   String activityChangedExpenseAmount(
-      String name, String before, String after, String when) {
-    return 'Changed $name from $before to $after · $when';
+      String name, String before, String after) {
+    return 'Changed $name from $before to $after';
   }
 
   @override
-  String activityEditedExpense(String name, String when) {
-    return 'Edited $name · $when';
+  String activityEditedExpense(String name) {
+    return 'Edited $name';
   }
 
   @override
-  String activityEditedExpenseGeneric(String when) {
-    return 'Edited an expense · $when';
+  String get activityEditedExpenseGeneric => 'Edited an expense';
+
+  @override
+  String get activityLoggedExpenseGeneric => 'Logged an expense';
+
+  @override
+  String activityCompletedChore(String name) {
+    return 'Completed $name';
   }
 
   @override
-  String activityLoggedExpenseGeneric(String when) {
-    return 'Logged an expense · $when';
+  String get activityCompletedChoreGeneric => 'Completed a chore';
+
+  @override
+  String activitySavedRecipe(String name) {
+    return 'Saved $name';
   }
 
   @override
-  String activityCompletedChore(String name, String when) {
-    return 'Completed $name · $when';
+  String get activitySavedRecipeGeneric => 'Saved a recipe';
+
+  @override
+  String activityPlannedMeal(String name) {
+    return 'Planned $name';
   }
 
   @override
-  String activityCompletedChoreGeneric(String when) {
-    return 'Completed a chore · $when';
-  }
-
-  @override
-  String activitySavedRecipe(String name, String when) {
-    return 'Saved $name · $when';
-  }
-
-  @override
-  String activitySavedRecipeGeneric(String when) {
-    return 'Saved a recipe · $when';
-  }
-
-  @override
-  String activityPlannedMeal(String name, String when) {
-    return 'Planned $name · $when';
-  }
-
-  @override
-  String activityUpdatedMealPlan(String when) {
-    return 'Updated meal plan · $when';
-  }
+  String get activityUpdatedMealPlan => 'Updated meal plan';
 
   @override
   String get activityYou => 'You';
@@ -5094,7 +4582,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Join or create a household to split this expense.';
 
   @override
-  String get expenseDetailFailedLoadReceipt => 'Failed to load receipt';
+  String get expenseDetailFailedLoadReceipt => 'Couldn\'t load the receipt';
 
   @override
   String get expenseDetailReceipt => 'Receipt';
@@ -5140,11 +4628,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationChoreDueTodayTitle => 'Chore due today';
+  String get notificationChoreDueTodayTitle => 'Your chore today';
 
   @override
   String notificationChoreDueTodayBody(String choreName) {
-    return '$choreName is due today';
+    return '$choreName';
   }
 
   @override
@@ -5161,21 +4649,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName) {
-    return '$actorName added $itemName to $listName in $groupName.';
-  }
-
-  @override
   String notificationListUpdatedManyBody(
       String actorName, num count, String listName, String groupName) {
     return '$actorName added $count items to $listName in $groupName.';
-  }
-
-  @override
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames) {
-    return '$actorName added $count items to $listName in $groupName: $itemNames';
   }
 
   @override
@@ -5196,19 +4672,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationSettlementRequestTitle => 'Settlement to confirm';
-
-  @override
-  String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName says they paid you $amount in $groupName. Confirm to update balances.';
-  }
-
-  @override
-  String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName says you paid them $amount in $groupName. Confirm to update balances.';
-  }
+  String get notificationSettlementRequestTitle => 'A payment to confirm';
 
   @override
   String notificationSettlementMemberLeftBody(
@@ -5217,21 +4681,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationSettlementConfirmedTitle => 'Settlement confirmed';
-
-  @override
-  String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName confirmed your settlement of $amount in $groupName.';
+  String notificationSettlementConfirmedTitle(String actorName, String amount) {
+    return '$actorName confirmed $amount';
   }
 
   @override
-  String get notificationSettlementDeclinedTitle => 'Settlement declined';
+  String get notificationSettlementConfirmedBody =>
+      'The payment counts now and your balances are up to date.';
 
   @override
-  String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName declined your settlement of $amount in $groupName.';
+  String notificationSettlementDeclinedTitle(String actorName, String amount) {
+    return '$actorName did not confirm $amount';
+  }
+
+  @override
+  String notificationSettlementDeclinedBody(String actorName) {
+    return 'The payment does not count, so your balance is as it was. Ask $actorName, or record it again.';
   }
 
   @override
@@ -5264,10 +4729,96 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames) {
-    return '$actorName added $count expenses in $groupName: $expenseNames';
+  String notificationListAddedTitle(String actorName, String listName) {
+    return '$actorName added to $listName';
   }
+
+  @override
+  String notificationListAddedSeveralTitle(
+      String actorName, int others, String listName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others others',
+      one: '1 other',
+    );
+    return '$actorName and $_temp0 added to $listName';
+  }
+
+  @override
+  String notificationExpenseNewTitle(String actorName, String expenseName) {
+    return '$actorName added $expenseName';
+  }
+
+  @override
+  String notificationExpensePaidTitle(
+      String payerName, String amount, String expenseName) {
+    return '$payerName paid $amount for $expenseName';
+  }
+
+  @override
+  String notificationExpenseShareBody(String share) {
+    return 'Your share is $share.';
+  }
+
+  @override
+  String notificationExpenseYouPaidBody(String amount, String owed) {
+    return 'You paid $amount and are owed $owed.';
+  }
+
+  @override
+  String notificationExpensesNewTitle(String actorName, int count) {
+    return '$actorName added $count expenses';
+  }
+
+  @override
+  String notificationExpensesShareBody(String share, String expenseNames) {
+    return 'Your share is $share: $expenseNames';
+  }
+
+  @override
+  String notificationBillTitle(String expenseName) {
+    return '$expenseName is due today';
+  }
+
+  @override
+  String notificationBillShareBody(
+      String payerName, String amount, String share) {
+    return '$payerName pays $amount. Your share of $share is in the balance.';
+  }
+
+  @override
+  String notificationBillYouPayBody(String amount, String owed) {
+    return 'You pay $amount. The $owed from the others is in the balance.';
+  }
+
+  @override
+  String notificationSettlementPaidYouTitle(String actorName, String amount) {
+    return 'Did $actorName pay you $amount?';
+  }
+
+  @override
+  String notificationSettlementYouPaidTitle(String actorName, String amount) {
+    return 'Did you pay $actorName $amount?';
+  }
+
+  @override
+  String get notificationSettlementAskBody =>
+      'Confirm it and your balances are up to date.';
+
+  @override
+  String notificationMealsTitle(String actorName) {
+    return '$actorName changed the meal plan';
+  }
+
+  @override
+  String notificationMemberJoinedTitle(String actorName, String groupName) {
+    return '$actorName joined $groupName';
+  }
+
+  @override
+  String get notificationMemberJoinedBody =>
+      'You see what each of you adds from now on.';
 
   @override
   String get notificationWeeklyDigestTitle => 'Weekly summary';
@@ -5415,6 +4966,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorTooManyTries =>
       'Too many tries. Wait a moment, then try again.';
+
+  @override
+  String get errorManyFromHere =>
+      'Very many people have started from this network. Try another one (mobile data or Wi-Fi), or try again later.';
 
   @override
   String get errorWrongEmailOrPassword =>
@@ -6030,17 +5585,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureBoardAdd => 'Add a request';
 
   @override
-  String get featureBoardIntroTitle => 'Built with your input';
-
-  @override
   String get featureBoardIntroBody =>
       'Vote for ideas you want most, report what\'s broken, and follow along as we work on it.';
 
   @override
   String get featureBoardLoadFailed => 'Couldn\'t load the feature board';
-
-  @override
-  String get featureBoardTryAgain => 'Check your connection and try again.';
 
   @override
   String get featureBoardNoFeaturesTitle => 'No ideas here yet';
@@ -6277,9 +5826,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklySummaryLoadFailed => 'Couldn\'t load your week';
 
   @override
-  String get weeklySummaryTryAgain => 'Check your connection and try again.';
-
-  @override
   String recipeCreationSharedWithHousehold(String name) {
     return 'Everyone in $name can find and use this recipe.';
   }
@@ -6361,14 +5907,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String recipeSortChip(String label) {
-    return 'Sort: $label';
-  }
-
-  @override
-  String get recipeFiltersClear => 'Clear filters';
 
   @override
   String get cookbooksShareWithHousehold => 'Share with household';
@@ -6612,21 +6150,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefDeviceOffAction => 'Turn on';
 
   @override
-  String get choreDetailZone => 'Zone';
-
-  @override
   String get choreZoneAll => 'All zones';
-
-  @override
-  String choreZoneEmpty(String zone) {
-    return 'Nothing in $zone';
-  }
-
-  @override
-  String get choreZoneEmptyDesc => 'No open chores are filed under this zone.';
-
-  @override
-  String get choreZoneShowAll => 'Show all zones';
 
   @override
   String get outboxOpAddItemAmount => 'Add more';
@@ -6793,11 +6317,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutChoresToday => 'Chores today';
 
   @override
-  String hubStatsOverdueCount(int count) {
-    return '$count overdue';
-  }
-
-  @override
   String get hubStatsNothingOnYou => 'Nothing on you';
 
   @override
@@ -6866,30 +6385,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealPlanImportRecipe => 'Import from a link';
 
   @override
-  String get calendarLongPressHint =>
-      'In Month view, long-press a day to add something on it.';
-
-  @override
   String get emptyStateSuggestionsTitle => 'Or start with one of these';
-
-  @override
-  String choreLedgerDoneFor(String who, String name, String when) {
-    return '$who · for $name · $when';
-  }
-
-  @override
-  String choreLedgerDoneForYou(String who, String when) {
-    return '$who · for you · $when';
-  }
 
   @override
   String choreGuessedFromName(String what) {
     return 'From the name: $what';
-  }
-
-  @override
-  String choreSplitLine(String people) {
-    return 'Last 30 days: $people';
   }
 
   @override
@@ -6905,40 +6405,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreEffortBig => 'Big';
 
   @override
-  String choreSplitLinePoints(String people) {
-    return 'Last 30 days, in points: $people';
-  }
-
-  @override
   String choreMorePeople(int count) {
     return '$count more';
   }
-
-  @override
-  String choreLoadPoints(int points) {
-    String _temp0 = intl.Intl.pluralLogic(
-      points,
-      locale: localeName,
-      other: '$points points',
-      one: '1 point',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String choreLoadChores(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count chores',
-      one: '1 chore',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get choreLoadPointsExplained =>
-      'Points weigh each chore by its effort: quick 1, medium 2, big 3.';
 
   @override
   String get choreAwayMenu => 'I’m away…';
@@ -6988,30 +6457,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get needsYouTitle => 'Needs you';
 
   @override
-  String get needsYouKindChore => 'Chore';
-
-  @override
-  String get needsYouKindMoney => 'Money';
-
-  @override
-  String get needsYouKindList => 'List';
-
-  @override
-  String get needsYouKindReminder => 'Reminder';
-
-  @override
   String get needsYouDueToday => 'Due today';
-
-  @override
-  String needsYouOverdueDays(num days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days overdue',
-      one: '$days day overdue',
-    );
-    return '$_temp0';
-  }
 
   @override
   String needsYouReminderAt(String time) {
@@ -7026,9 +6472,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get needsYouAllCaughtUp => 'All caught up';
-
-  @override
-  String get needsYouAllCaughtUpDesc => 'Nothing is on you right now.';
 
   @override
   String get needsYouLoadError => 'Couldn\'t load what needs you.';
@@ -7094,6 +6537,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeInviteExpiredBody => 'Ask whoever sent it for a new link.';
 
   @override
+  String welcomeInviteExpiredAsk(String name) {
+    return 'Ask $name for a new link.';
+  }
+
+  @override
+  String inviteLinkTitle(String name, String household) {
+    return '$name invited you to $household';
+  }
+
+  @override
+  String inviteLinkTitlePlain(String household) {
+    return 'You’re invited to $household';
+  }
+
+  @override
   String get inviteJoinNameLabel => 'Your name';
 
   @override
@@ -7109,19 +6567,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'No email or password needed. You can add them later.';
 
   @override
-  String activityMemberJoined(String when) {
-    return 'Joined the household · $when';
-  }
+  String get activityMemberJoined => 'Joined the household';
 
   @override
-  String activityMemberRejoined(String when) {
-    return 'Back in the household · $when';
-  }
+  String get activityMemberRejoined => 'Back in the household';
 
   @override
-  String activityMemberLeft(String when) {
-    return 'Left the household · $when';
-  }
+  String get activityMemberLeft => 'Left the household';
 
   @override
   String get appAreasTitle => 'What you use';
@@ -7373,14 +6825,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedCalendarsIntro =>
-      'Connect your calendars so your household can see when you\'re busy or away. Nothing is shared until you choose it for a household below.';
+      'Your household sees when you\'re busy or away. Nothing is shared until you choose it.';
 
   @override
   String get sharedCalendarsNoHouseholds =>
       'Join or create a household to share a calendar with it.';
-
-  @override
-  String get sharedCalendarsEmpty => 'No calendars connected yet.';
 
   @override
   String get sharedCalendarsKindThisPhone => 'On this phone';
@@ -7455,11 +6904,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedCalendarsAddPhoneDesc =>
-      'Every account on this phone: Google, iCloud, Outlook and more. Read on the phone; only what you share leaves it.';
+      'Google, iCloud, Outlook and more. Only what you share leaves the phone.';
 
   @override
   String get sharedCalendarsAddLinkDesc =>
-      'Paste a private iCal link from Google, iCloud or Outlook. Works on every device.';
+      'A private iCal link from Google, iCloud or Outlook.';
 
   @override
   String get sharedCalendarsAddedNotShared =>
@@ -7495,11 +6944,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Its events disappear from every household calendar. Your calendar itself is not changed.';
 
   @override
-  String get sharedCalendarsUpcomingTitle => 'Upcoming events';
+  String get sharedCalendarsUpcomingTitle => 'What the household sees';
 
   @override
   String get sharedCalendarsUpcomingIntro =>
-      'What housemates see of your next two weeks. Tap an event to hide it or show more or less of it. A repeating event counts as one.';
+      'Your next two weeks. Tap an event to show more or less of it.';
 
   @override
   String get sharedCalendarsUpcomingFailed => 'Couldn\'t load upcoming events.';
@@ -7654,7 +7103,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get calendarWhosAroundNotSharing => 'Doesn\'t share a calendar';
+  String get calendarWhosAroundNotSharing => 'Nothing known';
 
   @override
   String get calendarWhosAroundEveningAll => 'Everyone\'s free all evening';
@@ -7820,7 +7269,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get needsYouPaidYouDetail => 'Confirm once it has arrived';
+  String get needsYouPaidYouDetail => 'Has it arrived?';
 
   @override
   String needsYouPaidYouConfirmed(String name, String amount) {
@@ -8131,6 +7580,330 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get choreAnyoneTitle => 'Whoever gets to it';
+
+  @override
+  String get choreDoneLatelyTitle => 'Done lately';
+
+  @override
+  String get choreComingTitle => 'Coming up';
+
+  @override
+  String get choreWhenNeeded => 'When it’s needed';
+
+  @override
+  String get chorePutAwayTitle => 'Put away';
+
+  @override
+  String choreLastDoneBy(String name, num days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$name did it $daysString days ago',
+      one: '$name did it yesterday',
+      zero: '$name did it today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLastDoneByWeeks(String name, num weeks) {
+    final intl.NumberFormat weeksNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String weeksString = weeksNumberFormat.format(weeks);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$name did it $weeksString weeks ago',
+      one: '$name did it a week ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLastDoneByLong(String name) {
+    return '$name did it a while ago';
+  }
+
+  @override
+  String choreLastDoneYou(num days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'You did it $daysString days ago',
+      one: 'You did it yesterday',
+      zero: 'You did it today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLastDoneYouWeeks(num weeks) {
+    final intl.NumberFormat weeksNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String weeksString = weeksNumberFormat.format(weeks);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'You did it $weeksString weeks ago',
+      one: 'You did it a week ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLastDoneYouLong => 'You did it a while ago';
+
+  @override
+  String get choreNotDoneYet => 'Not done yet';
+
+  @override
+  String get choreWhyLeastYou =>
+      'It goes to whoever had the least to do lately. This time that’s you.';
+
+  @override
+  String choreWhyLeast(String name) {
+    return 'It goes to whoever had the least to do lately. This time that’s $name.';
+  }
+
+  @override
+  String get choreWhyLotYou => 'It’s drawn by lot, and it fell to you.';
+
+  @override
+  String choreWhyLot(String name) {
+    return 'It’s drawn by lot, and it fell to $name.';
+  }
+
+  @override
+  String choreWhyGivenYou(String name) {
+    return 'It was $name’s turn and was passed to you.';
+  }
+
+  @override
+  String choreWhyGiven(String name, String from) {
+    return 'It was $from’s turn, now it’s $name’s.';
+  }
+
+  @override
+  String choreWhyTakenYou(String name) {
+    return 'You took this turn over from $name.';
+  }
+
+  @override
+  String get choreWhyNobody => 'Nobody’s in particular. Whoever has a moment.';
+
+  @override
+  String get choreWhyWaiting =>
+      'It has waited a while, so it’s for whoever gets to it.';
+
+  @override
+  String get choreTurnNotToday => 'Not today?';
+
+  @override
+  String get choreTurnSomebodyElse => 'Somebody else?';
+
+  @override
+  String get choreTurnTomorrow => 'Tomorrow';
+
+  @override
+  String get choreTurnNextTime => 'Not this time';
+
+  @override
+  String choreTurnDidItBy(String name) {
+    return '$name did it';
+  }
+
+  @override
+  String choreTurnTakesBy(String name) {
+    return '$name takes it';
+  }
+
+  @override
+  String get choreTurnTake => 'I’ll take it';
+
+  @override
+  String get chorePutAwayAction => 'Put it away';
+
+  @override
+  String get choreTakeUpAction => 'Take it up again';
+
+  @override
+  String get chorePutAwayWhy =>
+      'Put away for now. Nobody’s turn until you take it up again.';
+
+  @override
+  String choreToastGiven(String chore, String name) {
+    return '$chore: $name takes it';
+  }
+
+  @override
+  String choreToastGivenDrag(String chore, String name) {
+    return '$chore: $name takes it. Next time you can drag it onto $name.';
+  }
+
+  @override
+  String choreToastTaken(String chore) {
+    return '$chore: you take it';
+  }
+
+  @override
+  String choreToastMoved(String chore, String day) {
+    return '$chore: $day';
+  }
+
+  @override
+  String choreToastPutAway(String chore) {
+    return '$chore is put away';
+  }
+
+  @override
+  String choreToastTakenUp(String chore) {
+    return '$chore is back in the plan';
+  }
+
+  @override
+  String choreToastDoneBy(String chore, String name) {
+    return '$chore: done by $name';
+  }
+
+  @override
+  String get choreSuppliesRunOut => 'Something run out?';
+
+  @override
+  String choreSupplyAdded(String supply, String list) {
+    return '$supply is on $list';
+  }
+
+  @override
+  String get choreStartAgain => 'Start again from today';
+
+  @override
+  String get choreStartedAgain => 'Spread over the next few days';
+
+  @override
+  String choreOfferRhythm(String chore, num days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$chore: done about every $daysString days lately.',
+      one: '$chore: done about every day lately.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreOfferWeekday(String chore, String day, num times) {
+    final intl.NumberFormat timesNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String timesString = timesNumberFormat.format(times);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$chore: done on a $day the last $timesString times.',
+      one: '$chore: done on a $day last time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreOfferWeekdayYes(String day) {
+    return 'Move it to $day';
+  }
+
+  @override
+  String choreOfferMine(String chore, num times) {
+    final intl.NumberFormat timesNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String timesString = timesNumberFormat.format(times);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$chore: you did it the last $timesString times.',
+      one: '$chore: you did it last time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreOfferMineYes => 'Always me';
+
+  @override
+  String choreOfferPutAway(String chore, num weeks) {
+    final intl.NumberFormat weeksNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String weeksString = weeksNumberFormat.format(weeks);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$chore: nobody has needed it for $weeksString weeks.',
+      one: '$chore: nobody has needed it for a week.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreOfferNo => 'Keep it as it is';
+
+  @override
+  String choreOfferTaken(String chore) {
+    return '$chore: plan changed';
+  }
+
+  @override
+  String get choreHowOften => 'How often';
+
+  @override
+  String get choreOtherRhythm => 'Another rhythm';
+
+  @override
+  String get choreWhichDay => 'Day';
+
+  @override
+  String get choreCollectionDay => 'Put out on';
+
+  @override
+  String choreWhyGivenAway(String name) {
+    return 'It was your turn, now it’s $name’s.';
+  }
+
+  @override
+  String get choreTurnOtherDay => 'Another day?';
+
+  @override
+  String get choreGiveTo => 'Give it to';
+
+  @override
+  String get choreDoneByOther => 'Already done by';
+
+  @override
+  String get choreEveryHowMany => 'Every how many';
+
+  @override
   String get expenseEditTitle => 'Edit expense';
 
   @override
@@ -8145,9 +7918,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get balanceExplainTitle => 'How your balance adds up';
-
-  @override
-  String get balanceExplainLink => 'See how it adds up';
 
   @override
   String get balanceExplainEarlier => 'Earlier expenses and payments';
@@ -8202,14 +7972,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthSpendingTitle => 'Spending';
 
   @override
-  String monthSpendingLink(String amount) {
-    return 'Spent this month · $amount';
-  }
-
-  @override
-  String get monthSpendingLinkPlain => 'Spending this month';
-
-  @override
   String monthSpendingLastMonth(String amount) {
     return '$amount the month before';
   }
@@ -8226,15 +7988,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthSpendingNext => 'Next month';
 
   @override
-  String repeatingRow(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Repeating · $count bills',
-      one: 'Repeating · 1 bill',
-    );
-    return '$_temp0';
-  }
+  String get repeatingRow => 'Repeating';
 
   @override
   String get splitByItemEveryone => 'Everyone';
@@ -8466,9 +8220,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get needsYouTomorrow => 'Tomorrow';
 
   @override
-  String get needsYouKindBill => 'Bill';
-
-  @override
   String needsYouBillDueToday(String amount) {
     return '$amount · due today';
   }
@@ -8489,6 +8240,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String notificationChoresTodayBody(String chores) {
     return '$chores';
+  }
+
+  @override
+  String get notificationAreaTodayTitle => 'Cleaning plan';
+
+  @override
+  String notificationAreaTodayBody(String area) {
+    return 'Yours from today: $area';
+  }
+
+  @override
+  String notificationChoresAndAreaTodayBody(String chores, String area) {
+    return '$chores. Yours from today: $area';
   }
 
   @override
@@ -8518,11 +8282,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memberListShowFewer => 'Show fewer';
 
   @override
-  String sheetGroupSettingsFormerMembersCount(int count) {
-    return 'Former members ($count)';
-  }
-
-  @override
   String get expenseCreationSplitEveryone => 'Everyone';
 
   @override
@@ -8533,8 +8292,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count more don\'t share a calendar',
-      one: '1 more doesn\'t share a calendar',
+      other: 'Nothing known about $count more',
+      one: 'Nothing known about 1 more',
     );
     return '$_temp0';
   }
@@ -8663,18 +8422,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
-      int count, String listName, String groupName, String itemNames) {
-    String _temp0 = intl.Intl.pluralLogic(
-      others,
-      locale: localeName,
-      other: '$others others',
-      one: '1 other',
-    );
-    return '$actorName and $_temp0 added $count items to $listName in $groupName: $itemNames';
-  }
-
-  @override
   String weekStoryGroupTitle(String groupName) {
     return 'Your week in $groupName';
   }
@@ -8788,129 +8535,101 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recurringSplitEveryone => 'Split among everyone living here';
-
-  @override
-  String activityAddedManyToList(int count, String list, String when) {
+  String activityAddedManyToList(int count, String list) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count things',
       one: '1 thing',
     );
-    return 'Added $_temp0 to $list · $when';
+    return 'Added $_temp0 to $list';
   }
 
   @override
-  String activityTickedOff(String name, String list, String when) {
-    return 'Ticked off $name on $list · $when';
+  String activityTickedOff(String name, String list) {
+    return 'Ticked off $name on $list';
   }
 
   @override
-  String activityTickedOffMany(int count, String list, String when) {
+  String activityTickedOffMany(int count, String list) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count things',
       one: '1 thing',
     );
-    return 'Ticked off $_temp0 on $list · $when';
+    return 'Ticked off $_temp0 on $list';
   }
 
   @override
-  String activityDeletedExpense(String name, String amount, String when) {
-    return 'Deleted $name ($amount) · $when';
+  String activityDeletedExpense(String name, String amount) {
+    return 'Deleted $name ($amount)';
   }
 
   @override
-  String activityDeletedExpenseGeneric(String when) {
-    return 'Deleted an expense · $when';
+  String get activityDeletedExpenseGeneric => 'Deleted an expense';
+
+  @override
+  String activityPaid(String name, String amount) {
+    return 'Paid $name $amount';
   }
 
   @override
-  String activityPaid(String name, String amount, String when) {
-    return 'Paid $name $amount · $when';
+  String activityConfirmedPaymentFrom(String amount, String name) {
+    return 'Confirmed $amount from $name';
   }
 
   @override
-  String activityConfirmedPaymentFrom(String amount, String name, String when) {
-    return 'Confirmed $amount from $name · $when';
+  String activityConfirmedPaymentTo(String name, String amount) {
+    return 'Confirmed paying $name $amount';
   }
 
   @override
-  String activityConfirmedPaymentTo(String name, String amount, String when) {
-    return 'Confirmed paying $name $amount · $when';
+  String activityDeclinedPaymentFrom(String amount, String name) {
+    return 'Declined $amount from $name';
   }
 
   @override
-  String activityDeclinedPaymentFrom(String amount, String name, String when) {
-    return 'Declined $amount from $name · $when';
-  }
-
-  @override
-  String activityDeclinedPaymentTo(String name, String amount, String when) {
-    return 'Declined paying $name $amount · $when';
+  String activityDeclinedPaymentTo(String name, String amount) {
+    return 'Declined paying $name $amount';
   }
 
   @override
   String get activityYouObject => 'you';
 
   @override
-  String activitySkippedChore(String name, String when) {
-    return 'Skipped $name · $when';
+  String activitySkippedChore(String name) {
+    return 'Skipped $name';
   }
 
   @override
-  String activityMovedChore(String name, String day, String when) {
-    return 'Moved $name to $day · $when';
+  String activityMovedChore(String name, String day) {
+    return 'Moved $name to $day';
   }
 
   @override
-  String activityHandedOnChore(String name, String person, String when) {
-    return 'Handed $name to $person · $when';
+  String activityHandedOnChore(String name, String person) {
+    return 'Handed $name to $person';
   }
 
   @override
-  String activityHandedOnChoreToYou(String name, String when) {
-    return 'Handed $name to you · $when';
+  String activityHandedOnChoreToYou(String name) {
+    return 'Handed $name to you';
   }
 
   @override
-  String activityPinnedNote(String text, String when) {
-    return 'Pinned a note: $text · $when';
+  String activityPinnedNote(String text) {
+    return 'Pinned a note: $text';
   }
 
   @override
-  String activityPinnedNoteGeneric(String when) {
-    return 'Pinned a note · $when';
-  }
+  String get activityPinnedNoteGeneric => 'Pinned a note';
 
   @override
   String get hubActivitySeeAll => 'See all';
 
   @override
   String get activityFeedLoadMoreError => 'Couldn\'t load more.';
-
-  @override
-  String get tabIntroChoresTurns =>
-      'Turns rotate. Whose turn is it to take out the bins?';
-
-  @override
-  String get tabIntroChoresSolo =>
-      'Chores come round on their own. Start with the bins?';
-
-  @override
-  String get tabIntroChoresSoloAction => 'Bins every week';
-
-  @override
-  String tabIntroChoresAdded(String chore, String name) {
-    return 'Chore added: $chore. $name goes first.';
-  }
-
-  @override
-  String tabIntroChoresAddedYou(String chore) {
-    return 'Chore added: $chore. You go first.';
-  }
 
   @override
   String get tabIntroMoney =>
@@ -9065,12 +8784,193 @@ class AppLocalizationsEn extends AppLocalizations {
       'Save your account so you can get back in on a new phone. Your lists stay as they are.';
 
   @override
+  String get handoverTitle => 'mitlist on another device';
+
+  @override
+  String get handoverPageTitle => 'Another device';
+
+  @override
+  String handoverIntroPhoneBrowser(String name) {
+    return 'Get the app, then come back here and open it. You go on as $name, with everything you have here.';
+  }
+
+  @override
+  String handoverIntroScan(String name) {
+    return 'Scan this with your phone’s camera. You go on there as $name, with everything you have here.';
+  }
+
+  @override
+  String handoverIntroApp(String address, String signIn, String device) {
+    return 'On a computer, open $address, choose “$signIn” and then “$device”, and type this code.';
+  }
+
+  @override
+  String get handoverOtherPhone => 'On another phone, scan it with the camera.';
+
+  @override
+  String get handoverGetApp => 'Get the app';
+
+  @override
+  String handoverOpenApp(String name) {
+    return 'Open the app as $name';
+  }
+
+  @override
+  String handoverTypeCode(String signIn, String device) {
+    return 'Or open the app, choose “$signIn” and then “$device”, and type this code:';
+  }
+
+  @override
+  String handoverOnce(String time) {
+    return 'It works once, until $time. Show it to nobody else: whoever uses it is you.';
+  }
+
+  @override
+  String get handoverRanOut => 'This code has run out.';
+
+  @override
+  String get handoverNewCode => 'New code';
+
+  @override
+  String handoverTaken(String name) {
+    return 'You are $name on your other device too.';
+  }
+
+  @override
+  String handoverNotYou(String button) {
+    return 'Was that not you? Choose “$button”.';
+  }
+
+  @override
+  String get signOutOthers => 'Sign out everywhere else';
+
+  @override
+  String get signOutOthersBody =>
+      'Every other phone and browser you use mitlist in is signed out at once. This one stays signed in.';
+
+  @override
+  String get signOutOthersGuest =>
+      'To come back there, you need a new code from here.';
+
+  @override
+  String get signOutOthersDone => 'Signed out everywhere else';
+
+  @override
+  String handoverAskTitle(String name) {
+    return 'Go on as $name?';
+  }
+
+  @override
+  String get handoverAskTitlePlain => 'Go on here?';
+
+  @override
+  String handoverAskWith(String households) {
+    return 'With $households, just as on your other device.';
+  }
+
+  @override
+  String handoverAskButton(String name) {
+    return 'Go on as $name';
+  }
+
+  @override
+  String get handoverAskButtonPlain => 'Go on here';
+
+  @override
+  String handoverNotYours(String name) {
+    return 'Not $name? Then don’t go on: ask $name for an invite.';
+  }
+
+  @override
+  String get handoverLeavesList =>
+      'The list you started on this device goes. It was never saved to an account.';
+
+  @override
+  String handoverLeavesAccount(String other) {
+    return '$other is signed in here now and will be signed out.';
+  }
+
+  @override
+  String handoverAlready(String name) {
+    return 'You are $name here already.';
+  }
+
+  @override
+  String get handoverOpen => 'Open mitlist';
+
+  @override
+  String get handoverGoneTitle => 'This code no longer works';
+
+  @override
+  String handoverGoneBody(String page) {
+    return 'A code works once, for ten minutes. Get a new one on the other device: open You there, then “$page”.';
+  }
+
+  @override
+  String get handoverUseCode => 'Code from your other device';
+
+  @override
+  String handoverUseCodeHint(String page) {
+    return 'On the device where you use mitlist, open You, then “$page”.';
+  }
+
+  @override
+  String get saveAccountInApp => 'Go on in the app';
+
+  @override
   String saveAccountLine(String household) {
     return 'Keep $household safe: save your account';
   }
 
   @override
   String get saveAccountAction => 'Save account';
+
+  @override
+  String get inviteExpiredNewCode => 'I have a newer code';
+
+  @override
+  String get inviteExpiredOwnList => 'Start a list of my own';
+
+  @override
+  String guestBackTitle(String name) {
+    return 'Welcome back, $name';
+  }
+
+  @override
+  String get guestBackBody =>
+      'You were here without an account, so this device can’t sign you in again. Open an invite from your household, or type a code from another device where you use mitlist.';
+
+  @override
+  String get guestBackEnterCode => 'Enter a code';
+
+  @override
+  String sameNameAsk(String name) {
+    return 'There’s already a $name here. Was that you, on another device?';
+  }
+
+  @override
+  String get sameNameNo => 'No, someone else';
+
+  @override
+  String saveAccountLineBrowser(String name) {
+    return 'Only this browser knows you’re $name. Save your account so you can always get back in.';
+  }
+
+  @override
+  String get saveAccountBodyBrowser =>
+      'A browser can forget you, for example when its data is cleared. With a saved account you always get back in. Your lists stay as they are.';
+
+  @override
+  String listShareWaiting(String day) {
+    return 'Nobody has joined yet. The link you sent works until $day.';
+  }
+
+  @override
+  String get listShareRanOut =>
+      'Nobody joined, and the link you sent has run out. Send a new one?';
+
+  @override
+  String get listShareAgain => 'Share again';
 
   @override
   String listPeopleCount(int count) {
@@ -9293,52 +9193,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formerHouseholdsSection => 'Households you left';
 
   @override
-  String activityRemovedMember(String person, String when) {
-    return 'Removed $person · $when';
+  String activityRemovedMember(String person) {
+    return 'Removed $person';
   }
 
   @override
-  String activityRestoredMember(String person, String when) {
-    return 'Put $person back · $when';
+  String activityRestoredMember(String person) {
+    return 'Put $person back';
   }
 
   @override
-  String activityAskedMovedOut(String person, String when) {
-    return 'Said $person moved out · $when';
+  String activityAskedMovedOut(String person) {
+    return 'Said $person moved out';
   }
 
   @override
-  String activityAskedMovedOutYou(String when) {
-    return 'Said you moved out · $when';
+  String get activityAskedMovedOutYou => 'Said you moved out';
+
+  @override
+  String get activityStillLivesHere => 'Still living here';
+
+  @override
+  String activityMovedOutWithdrawn(String person) {
+    return '$person stays after all';
   }
 
   @override
-  String activityStillLivesHere(String when) {
-    return 'Still living here · $when';
+  String activityHouseholdRenamed(String name) {
+    return 'Renamed the household to $name';
   }
 
   @override
-  String activityMovedOutWithdrawn(String person, String when) {
-    return '$person stays after all · $when';
-  }
+  String get activityHouseholdEdited => 'Changed the household\'s settings';
 
   @override
-  String activityHouseholdRenamed(String name, String when) {
-    return 'Renamed the household to $name · $when';
-  }
-
-  @override
-  String activityHouseholdEdited(String when) {
-    return 'Changed the household\'s settings · $when';
-  }
-
-  @override
-  String activitySectionEdited(String name, String when) {
-    return 'Changed the section $name · $when';
+  String activitySectionEdited(String name) {
+    return 'Changed the section $name';
   }
 
   @override
   String get memberClaimAction => 'That was me';
+
+  @override
+  String get activityCleaningStarted => 'Made a cleaning plan';
+
+  @override
+  String get activityCleaningChanged => 'Changed the cleaning plan';
+
+  @override
+  String get activityCleaningStopped => 'Stopped the cleaning plan';
+
+  @override
+  String activityCleaningSwapped(String day, String person) {
+    return 'Swapped the week of $day with $person';
+  }
+
+  @override
+  String activityCleaningSwappedYou(String day) {
+    return 'Swapped the week of $day with you';
+  }
 
   @override
   String get memberClaimTakeBack => 'Take back';
@@ -9544,13 +9457,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String activityClaimedMember(String person, String when) {
-    return '“That was me”: $person · $when';
+  String activityClaimedMember(String person) {
+    return '“That was me”: $person';
   }
 
   @override
-  String activityMergedMember(String person, String when) {
-    return 'The same person as $person · $when';
+  String activityMergedMember(String person) {
+    return 'The same person as $person';
   }
 
   @override
@@ -9679,21 +9592,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String momentChoreNext(String name, String day) {
-    return 'Next: $name, $day';
-  }
-
-  @override
-  String momentChoreNextYou(String day) {
-    return 'Next: you, $day';
-  }
-
-  @override
-  String momentChoreNextDay(String day) {
-    return 'Next: $day';
-  }
-
-  @override
   String get momentDayToday => 'today';
 
   @override
@@ -9701,11 +9599,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get momentChoresWeekDone => 'Everything done this week.';
-
-  @override
-  String momentChoreDoneBy(String chore, String name) {
-    return '$chore, done by $name';
-  }
 
   @override
   String momentBalanceEven(String name) {
@@ -10292,4 +10185,515 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverCheckUnknown => 'Could not be checked right now.';
+
+  @override
+  String get listSortLastUsed => 'Last used';
+
+  @override
+  String listOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count older lists',
+      one: '1 older list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatingBills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountExportExpenses => 'Expenses';
+
+  @override
+  String memberMenuLabel(String name) {
+    return 'More about $name';
+  }
+
+  @override
+  String get memberStayMenu => 'Set last day';
+
+  @override
+  String get notifPrefAppBarTitle => 'Push and email';
+
+  @override
+  String get shoppingTripOtherLists => 'On other lists';
+
+  @override
+  String get hubActivityEmptyDesc => 'What your household does shows up here.';
+
+  @override
+  String get loadErrorPage => 'This didn\'t load';
+
+  @override
+  String get loadErrorNotifications => 'Couldn\'t load your notifications';
+
+  @override
+  String get householdMembersHeading => 'Members';
+
+  @override
+  String get outboxOpThankForChore => 'Say thanks';
+
+  @override
+  String get outboxOpSaveCleaningPlan => 'Change the cleaning plan';
+
+  @override
+  String get outboxOpStopCleaningPlan => 'Stop the cleaning plan';
+
+  @override
+  String get outboxOpSwapCleaningWeek => 'Swap in the cleaning plan';
+
+  @override
+  String get choreNoteEmpty => 'What needs doing at your place?';
+
+  @override
+  String choreNoteMine(String chores) {
+    return 'You’ve got $chores today.';
+  }
+
+  @override
+  String choreNoteStill(String chores) {
+    return 'You’ve still got $chores.';
+  }
+
+  @override
+  String choreNoteJust(String chores) {
+    return 'Just $chores left.';
+  }
+
+  @override
+  String get choreNoteFinished => 'That’s you done for today.';
+
+  @override
+  String get choreNoteNothing => 'Nothing for you today.';
+
+  @override
+  String choreNoteWeek(String when, String day, String chores) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': 'Until $day it’s $chores.',
+        'month': 'Until $day it’s $chores.',
+        'other': 'This week it’s $chores.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteWeekMine(String when, String day, String chores) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': 'You’ve got $chores until $day.',
+        'month': 'You’ve got $chores until $day.',
+        'other': 'You’ve got $chores this week.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteWeekDone(String when, String day) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': 'That’s you done until $day.',
+        'month': 'That’s you done until $day.',
+        'other': 'That’s your week done.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteWeekOff(String when, String day) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': 'You’re off until $day.',
+        'month': 'You’re off until $day.',
+        'other': 'You’ve got the week off.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreNoteCalm => 'Nothing to do today.';
+
+  @override
+  String choreNoteHas(String name, String chores) {
+    return '$name’s got $chores.';
+  }
+
+  @override
+  String choreNoteOn(String name, String chores) {
+    return '$name’s on $chores now.';
+  }
+
+  @override
+  String choreNoteDid(String name, String chores) {
+    return '$name did $chores.';
+  }
+
+  @override
+  String choreNoteFree(String name) {
+    return '$name’s got nothing today.';
+  }
+
+  @override
+  String choreNoteOff(int count, String names, String when, String day) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': '$names are off until $day.',
+        'month': '$names are off until $day.',
+        'other': '$names have got the week off.',
+      },
+    );
+    String _temp1 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': '$names’s off until $day.',
+        'month': '$names’s off until $day.',
+        'other': '$names’s got the week off.',
+      },
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$_temp0',
+      one: '$_temp1',
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String choreNoteAnyone(String chores) {
+    return 'Anyone can take $chores.';
+  }
+
+  @override
+  String choreNoteAwayDay(int count, String name, String day, String chores) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name’s away till $day, so $chores are with you.',
+      one: '$name’s away till $day, so $chores is with you.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteAwayDate(int count, String name, String date, String chores) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name’s away till $date, so $chores are with you.',
+      one: '$name’s away till $date, so $chores is with you.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteOthers(int open, int done) {
+    return 'Everyone else: $open to do, $done done.';
+  }
+
+  @override
+  String choreNoteOthersOpen(int open) {
+    return 'Everyone else: $open to do.';
+  }
+
+  @override
+  String get choreNoteOthersDone => 'Everyone else is done.';
+
+  @override
+  String get choreNoteOthersFree => 'Everyone else has nothing today.';
+
+  @override
+  String choreNoteThanks(String name, String chores) {
+    return '$name says thanks for $chores';
+  }
+
+  @override
+  String choreNoteAnd(String first, String last, String sound) {
+    return '$first and $last';
+  }
+
+  @override
+  String choreNoteMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String get choreNoteTapHint => 'Tap it when it’s done.';
+
+  @override
+  String get choreThanks => 'Thanks';
+
+  @override
+  String choreThanksFor(String name, String chore) {
+    return 'Thank $name for $chore';
+  }
+
+  @override
+  String choreNoteParts(int done, int total) {
+    return '$done of $total subtasks done';
+  }
+
+  @override
+  String choreNoteGive(String name) {
+    return 'Give it to $name';
+  }
+
+  @override
+  String areaSwapWith(String name) {
+    return 'Swap with $name';
+  }
+
+  @override
+  String planSwappedYou(String name) {
+    return 'Swapped with $name';
+  }
+
+  @override
+  String planSwapped(String first, String second) {
+    return '$first and $second swapped';
+  }
+
+  @override
+  String get planFailed => 'The plan couldn’t be changed. Try again.';
+
+  @override
+  String get planTab => 'Plan';
+
+  @override
+  String get planNow => 'Now';
+
+  @override
+  String get planWeekOff => 'Week off';
+
+  @override
+  String get planNobody => 'nobody yet';
+
+  @override
+  String planCellNow(String area, String who) {
+    return '$area, now: $who';
+  }
+
+  @override
+  String planCell(String area, String from, String until, String who) {
+    return '$area, $from to $until: $who';
+  }
+
+  @override
+  String planCellDone(String name) {
+    return '$name, done';
+  }
+
+  @override
+  String get areaNotDone => 'Not done last week';
+
+  @override
+  String get areaNotDoneBefore => 'Not done last time';
+
+  @override
+  String areaThen(String names) {
+    return 'Then it goes to $names.';
+  }
+
+  @override
+  String get areaThenYou => 'Then it’s yours.';
+
+  @override
+  String get areaSwapTitle => 'Swap with';
+
+  @override
+  String areaSwapTitleOf(String name) {
+    return '$name swaps with';
+  }
+
+  @override
+  String get areaSwapWithYou => 'Swap with you';
+
+  @override
+  String planDates(String from, String until) {
+    return '$from to $until';
+  }
+
+  @override
+  String get planChange => 'Change the plan';
+
+  @override
+  String get planTitle => 'Cleaning plan';
+
+  @override
+  String get planWhy =>
+      'Everyone takes an area for the week, then you all swap.';
+
+  @override
+  String get planMake => 'Make a cleaning plan';
+
+  @override
+  String get planStart => 'Start the plan';
+
+  @override
+  String get planStarted => 'The plan has started';
+
+  @override
+  String get planChanged => 'Plan changed';
+
+  @override
+  String get planStop => 'Stop the plan';
+
+  @override
+  String get planStopped => 'The plan has stopped';
+
+  @override
+  String planSwapEvery(String every, String day) {
+    return 'Swap $every on $day';
+  }
+
+  @override
+  String planEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'every $count weeks',
+      one: 'every week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planWho(String who) {
+    return 'Who’s in: $who';
+  }
+
+  @override
+  String get planWhoLabel => 'Who’s in';
+
+  @override
+  String get planEveryone => 'everyone';
+
+  @override
+  String get planNoWeekOff => 'No weeks off';
+
+  @override
+  String get planOffTitle => 'Weeks off in between';
+
+  @override
+  String get planOffWhy =>
+      'There are more of you than areas, so everyone gets a week off in turn.';
+
+  @override
+  String get planShareTitle => 'Two share an area';
+
+  @override
+  String get planShareWhy =>
+      'Nobody sits out: whoever has no area joins somebody.';
+
+  @override
+  String planTakes(String chores) {
+    return 'Goes into the plan: $chores.';
+  }
+
+  @override
+  String get planTakesKeep => 'Keep separate';
+
+  @override
+  String planKeeps(String chores) {
+    return 'Stays separate: $chores.';
+  }
+
+  @override
+  String get planTakesPut => 'Put into the plan';
+
+  @override
+  String get planStays => 'This week stays as it is.';
+
+  @override
+  String planStaysUntil(String day) {
+    return 'It stays as it is until $day.';
+  }
+
+  @override
+  String planAreaRemove(String area) {
+    return 'Remove $area';
+  }
+
+  @override
+  String get planAreaNew => 'New area';
+
+  @override
+  String get planAreaHint => 'e.g. Cellar';
+
+  @override
+  String get planOther => 'Something else';
+
+  @override
+  String get choreNoteOpen => 'More';
+
+  @override
+  String get chorePiled => 'It’s piled up a bit.';
+
+  @override
+  String choreDidFor(String name, String other) {
+    return '$name, for $other';
+  }
+
+  @override
+  String choreDidForYou(String name) {
+    return '$name, for you';
+  }
+
+  @override
+  String choreYouDidFor(String other) {
+    return 'You, for $other';
+  }
+
+  @override
+  String choreThanksFrom(String names) {
+    return 'Thanks from $names';
+  }
+
+  @override
+  String get choreLatelyEmpty => 'Nothing here yet.';
+
+  @override
+  String get choreComingEmpty => 'Nothing else coming up.';
+
+  @override
+  String get choreRest => 'Everything else';
+
+  @override
+  String get choreAll => 'All chores';
+
+  @override
+  String get choreWhoAlwaysYou => 'Always you';
+
+  @override
+  String chorePutOutOn(String day) {
+    return 'Put out on $day';
+  }
+
+  @override
+  String get choreSuppliesLead => 'Supplies:';
+
+  @override
+  String get choreAddSupply => 'Add a supply';
+
+  @override
+  String get choreNoSetDay => 'No set day';
 }

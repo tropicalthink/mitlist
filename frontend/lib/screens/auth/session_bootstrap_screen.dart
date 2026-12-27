@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/brand/brand_mark.dart';
+import '../../widgets/nothing_to_show_yet.dart';
 import '../../widgets/spinner.dart';
 
 /// Shown while persisted auth is restored. Avoids flashing marketing / sign-in
@@ -25,8 +26,9 @@ class SessionBootstrapScreen extends StatelessWidget {
     return const Scaffold(
       body: SafeArea(
         child: Center(
-          child: _Late(
-              child: Column(
+          child: NothingToShowYet(
+              child: _Late(
+                  child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // As much above as hangs below: the mark stays in the middle.
@@ -39,7 +41,7 @@ class SessionBootstrapScreen extends StatelessWidget {
                 child: AppSpinner(),
               ),
             ],
-          )),
+          ))),
         ),
       ),
     );

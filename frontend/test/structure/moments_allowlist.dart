@@ -11,7 +11,7 @@
 const Map<String, int> allowedHaptics = {
   'lib/screens/auth/join_landing_screen.dart': 1,
   'lib/screens/auth/onboarding_screen.dart': 9,
-  'lib/screens/notifications/notifications_screen.dart': 2,
+  'lib/screens/notifications/notifications_screen.dart': 1,
   'lib/screens/premium/premium_screen.dart': 1,
   'lib/screens/auth/link_scan_screen.dart': 1,
   'lib/screens/share_target_screen.dart': 1,
@@ -27,10 +27,8 @@ const Map<String, int> allowedHaptics = {
 const Map<String, int> allowedSpatialCurves = {
   'lib/screens/auth/onboarding_screen.dart': 2,
   'lib/screens/money/month_spending_screen.dart': 1,
-  'lib/screens/money/widgets/expense_settlements_body.dart': 1,
   'lib/screens/pinwall/pinwall_board_presence.dart': 1,
   'lib/screens/premium/premium_screen.dart': 1,
-  'lib/sheets/chore_creation_sheet.dart': 6,
   'lib/sheets/expense_creation_sheet.dart': 5,
   'lib/sheets/invite_household_sheet.dart': 1,
   'lib/widgets/alert.dart': 1,

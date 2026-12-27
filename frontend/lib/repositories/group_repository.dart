@@ -229,7 +229,12 @@ class GroupRepository {
     UpdateGroupRequest request,
   ) async {
     final onlineOnly = request.currency != null;
-    if (onlineOnly || !_isKnownOffline()) {
+    // An earlier save of the same details that is still on its way would be
+    // sent after this one and put its older words back (the answer to a
+    // rename was lost, the next rename went through, then the first was sent
+    // again). This one goes behind it, in the queue's order.
+    final behind = !onlineOnly && await _waitsBehind(groupId, request);
+    if (!behind && (onlineOnly || !_isKnownOffline())) {
       try {
         final updated = await _groups.updateGroup(groupId, request);
         await _cacheServerGroup(updated);
@@ -243,6 +248,18 @@ class GroupRepository {
     }
     final group = await queueGroupUpdate(groupId, request);
     return (group: group, queued: true);
+  }
+
+  /// Whether a queued save of [groupId] that is still on its way sets a
+  /// detail [request] sets, too.
+  Future<bool> _waitsBehind(String groupId, UpdateGroupRequest request) async {
+    final patch = _patchOf(request);
+    for (final op in await _db.getOutboxOpsByType(updateGroupOp)) {
+      if (op.entityId != groupId || outboxOpFailedForGood(op)) continue;
+      final earlier = _payloadPatch(op);
+      if (earlier != null && earlier.keys.any(patch.containsKey)) return true;
+    }
+    return false;
   }
 
   /// Patches every cached copy of the household and queues the server write,

@@ -7,7 +7,7 @@ import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../providers/shopping_presence_provider.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 import '../member_badge.dart';
 
 /// "Sam is shopping now": one quiet line with the housemate's badge in their
@@ -56,11 +56,11 @@ class ShoppingNowLine extends ConsumerWidget {
     if (shoppers.isEmpty) {
       child = const SizedBox(width: double.infinity);
     } else {
-      final roster = [
+      final names = {
         for (final m in ref.watch(boardMembersProvider(groupId)).valueOrNull ??
             const <GroupMemberProfile>[])
-          m.userId,
-      ];
+          m.userId: m.displayName,
+      };
       final first = shoppers.first;
       final text = Text(
         label(AppLocalizations.of(context)!, shoppers),
@@ -81,8 +81,9 @@ class ShoppingNowLine extends ConsumerWidget {
           children: [
             MemberBadge(
               userId: first.userId,
-              initials: avatarInitials(first.displayName),
-              roster: roster,
+              initials: badgeLetters(names)[first.userId] ??
+                  memberInitials(first.displayName),
+              roster: names.keys,
               size: compact ? MitlistSpacing.space4 : MitlistSpacing.space5,
             ),
             const SizedBox(width: MitlistSpacing.sm),

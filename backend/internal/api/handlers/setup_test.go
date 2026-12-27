@@ -148,7 +148,7 @@ func clearTables(t *testing.T) {
 		"recipe_cooks", "recipe_shares", "recipe_steps", "recipe_ingredients", "recipes",
 		"settlement_methods", "payment_methods",
 		"splits", "settlements", "recurring_expenses", "expenses", "expense_categories",
-		"chore_completions", "chore_assignments", "chore_rotation_states", "chores",
+		"chore_completions", "chore_assignments", "chore_rotation_states", "chores", "cleaning_plans",
 		"chore_template_items", "chore_templates",
 		"list_items", "lists",
 		"item_aliases", "store_aisles", "purchase_history",

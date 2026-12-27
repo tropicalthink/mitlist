@@ -13,6 +13,7 @@ import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'app_check_service.dart';
 import 'turnstile_service.dart';
+import 'early_answers.dart';
 import 'fcm_service.dart';
 import 'first_home.dart' show ColdStartLines;
 import 'pending_guest_conversion.dart';
@@ -347,6 +348,27 @@ class AuthService {
   /// anyone else's sign-in wipes it first ([_claimLocalData]).
   Future<void> clearLocalSession() => _endSession(keepQueuedWrites: true);
 
+  /// The server ended this session, the person did not. A guest has no
+  /// account to sign in to, so their name is kept until someone signs in
+  /// here: the first screen tells them the ways back ([lostGuestName]).
+  Future<void> sessionRefused() async {
+    final me = cachedMe;
+    await clearLocalSession();
+    await _rememberLostGuest(me);
+  }
+
+  Future<void> _rememberLostGuest(User? me) async {
+    if (me == null || !me.isGuest || !me.hasName) return;
+    final name = me.firstName.trim();
+    if (name.isNotEmpty) await _prefs.setString(_lostGuestKey, name);
+  }
+
+  /// web/invite_page.js reads it too, for the name on the next invite.
+  static const _lostGuestKey = 'lost_guest_name';
+
+  /// The guest who was here until the server ended their session.
+  String? get lostGuestName => _prefs.getString(_lostGuestKey);
+
   Future<void> _endSession({required bool keepQueuedWrites}) async {
     try {
       await _endDevicePush().timeout(const Duration(seconds: 2));
@@ -457,6 +479,84 @@ class AuthService {
     }
   }
 
+  /// A code that signs this person in on another device, once, and until when.
+  Future<({String code, DateTime until})> openHandover() async {
+    try {
+      final response = await _dio.post('/auth/handover');
+      return (
+        code: response.data['code'] as String,
+        until: DateTime.parse(response.data['expires_at'] as String),
+      );
+    } on DioException catch (e) {
+      _logFailure('Hand-over', e);
+      throw apiException(e);
+    }
+  }
+
+  /// Whether the code this person asked for was used.
+  Future<bool> handoverTaken(String code) async {
+    try {
+      final response =
+          await _dio.post('/auth/handover/taken', data: {'code': code});
+      final taken = response.data['taken'] == true;
+      if (taken) await _knowElsewhere(cachedMe?.id);
+      return taken;
+    } on DioException catch (e) {
+      throw apiException(e);
+    }
+  }
+
+  /// Whose [code] it is. Spends nothing.
+  Future<HandoverView> lookAtHandover(String code) async {
+    try {
+      final response =
+          await _dio.post('/auth/handover/look', data: {'code': code});
+      return HandoverView.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw apiException(e);
+    }
+  }
+
+  /// Spends [code] and signs its person in here.
+  Future<TokenPair> takeHandover(String code, {bool rememberMe = true}) async {
+    try {
+      final response = await _dio.post('/auth/handover/take',
+          data: {'code': code, ..._rememberField(rememberMe)});
+      final pair = TokenPair.fromJson(response.data);
+      await _saveTokens(pair, persistSession: rememberMe);
+      await _knowElsewhere(cachedMe?.id);
+      return pair;
+    } on DioException catch (e) {
+      _logFailure('Hand-over', e);
+      throw apiException(e);
+    }
+  }
+
+  static const _elsewhereKey = 'signed_in_elsewhere';
+
+  Future<void> _knowElsewhere(String? userId) async {
+    if (userId != null) await _prefs.setString(_elsewhereKey, userId);
+  }
+
+  /// Whether another device can still tell who this person is: a hand-over
+  /// went from or to this one, and the others were not signed out since.
+  bool get isKnownElsewhere =>
+      cachedMe != null && _prefs.getString(_elsewhereKey) == cachedMe!.id;
+
+  /// Ends every other session of this person; this device stays signed in.
+  Future<void> signOutOthers() async {
+    try {
+      final refresh = await _tokenStore.getRefreshToken();
+      await _dio.post('/auth/sign-out-others', data: {
+        if (refresh != null && refresh.isNotEmpty) 'refresh_token': refresh,
+      });
+      await _prefs.remove(_elsewhereKey);
+    } on DioException catch (e) {
+      _logFailure('Sign out others', e);
+      throw apiException(e);
+    }
+  }
+
   /// Finishes upgrading the signed-in guest with the provider account a link
   /// round-trip verified. The server accepts [code] only from the guest who
   /// started the link, and answers with the upgraded account's first pair.
@@ -543,6 +643,10 @@ class AuthService {
   ///
   /// [firstName], [language] and [timeZone] go in the optional body a
   /// `guest_start` server takes (D-79); send them only to such a server.
+  /// In a browser that remembered nobody, the start may have gone on before
+  /// the server could say whose cookie it holds. Then that is asked first: a
+  /// new guest's cookie would take the place of the person who is here, and
+  /// a guest has no other way back in.
   Future<TokenPair> createGuest({
     bool rememberMe = true,
     String? inviteCode,
@@ -553,6 +657,9 @@ class AuthService {
     // Nobody asked for this account by name: a sign-in that goes through
     // while the answer is on its way wins ([SessionSuperseded]).
     final savedBefore = _sessionsSaved;
+    final back = _cameBack ?? (_cookieUnasked ? await _whoseCookie() : null);
+    _cameBack = null;
+    if (back != null) return back;
     try {
       // Attestation is intentionally scoped to this unauthenticated, abuse-
       // sensitive endpoint. Both tokens are fetched immediately before the
@@ -594,6 +701,57 @@ class AuthService {
     } on DioException catch (e) {
       _logFailure('Guest account creation', e);
       throw apiException(e);
+    }
+  }
+
+  /// The start of this browser ended before the server said whether its
+  /// cookie still stands for someone.
+  bool _cookieUnasked = false;
+
+  /// Who it stood for, once asked after the start, until they are taken in.
+  TokenPair? _cameBack;
+
+  /// Who a browser whose start ended before the server answered belongs to
+  /// after all; null: nobody. They are signed in then, and [createGuest]
+  /// answers with them.
+  Future<User?> whoseBrowser() async {
+    for (var wait = const Duration(seconds: 2); _cookieUnasked; wait *= 2) {
+      try {
+        _cameBack = await _whoseCookie();
+      } on ApiException {
+        if (wait > const Duration(seconds: 30)) return null;
+        await Future<void>.delayed(wait);
+      }
+    }
+    return _cameBack?.user;
+  }
+
+  /// Who the cookie stands for, signed in; null: nobody. Asked once for
+  /// everyone who wants to know.
+  Future<TokenPair?> _whoseCookie() =>
+      _asking ??= _askWhoseCookie().whenComplete(() => _asking = null);
+  Future<TokenPair?>? _asking;
+
+  Future<TokenPair?> _askWhoseCookie() async {
+    final outcome =
+        await TokenRefreshCoordinator(_tokenStore, _dio).refreshDetailed();
+    switch (outcome.type) {
+      case TokenRefreshOutcomeType.transportError:
+        throw apiException(DioException.connectionError(
+            requestOptions: RequestOptions(path: '/auth/token/refresh'),
+            reason: 'nobody said whose cookie this browser holds'));
+      case TokenRefreshOutcomeType.authRejected:
+        _cookieUnasked = false;
+        return null;
+      case TokenRefreshOutcomeType.success:
+        _cookieUnasked = false;
+        await _ownRestoredSession();
+        return TokenPair(
+          accessToken: outcome.tokenPair!.accessToken,
+          refreshToken: outcome.tokenPair!.refreshToken,
+          user: await getMe(),
+          cameBack: true,
+        );
     }
   }
 
@@ -840,6 +998,8 @@ class AuthService {
       if (ApiConfig.isWeb) {
         if (!await _finishSignOut()) return false;
         final me = cachedMe;
+        // The page asked that already, while the app was on its way.
+        if (me == null && await EarlyAnswers.signedOut()) return false;
         final refresh = TokenRefreshCoordinator(_tokenStore, _dio,
                 patience: me == null ? webVisitorPatience : null)
             .refreshDetailed()
@@ -862,7 +1022,11 @@ class AuthService {
                 onTimeout: () => TokenRefreshOutcomeType.transportError)
             : await refresh;
         if (outcome == TokenRefreshOutcomeType.transportError) {
+          _cookieUnasked = !remembered;
           return remembered;
+        }
+        if (outcome == TokenRefreshOutcomeType.authRejected) {
+          await _rememberLostGuest(me);
         }
         return outcome == TokenRefreshOutcomeType.success;
       }
@@ -989,6 +1153,7 @@ class AuthService {
     await _prefs.setBool(ApiConfig.persistSessionKey, persistSession);
     // This session's cookie replaced the one left to take away.
     await _prefs.remove(_signOutPendingKey);
+    await _prefs.remove(_lostGuestKey);
     if (tokenPair.user != null) {
       await _prefs.setString(
         ApiConfig.userDataKey,
@@ -1000,6 +1165,7 @@ class AuthService {
   /// Clears all stored tokens, user data, and user-specific UI preferences.
   Future<void> _clearTokens() async {
     _fetchedMe = null;
+    _cameBack = null;
     await _tokenStore.clear();
     await _prefs.remove(ApiConfig.persistSessionKey);
     await _prefs.remove(ApiConfig.pendingOAuthKey);

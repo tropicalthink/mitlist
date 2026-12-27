@@ -1,9 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
-import '../app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +15,11 @@ import '../../models/finance_models.dart';
 import '../../models/group_models.dart';
 import '../../models/list_models.dart';
 import '../../models/pinwall_models.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
+import '../../moments/pieces/ink_marker.dart';
+import '../../moments/pieces/marked_words.dart';
 import '../../providers/app_areas_provider.dart';
 import '../../providers/calendar_provider.dart';
 import '../../providers/chore_provider.dart';
@@ -31,10 +36,14 @@ import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
 import '../../screens/money/expense_format.dart';
 import '../../screens/money/settlement_response.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
+import '../../services/chore_actions.dart';
+import '../../sheets/chore_turn_sheet.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../utils/calendar_days.dart';
-import '../../moments/moment_director.dart';
+import '../../utils/chore_day.dart';
+import '../../utils/chore_turn.dart';
+import '../../utils/chore_words.dart';
 import '../../utils/meal_entry_label.dart';
 import '../../services/first_home.dart';
 import '../../services/product_events.dart';
@@ -43,17 +52,24 @@ import '../../utils/home_summary.dart';
 import '../../utils/household_seniority.dart';
 import '../../utils/meal_home_line.dart';
 import '../../utils/meal_servings.dart';
+import '../../utils/member_names.dart';
 import '../app_button.dart';
 import '../app_card.dart';
+import '../app_icon.dart';
+import '../app_tap.dart';
 import '../app_toast.dart';
 import '../list/staple_chips.dart';
-import '../pinwall/pinwall_stat_rows.dart';
+import '../link_row.dart';
 import '../motion_size.dart';
-import '../skeleton.dart';
 import 'hub_create_actions.dart';
 import '../../utils/silent_failure.dart';
+import '../whole_words.dart';
+import '../app_button_pair.dart';
+import '../../moments/pieces/ink_strike_text.dart';
+import '../skeleton.dart';
+import '../load_error_state.dart';
 
-/// At most this many rows; everything else lives on its tab.
+/// At most this many rows wait in the card; the rest live on their tabs.
 @visibleForTesting
 const int kNeedsYouMaxRows = 5;
 
@@ -61,9 +77,11 @@ const int kNeedsYouMaxRows = 5;
 /// caller owes and today's reminders out of the card.
 const int _maxChoreRows = 3;
 
-/// The top of Home: what needs the signed-in member right now
-/// (plans/048 stage 4). Up to [kNeedsYouMaxRows] rows, each labelled with its
-/// feature and carrying one action, then the three count tiles.
+/// The top of Home (plans/048 stage 4): what waits for the signed-in member,
+/// at most [kNeedsYouMaxRows] rows in Home's one highlight card, each with
+/// the one button that deals with it. Under it, without a box, what the
+/// household is in the middle of: the list in use, tonight's dinner, a bill
+/// that is coming. With nothing waiting there is no card, only a line.
 ///
 /// Built from the household's cached data rather than a request of its own,
 /// so it paints offline and follows every local write: ticking a chore off
@@ -78,9 +96,22 @@ class NeedsYouSection extends ConsumerStatefulWidget {
   ConsumerState<NeedsYouSection> createState() => _NeedsYouSectionState();
 }
 
+/// A chore crossed off on this card: where it stood, and whether it was
+/// taken back again.
+typedef _Pressed = ({
+  CurrentChore row,
+  int at,
+  bool tomorrow,
+  bool crossed,
+});
+
 class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
   /// Rows whose action is running, so a second tap does nothing.
   final Set<String> _busy = {};
+
+  /// Chores pressed here a moment ago, by id.
+  final Map<String, _Pressed> _pressed = {};
+  Timer? _leaving;
 
   String get _groupId => widget.groupId;
 
@@ -98,6 +129,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
   @override
   void dispose() {
     _dayTimer?.cancel();
+    _leaving?.cancel();
     super.dispose();
   }
 
@@ -139,7 +171,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // has nothing to say.
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
-      child: card,
+      // The card leaves with its last row; what is under it moves up.
+      child: MotionSize(child: card),
     );
   }
 
@@ -155,11 +188,12 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // Chores, money and lists decide the card; wait for their caches.
     final core = [chores, finance, lists];
     if (core.any((a) => a.hasError && !a.hasValue)) {
-      return _NeedsYouCard(child: _LoadError(onRetry: _retry));
+      return ScreenErrorShown(child: _LoadError(onRetry: _retry));
     }
     // Just signed in on this device: with no balance saved yet, "All caught
     // up" would stand over a debt that is still on its way.
-    final syncing = ref.watch(initialSyncProvider) == InitialSyncStatus.syncing;
+    final sync = ref.watch(initialSyncProvider);
+    final syncing = sync == InitialSyncStatus.syncing;
     if (core.any((a) => !a.hasValue) || (syncing && finance.value == null)) {
       return const _NeedsYouSkeleton();
     }
@@ -186,33 +220,66 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
     final userId = widget.me?.id;
-    final rows = <_RowData>[];
+    final waiting = <_RowData>[];
+    final around = <Widget>[];
+    final roster = ref.watch(boardMembersProvider(_groupId)).valueOrNull ??
+        const <GroupMemberProfile>[];
+    // Housemates by the name they go by here, as on Money and Chores.
+    final names =
+        shortMemberNames({for (final m in roster) m.userId: m.displayName});
 
     final mine = choresOnMe(chores.value!, now);
-    for (final c in [...mine.overdue, ...mine.dueToday].take(_maxChoreRows)) {
-      final due = c.pendingAssignment!.dueDate!.toLocal();
-      final daysLate = daysBetween(due, today);
-      rows.add(_RowData(
+    final onMe = _asPressed([...mine.overdue, ...mine.dueToday], _maxChoreRows,
+        tomorrow: false);
+    // In the evening the caller's chores for tomorrow stand under the card
+    // (an early tick is fine).
+    final ahead = homeLooksAhead(now)
+        ? _asPressed(choresOnMeTomorrow(chores.value!, now).toList(),
+            _maxChoreRows - onMe.length,
+            tomorrow: true)
+        : const <CurrentChore>[];
+    final people = onMe.isEmpty && ahead.isEmpty
+        ? ChorePeople.none
+        : ChorePeople.of(roster, me: userId);
+    _RowData choreRow(CurrentChore c, int at, {required bool tomorrow}) {
+      final last = choreLastDone(c, me: userId ?? '');
+      return _RowData(
         id: 'chore:${c.chore.id}',
-        kind: l10n.needsYouKindChore,
-        accent: daysLate > 0 ? scheme.error : scheme.secondary,
         title: c.chore.name,
-        detail: daysLate > 0
-            ? l10n.needsYouOverdueDays(daysLate)
-            : l10n.needsYouDueToday,
+        chore: (
+          people: people,
+          holder: ChoreTurn.of(c, me: userId, now: now).holder,
+          crossed: _pressed[c.chore.id]?.crossed ?? false,
+        ),
+        // As on the Chores tab: who did it last, not how late it is.
+        detail: tomorrow
+            ? l10n.needsYouDueTomorrow
+            : last == null
+                ? l10n.needsYouDueToday
+                : choreLastWords(l10n, last, people, now: now),
         action: l10n.commonDone,
-        onAction: () => _complete(c),
-        onTap: () => context.goNamed('chores'),
-      ));
+        onAction: () => _crossOff(c, people, at: at, tomorrow: tomorrow),
+        onTap: () => openChoreTurn(
+          context,
+          ref,
+          groupId: _groupId,
+          turn: ChoreTurn.of(c, me: userId, now: clock.now()),
+          people: people,
+          onDone: ({by}) =>
+              _crossOff(c, people, at: at, tomorrow: tomorrow, by: by),
+        ),
+      );
+    }
+
+    for (final (i, c) in onMe.indexed) {
+      waiting.add(choreRow(c, i, tomorrow: false));
     }
 
     final debt = largestDebt(finance.value, settlements, userId);
     if (debt != null) {
-      rows.add(_RowData(
+      waiting.add(_RowData(
         id: 'money:${debt.toUserId}',
-        kind: l10n.needsYouKindMoney,
-        accent: scheme.error,
-        title: debt.toDisplayName,
+        title: names[debt.toUserId] ?? debt.toDisplayName,
         detail: l10n.hubBalanceYouOwe(
           formatExpenseCurrency(debt.amount / 100, currency: currency),
         ),
@@ -229,24 +296,19 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         .where(
             (s) => s.toUserId == userId && s.status == SettlementStatus.pending)
         .toList();
-    final roster = toMe.any((s) => s.createdBy == userId)
-        ? ref.watch(boardMembersProvider(_groupId)).valueOrNull ??
-            const <GroupMemberProfile>[]
-        : const <GroupMemberProfile>[];
     final paidMe = toMe.where((s) => canAnswerSettlement(s, userId, roster,
         seniority: ref.watch(serverFeaturesProvider
                 .select((f) => f.valueOrNull?.householdSeniority)) ??
             false));
     for (final s in paidMe.take(2)) {
-      final name = finance.value!.balances
+      final name = names[s.fromUserId] ??
+          finance.value!.balances
               .firstWhereOrNull((b) => b.userId == s.fromUserId)
               ?.displayName ??
           l10n.calendarExternalSomeone;
       final amount = formatExpenseCurrency(s.amount / 100, currency: currency);
-      rows.add(_RowData(
+      waiting.add(_RowData(
         id: 'confirm:${s.id}',
-        kind: l10n.needsYouKindMoney,
-        accent: scheme.secondary,
         title: l10n.needsYouPaidYou(name, amount),
         detail: l10n.needsYouPaidYouDetail,
         action: l10n.expenseSettlementConfirmAction,
@@ -267,10 +329,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         );
       }
 
-      rows.add(_RowData(
+      waiting.add(_RowData(
         id: 'reminder:${reminder.id}',
-        kind: l10n.needsYouKindReminder,
-        accent: scheme.secondary,
         // A note can be just a photo.
         title: reminder.content.trim().isEmpty
             ? l10n.pinwallPhotoNote
@@ -279,30 +339,31 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
           DateFormat.jm(Localizations.localeOf(context).toString())
               .format(reminder.remindAt!.toLocal()),
         ),
-        action: l10n.needsYouOpen,
-        onAction: openBoard,
         onTap: openBoard,
       ));
     }
 
-    // Everything above is on the caller today. In the evening the caller's
-    // chores for tomorrow follow (an early tick is fine), then the house's.
-    final onYou = rows.length;
-    if (homeLooksAhead(now)) {
-      final room =
-          _maxChoreRows - rows.where((r) => r.id.startsWith('chore:')).length;
-      for (final c in choresOnMeTomorrow(chores.value!, now).take(room)) {
-        rows.add(_RowData(
-          id: 'chore:${c.chore.id}',
-          kind: l10n.needsYouKindChore,
-          accent: scheme.secondary,
-          title: c.chore.name,
-          detail: l10n.needsYouDueTomorrow,
-          action: l10n.commonDone,
-          onAction: () => _complete(c),
-          onTap: () => context.goNamed('chores'),
-        ));
-      }
+    for (final (i, c) in ahead.indexed) {
+      final row = choreRow(c, i, tomorrow: true);
+      around.add(LinkRow(
+        key: ValueKey('needs-you-${row.id}'),
+        icon: 'clipboardDocumentList',
+        label: row.title,
+        name: _ChoreName(
+          row.title,
+          chore: row.chore!,
+          style: Theme.of(context).textTheme.bodyLarge!,
+        ),
+        subtitle: row.detail,
+        button: _RowButton(
+          text: l10n.commonDone,
+          of: row.title,
+          busy: false,
+          gone: row.chore!.crossed,
+          onPressed: row.onAction,
+        ),
+        onTap: _opening(row.onTap),
+      ));
     }
     final items = openListItems(lists.value!, counts);
     final hasData = chores.value!.isNotEmpty ||
@@ -316,7 +377,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // "Not set up yet", as it does for its creator. Someone who joined holds
     // the member role (a household's creator is its admin); until the
     // roster answers they read as its creator.
-    final freshJoiner = onYou == 0 &&
+    final freshJoiner = waiting.isEmpty &&
         hasData &&
         _joined(
           ref.watch(boardMembersProvider(_groupId)).valueOrNull,
@@ -325,60 +386,21 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
                   .select((f) => f.valueOrNull?.householdSeniority)) ??
               false,
         );
-    final busiest = areas.contains(AppArea.lists) ? items.busiest : null;
-    if (busiest != null) {
-      void openList() {
-        _trackAction('list_open');
-        context.pushNamed(
-          'listDetail',
-          pathParameters: {'listId': busiest.id},
-          extra: ListDetailRouteArgs(listName: busiest.name),
-        );
-      }
-
-      rows.add(_RowData(
-        id: 'list:${busiest.id}',
-        kind: l10n.needsYouKindList,
-        accent: scheme.secondary,
-        title: busiest.name,
-        detail: l10n.hubStatsItemsLeft(items.busiestOpen),
-        action: l10n.needsYouOpen,
-        onAction: openList,
-        onTap: openList,
-      ));
-    }
-
-    final bill = areas.contains(AppArea.money)
-        ? billDueSoon(
-            ref.watch(homeRecurringExpensesProvider(_groupId)).valueOrNull ??
-                const <RecurringExpense>[],
-            now)
-        : null;
-    if (bill != null) {
-      void openBills() {
-        _trackAction('bill_open');
-        context.pushNamed('recurringExpenses');
-      }
-
-      final amount =
-          formatExpenseCurrency(bill.bill.amount / 100, currency: currency);
-      final locale = Localizations.localeOf(context).toString();
-      rows.add(_RowData(
-        id: 'bill:${bill.bill.id}',
-        kind: l10n.needsYouKindBill,
-        accent: scheme.secondary,
-        title: bill.bill.description,
-        detail: switch (bill.inDays) {
-          0 => l10n.needsYouBillDueToday(amount),
-          1 => l10n.needsYouBillDueTomorrow(amount),
-          _ => l10n.needsYouBillDueOn(
-              amount,
-              DateFormat.EEEE(locale).format(bill.bill.nextDue.toLocal()),
-            ),
-        },
-        action: l10n.needsYouOpen,
-        onAction: openBills,
-        onTap: openBills,
+    final inUse = areas.contains(AppArea.lists) ? items.inUse : null;
+    if (inUse != null) {
+      around.add(LinkRow(
+        key: ValueKey('needs-you-list:${inUse.id}'),
+        icon: 'listBullet',
+        label: inUse.name,
+        subtitle: l10n.hubStatsItemsLeft(items.inUseOpen),
+        onTap: _opening(() {
+          _trackAction('list_open');
+          context.pushNamed(
+            'listDetail',
+            pathParameters: {'listId': inUse.id},
+            extra: ListDetailRouteArgs(listName: inUse.name),
+          );
+        }),
       ));
     }
 
@@ -395,29 +417,53 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final tonight =
         areas.contains(AppArea.kitchen) ? _tonightsMeal(dayMeals) : null;
     if (tonight != null) {
-      void openMealPlan() {
-        _trackAction('meal_open');
-        context.pushNamed('mealPlan');
-      }
-
-      rows.add(_RowData(
-        id: 'meal:${tonight.plan.id}',
-        kind: l10n.navKitchen,
-        accent: scheme.secondary,
-        title: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
+      around.add(LinkRow(
+        key: ValueKey('needs-you-meal:${tonight.plan.id}'),
+        icon: 'restaurant',
+        label: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
             l10n.tonightRecipe,
-        detail: [
+        subtitle: [
           mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
           if (_whoIsHome(mealDay, tonight.plan.slot, l10n) case final home?)
             home,
         ].join(' · '),
-        action: l10n.needsYouOpen,
-        onAction: openMealPlan,
-        onTap: openMealPlan,
+        onTap: _opening(() {
+          _trackAction('meal_open');
+          context.pushNamed('mealPlan');
+        }),
       ));
     }
 
-    if (rows.isEmpty && !hasData) {
+    final bill = areas.contains(AppArea.money)
+        ? billDueSoon(
+            ref.watch(homeRecurringExpensesProvider(_groupId)).valueOrNull ??
+                const <RecurringExpense>[],
+            now)
+        : null;
+    if (bill != null) {
+      final amount =
+          formatExpenseCurrency(bill.bill.amount / 100, currency: currency);
+      final locale = Localizations.localeOf(context).toString();
+      around.add(LinkRow(
+        key: ValueKey('needs-you-bill:${bill.bill.id}'),
+        icon: 'banknotes',
+        label: bill.bill.description,
+        subtitle: switch (bill.inDays) {
+          0 => l10n.needsYouBillDueToday(amount),
+          1 => l10n.needsYouBillDueTomorrow(amount),
+          _ => l10n.needsYouBillDueOn(
+              amount,
+              DateFormat.EEEE(locale).format(bill.bill.nextDue.toLocal()),
+            ),
+        },
+        onTap: _opening(() {
+          _trackAction('bill_open');
+          context.pushNamed('recurringExpenses');
+        }),
+      ));
+    }
+
+    if (waiting.isEmpty && around.isEmpty && !hasData) {
       // Nothing in the household yet: Home would be a blank page (a first
       // visit that left the list without adding anything), so it asks what
       // the list asks. Only once the counts have answered, and never over a
@@ -428,6 +474,10 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       // Just signed in on this device: what the household has is on its way.
       if ((open.isEmpty || unread) && syncing) {
         return const _NeedsYouSkeleton();
+      }
+      // Never read here, and it did not come: that is not an empty household.
+      if (sync == InitialSyncStatus.failed && finance.value == null) {
+        return ScreenErrorShown(child: _LoadError(onRetry: _retry));
       }
       if (!counted || unread) return null;
       // Someone who does not use lists starts in the first tab they do use.
@@ -450,73 +500,53 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       );
     }
 
-    final tiles = [
-      if (areas.contains(AppArea.chores))
-        PinwallChoresStatRow(
-          groupId: _groupId,
-          style: PinwallStatRowStyle.tile,
-          ink: scheme.onSurface,
-          muted: scheme.onSurfaceVariant,
-        ),
-      if (areas.contains(AppArea.money))
-        PinwallFinanceStatRow(
-          groupId: _groupId,
-          currentUserId: userId,
-          style: PinwallStatRowStyle.tile,
-          ink: scheme.onSurface,
-          muted: scheme.onSurfaceVariant,
-        ),
-      if (areas.contains(AppArea.lists))
-        PinwallListsStatRow(
-          groupId: _groupId,
-          style: PinwallStatRowStyle.tile,
-          ink: scheme.onSurface,
-          muted: scheme.onSurfaceVariant,
-        ),
-    ];
-
-    return _NeedsYouCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (freshJoiner)
-            _ZeroState(
-              key: const ValueKey('needs-you-nothing-yet'),
-              icon: Icons.waving_hand_outlined,
-              title: l10n.needsYouNothingYet,
-              // Introduces the rows below; with none, it promises nothing.
-              description: rows.isEmpty ? null : l10n.needsYouNothingYetDesc,
-            )
-          else if (onYou == 0)
-            _ZeroState(
-              key: const ValueKey('needs-you-caught-up'),
-              icon: Icons.check_circle_outline,
-              title: l10n.needsYouAllCaughtUp,
-              description: l10n.needsYouAllCaughtUpDesc,
+    final line = Divider(height: 1, color: scheme.outlineVariant);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (waiting.isNotEmpty) ...[
+          _NeedsYouCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, row)
+                    in waiting.take(kNeedsYouMaxRows).indexed) ...[
+                  if (i > 0) line,
+                  _NeedsYouRow(
+                    key: ValueKey('needs-you-${row.id}'),
+                    data: row,
+                    busy: _busy.contains(row.id),
+                  ),
+                ],
+              ],
             ),
-          for (final (i, row) in rows.take(kNeedsYouMaxRows).indexed) ...[
-            if (i > 0 || onYou == 0)
-              Divider(height: 1, color: scheme.outlineVariant),
-            _NeedsYouRow(
-              key: ValueKey('needs-you-${row.id}'),
-              data: row,
-              busy: _busy.contains(row.id),
-            ),
-          ],
-          // The counts answer "how is the house doing" beside All caught up.
-          // Under rows they only repeat them (the balance a Settle row
-          // already names, the items a list row counts).
-          if (tiles.isNotEmpty && rows.isEmpty) ...[
-            Divider(height: MitlistSpacing.md, color: scheme.outlineVariant),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (final t in tiles) Expanded(child: t)],
-            ),
-          ],
+          ),
+          if (around.isNotEmpty) const SizedBox(height: MitlistSpacing.sm),
+        ] else if (freshJoiner)
+          _NothingWaits(
+            key: const ValueKey('needs-you-nothing-yet'),
+            title: l10n.needsYouNothingYet,
+            // Introduces the rows below; with none, it promises nothing.
+            description: around.isEmpty ? null : l10n.needsYouNothingYetDesc,
+          )
+        else
+          _NothingWaits(
+            key: const ValueKey('needs-you-caught-up'),
+            title: l10n.needsYouAllCaughtUp,
+          ),
+        for (final (i, row) in around.indexed) ...[
+          if (i > 0) line,
+          row,
         ],
-      ),
+      ],
     );
   }
+
+  /// Opening something ends a moment that is still playing.
+  VoidCallback _opening(VoidCallback open) => () {
+        MomentDirector.of(context).touch();
+        open();
+      };
 
   /// Product events (plans/048 stage 8): which Needs you action was used.
   void _trackAction(String type) => ProductEvents.instance.track(
@@ -529,6 +559,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     ref.invalidate(cachedCurrentChoresByGroupProvider(_groupId));
     ref.invalidate(cachedFinanceSummaryByGroupProvider(_groupId));
     ref.invalidate(cachedListsByGroupProvider(_groupId));
+    unawaited(ref.read(initialSyncProvider.notifier).retry());
   }
 
   /// Dinner first, then breakfast or lunch: the same pick the old "Tonight"
@@ -576,35 +607,69 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     return meals.firstOrNull;
   }
 
-  /// The Chores tab's write path: an optimistic local completion queued for
-  /// the outbox, so it works offline and the row leaves at once.
-  Future<void> _complete(CurrentChore chore) async {
-    final id = 'chore:${chore.chore.id}';
-    if (_busy.contains(id)) return;
-    setState(() => _busy.add(id));
-    final l10n = AppLocalizations.of(context)!;
-    try {
-      final repo = await ref.read(choreRepositoryProvider.future);
-      await repo.completeOfflineFirst(chore.chore.id, groupId: _groupId);
-      _trackAction('chore_done');
-      if (!mounted) return;
-      AppToast.undo(
-        context,
-        message: l10n.choreDoneSnackbar(chore.chore.name),
-        onUndo: () async {
-          try {
-            await repo.undoOfflineFirst(chore.chore.id, groupId: _groupId);
-          } catch (_) {
-            if (mounted) AppToast.error(context, l10n.choreFailedUndo);
-          }
-        },
-      );
-    } catch (_) {
-      if (!mounted) return;
-      AppToast.error(context, l10n.choreFailedComplete);
-    } finally {
-      if (mounted) setState(() => _busy.remove(id));
+  /// [open] with what was just crossed off here still in its place, so that
+  /// the pen can be seen and no other row comes under the finger.
+  List<CurrentChore> _asPressed(List<CurrentChore> open, int most,
+      {required bool tomorrow}) {
+    final rows = [
+      for (final c in open)
+        if (!_pressed.containsKey(c.chore.id)) c,
+    ];
+    final here = _pressed.values.where((p) => p.tomorrow == tomorrow).toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    for (final pressed in here) {
+      rows.insert(math.min(pressed.at, rows.length), pressed.row);
     }
+    return rows.take(math.max(0, most)).toList();
+  }
+
+  /// Done, as on the Chores tab: the pen crosses it off where it stands and
+  /// the row leaves once nothing has been pressed for a moment. Written on
+  /// the device first, so it works offline.
+  Future<void> _crossOff(
+    CurrentChore chore,
+    ChorePeople people, {
+    required int at,
+    required bool tomorrow,
+    String? by,
+  }) async {
+    final id = chore.chore.id;
+    if (_pressed.containsKey(id)) return;
+    MomentDirector.of(context).play(
+      ChoreDone(id),
+      reduceMotion: !MitlistAnimations.enabled(context),
+      own: by == null || people.isMe(by),
+    );
+    _Pressed pressed({required bool crossed}) =>
+        (row: chore, at: at, tomorrow: tomorrow, crossed: crossed);
+    setState(() => _pressed[id] = pressed(crossed: true));
+    _leaveSoon();
+    final actions =
+        ChoreActions(context, ref, groupId: _groupId, people: people);
+    final turn = ChoreTurn.of(chore, me: people.me, now: clock.now());
+    final ok = await actions.done(turn, by: by, penned: true, onUndo: () async {
+      // The line runs back while it is taken back.
+      if (mounted) setState(() => _pressed[id] = pressed(crossed: false));
+      await actions.undoLast(turn);
+      if (mounted) _leaveSoon();
+    });
+    if (ok) {
+      _trackAction('chore_done');
+    } else if (mounted) {
+      setState(() => _pressed.remove(id));
+    }
+  }
+
+  void _leaveSoon() {
+    _leaving?.cancel();
+    _leaving = Timer(
+      MitlistAnimations.enabled(context)
+          ? const Duration(milliseconds: 900)
+          : const Duration(milliseconds: 250),
+      () {
+        if (mounted) setState(_pressed.clear);
+      },
+    );
   }
 
   /// The Money tab's settle flow: confirm, then queue the settlement offline
@@ -674,25 +739,26 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
 class _RowData {
   const _RowData({
     required this.id,
-    required this.kind,
-    required this.accent,
     required this.title,
     required this.detail,
     this.action,
     this.onAction,
     required this.onTap,
+    this.chore,
   });
 
   final String id;
-  final String kind;
-  final Color accent;
   final String title;
   final String detail;
 
-  /// Null for a row shown for information only (a housemate's chore).
+  /// Null for a row whose own tap is all there is to do (a note to read).
   final String? action;
   final VoidCallback? onAction;
   final VoidCallback onTap;
+
+  /// Whose chore it is and whether it is crossed off: its name is marked as
+  /// on the Chores tab.
+  final _ChoreInk? chore;
 }
 
 class _NeedsYouCard extends StatelessWidget {
@@ -811,9 +877,87 @@ class _StartFrame extends StatelessWidget {
   }
 }
 
-/// One thing that needs the caller: the feature it belongs to, what it is,
-/// and the single action that deals with it. Tapping the row itself opens
-/// the feature.
+/// The one button of a row, which deals with it on the spot.
+class _RowButton extends StatelessWidget {
+  const _RowButton({
+    required this.text,
+    required this.of,
+    required this.busy,
+    this.gone = false,
+    required this.onPressed,
+  });
+
+  final String text;
+
+  /// The row's words, so a screen reader hears what is done.
+  final String of;
+  final bool busy;
+
+  /// Pressed, with nothing left to press: its room stays until the row goes.
+  final bool gone;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Visibility(
+        visible: !gone,
+        maintainSize: true,
+        maintainAnimation: true,
+        maintainState: true,
+        child: AppButton(
+          text: text,
+          semanticLabel: '$text, $of',
+          size: AppButtonSize.sm,
+          variant: AppButtonVariant.outline,
+          isLoading: busy,
+          onPressed: busy ? null : onPressed,
+        ),
+      );
+}
+
+/// Whose chore it is, and whether it was crossed off here.
+typedef _ChoreInk = ({ChorePeople people, String? holder, bool crossed});
+
+/// A chore's name as on the Chores tab: marked in the colour of whoever has
+/// it, crossed off with the reader's pen.
+class _ChoreName extends StatelessWidget {
+  const _ChoreName(this.name, {required this.chore, required this.style});
+
+  final String name;
+  final _ChoreInk chore;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (:people, :holder, :crossed) = chore;
+    final lines = InkStrikeText.linesFor(context);
+    // Until the household is read, nobody's colour is known.
+    if (people.names.isEmpty) {
+      return WholeWords(name, style: style, maxLines: lines);
+    }
+    return MarkedName(
+      name: name,
+      style: style,
+      maxLines: lines,
+      marker: MarkerInk.of(
+        holder,
+        theme: theme,
+        roster: people.names.keys,
+        former: people.former,
+      ),
+      crossed: crossed,
+      pen: LineInk.of(
+        makerId: people.me,
+        meId: people.me,
+        roster: people.names.keys,
+        theme: theme,
+      ),
+    );
+  }
+}
+
+/// One thing that waits for the caller, and the button that deals with it.
+/// Tapping the row itself opens the feature it belongs to.
 class _NeedsYouRow extends StatelessWidget {
   const _NeedsYouRow({super.key, required this.data, required this.busy});
 
@@ -824,6 +968,28 @@ class _NeedsYouRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final lines = InkStrikeText.linesFor(context);
+    final words = TapWords(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (data.chore case final chore?)
+            _ChoreName(data.title, chore: chore, style: textTheme.titleSmall!)
+          else
+            WholeWords(data.title,
+                style: textTheme.titleSmall, maxLines: lines),
+          Text(
+            data.detail,
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+            maxLines: lines + 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
     return AppTapAround(
       ink: true,
       onTap: () {
@@ -832,76 +998,39 @@ class _NeedsYouRow extends StatelessWidget {
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        child: Row(
-          children: [
-            Expanded(
-              child: TapWords(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      data.kind,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: data.accent,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      data.title,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
-                    // German on a small phone, or with large text.
-                    Text(
-                      data.detail,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+        child: switch (data.action) {
+          final action? => WordsWithButton(
+              words: words,
+              button: _RowButton(
+                text: action,
+                of: data.title,
+                busy: busy,
+                gone: data.chore?.crossed ?? false,
+                onPressed: data.onAction,
               ),
             ),
-            if (data.action != null) ...[
-              const SizedBox(width: MitlistSpacing.sm),
-              AppButton(
-                text: data.action,
-                semanticLabel: '${data.action}, ${data.title}',
-                size: AppButtonSize.sm,
-                variant: AppButtonVariant.outline,
-                isLoading: busy,
-                onPressed: busy ? null : data.onAction,
-              ),
-            ],
-          ],
-        ),
+          null => Row(
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: MitlistSpacing.sm),
+                AppIcon(
+                  name: 'chevronRight',
+                  size: MitlistSpacing.space5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+        },
       ),
     );
   }
 }
 
-/// "All caught up" (the household is in use, nothing is on the caller) or
-/// "Not set up yet" (nothing recorded at all): two different messages, so a
-/// new household is not congratulated for having nothing in it.
-class _ZeroState extends StatelessWidget {
-  const _ZeroState({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.description,
-  });
+/// "All caught up", or "Nothing on you yet" for someone who has just moved
+/// in: a line, not a box, since there is nothing to do about it.
+class _NothingWaits extends StatelessWidget {
+  const _NothingWaits({super.key, required this.title, this.description});
 
-  final IconData icon;
   final String title;
   final String? description;
 
@@ -913,27 +1042,23 @@ class _ZeroState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
       child: Row(
         children: [
-          Icon(icon, color: scheme.tertiary),
-          const SizedBox(width: MitlistSpacing.sm),
+          AppIcon(
+            name: 'check',
+            size: MitlistSpacing.space5,
+            color: scheme.tertiary,
+          ),
+          const SizedBox(width: MitlistSpacing.space3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  style: textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                Text(title, style: textTheme.bodyLarge),
                 if (description != null)
                   Text(
                     description!,
                     style: textTheme.bodySmall
                         ?.copyWith(color: scheme.onSurfaceVariant),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                   ),
               ],
             ),
@@ -952,52 +1077,29 @@ class _LoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            l10n.needsYouLoadError,
-            style: Theme.of(context).textTheme.bodySmall,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        AppButton(
-          text: l10n.commonRetry,
-          variant: AppButtonVariant.ghost,
-          size: AppButtonSize.sm,
-          onPressed: onRetry,
-        ),
-      ],
+    return WordsWithButton(
+      words: Text(
+        l10n.needsYouLoadError,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      button: AppButton(
+        text: l10n.commonRetry,
+        variant: AppButtonVariant.outline,
+        color: AppButtonColor.neutral,
+        size: AppButtonSize.sm,
+        onPressed: onRetry,
+      ),
     );
   }
 }
 
+/// Plain rows, which is what Home shows on most days: a card that is not
+/// there in the end would leave a hole.
 class _NeedsYouSkeleton extends StatelessWidget {
   const _NeedsYouSkeleton();
 
   @override
-  Widget build(BuildContext context) {
-    return const _NeedsYouCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(height: MitlistSpacing.sm),
-          AppSkeleton(width: 220, height: 14),
-          SizedBox(height: MitlistSpacing.sm),
-          AppSkeleton(width: 160, height: 14),
-          SizedBox(height: MitlistSpacing.md),
-          Row(
-            children: [
-              Expanded(child: AppSkeleton(width: 60, height: 40)),
-              SizedBox(width: MitlistSpacing.sm),
-              Expanded(child: AppSkeleton(width: 60, height: 40)),
-              SizedBox(width: MitlistSpacing.sm),
-              Expanded(child: AppSkeleton(width: 60, height: 40)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const Column(
+        children: [RowSkeleton(), RowSkeleton(), RowSkeleton()],
+      );
 }

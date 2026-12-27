@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import '../models/chore_models.dart';
@@ -129,38 +130,65 @@ class ChoreService {
         'limit': limit,
         'offset': offset,
         'due_soon_days': dueSoonDays,
-        // Who a turn was passed on from (plan 072, thread 6).
-        'include': 'handoffs',
+        // Who a turn was passed on from (plan 072, thread 6), and the
+        // cleaning plan (plans/076) with its areas among the chores; an older
+        // server answers the chores alone.
+        'include': 'handoffs,plan,cleaning',
       });
-      final data = r.data;
-      if (data is! List) return [];
-      return data
-          .map((j) => CurrentChore.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
+      return readCurrentChores(r.data);
     } on DioException catch (e) {
       _logger.e('List current chores failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
 
-  Future<List<ChoreLoadEntry>> getChoreLoad(
-    String groupId, {
-    int days = 30,
-  }) async {
-    ensureValidGroupId(groupId);
+  /// The household's chores as the server answers them, its cleaning plan
+  /// beside one of its areas.
+  static List<CurrentChore> readCurrentChores(Object? answer) {
+    final (chores, plan) = switch (answer) {
+      final List<dynamic> chores => (chores, null),
+      {'chores': final List<dynamic> chores} => (
+          chores,
+          answer['cleaning_plan']
+        ),
+      _ => (const <dynamic>[], null),
+    };
+    final entries = [
+      for (final c in chores.whereType<Map>()) c.cast<String, dynamic>()
+    ];
+    if (plan is Map) {
+      entries.firstWhereOrNull((e) =>
+          (e['chore'] as Map)['cleaning_plan_id'] !=
+          null)?['cleaning_plan'] = plan;
+    }
+    return [for (final e in entries) CurrentChore.fromJson(e)];
+  }
+
+  /// Makes the cleaning plan [id] of a household, changes it, or starts it
+  /// again once it was stopped: [changes] as the server takes them.
+  Future<void> saveCleaningPlan(String id, Map<String, dynamic> changes,
+          {String? idempotencyKey}) =>
+      _cleaning('PUT', id, changes, idempotencyKey);
+
+  /// Stops it: the chores that went into it are back.
+  Future<void> stopCleaningPlan(String id, {String? idempotencyKey}) =>
+      _cleaning('DELETE', id, null, idempotencyKey);
+
+  /// Has two people change places in one week of the plan, or takes that back.
+  Future<void> swapCleaningWeek(String planId, Map<String, dynamic> swap,
+          {bool undo = false, String? idempotencyKey}) =>
+      _cleaning(undo ? 'DELETE' : 'PUT', '$planId/swaps/${swap['id']}',
+          undo ? null : ({...swap}..remove('id')), idempotencyKey);
+
+  Future<void> _cleaning(String method, String path, Map<String, dynamic>? body,
+      String? idempotencyKey) async {
     try {
-      final r = await _dio.get('/chores/load', queryParameters: {
-        'group_id': groupId,
-        'days': days,
-      });
-      final data = r.data;
-      if (data is! List) return [];
-      return data
-          .map((j) =>
-              ChoreLoadEntry.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
+      await _dio.request('/cleaning-plans/$path',
+          data: body,
+          options: (outboxOptions(idempotencyKey) ?? Options())
+            ..method = method);
     } on DioException catch (e) {
-      _logger.e('Get chore load failed: ${e.response?.data}');
+      _logger.e('Change cleaning plan failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
@@ -230,9 +258,12 @@ class ChoreService {
   /// [completedAt] is when it was done, for a tap sent later: the server
   /// dates it then and counts the next turn from then. Both go as query
   /// parameters, which a server that predates them ignores (an unknown body
-  /// field is refused).
+  /// field is refused). So does [doneBy], when a housemate did it: an older
+  /// server would say it was the reader, so it is only asked for where
+  /// [CurrentChore.marks] shows that the server knows.
   Future<void> completeChore(String id,
       {String? notes,
+      String? doneBy,
       String? assignmentId,
       DateTime? completedAt,
       String? idempotencyKey}) async {
@@ -242,11 +273,31 @@ class ChoreService {
             if (completedAt != null)
               'completed_at': completedAt.toUtc().toIso8601String(),
             if (assignmentId != null) 'assignment_id': assignmentId,
+            if (doneBy != null) 'done_by': doneBy,
           },
           data: CompleteChoreRequest(notes: notes).toJson(),
           options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Complete chore failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Answers one of the server's offers about a chore's plan: a yes changes
+  /// it, a no is kept and it is not offered again.
+  Future<void> answerOffer(String id, ChoreOffer offer,
+      {required bool yes, String? idempotencyKey}) async {
+    try {
+      await _dio.post('/chores/$id/offer',
+          data: {
+            'kind': offer.kind,
+            if (offer.everyDays > 0) 'every_days': offer.everyDays,
+            if (offer.weekday.isNotEmpty) 'weekday': offer.weekday,
+            'yes': yes,
+          },
+          options: outboxOptions(idempotencyKey));
+    } on DioException catch (e) {
+      _logger.e('Answer chore offer failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
@@ -338,15 +389,25 @@ class ChoreService {
     }
   }
 
+  /// [assignmentId] names the turn a tick was made for and [tickedAt] when:
+  /// query parameters, which a server that predates them ignores. One for a
+  /// turn that has ended answers 409, as the next starts with them all to do.
   Future<ChoreSubtask> updateSubtask(
     String subtaskId, {
     String? title,
     bool? completed,
     int? position,
+    String? assignmentId,
+    DateTime? tickedAt,
     String? idempotencyKey,
   }) async {
     try {
       final r = await _dio.patch('/chores/subtasks/$subtaskId',
+          queryParameters: {
+            if (assignmentId != null) 'assignment_id': assignmentId,
+            if (tickedAt != null)
+              'ticked_at': tickedAt.toUtc().toIso8601String(),
+          },
           data: UpdateSubtaskRequest(
             title: title,
             completed: completed,
@@ -356,6 +417,34 @@ class ChoreService {
       return ChoreSubtask.fromJson((r.data as Map).cast<String, dynamic>());
     } on DioException catch (e) {
       _logger.e('Update subtask failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// The subtasks of [choreId] in the order of [subtaskIds].
+  Future<void> orderSubtasks(String choreId, List<String> subtaskIds,
+      {String? idempotencyKey}) async {
+    try {
+      await _dio.put('/chores/$choreId/subtasks/reorder',
+          data: {'subtask_ids': subtaskIds},
+          options: outboxOptions(idempotencyKey));
+    } on DioException catch (e) {
+      _logger.e('Reorder subtasks failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Thanks for a done turn, said or taken back.
+  Future<void> thank(String choreId, String turnId,
+      {required bool thanks, String? idempotencyKey}) async {
+    final path = '/chores/$choreId/turns/$turnId/thanks';
+    final options = outboxOptions(idempotencyKey);
+    try {
+      await (thanks
+          ? _dio.put(path, options: options)
+          : _dio.delete(path, options: options));
+    } on DioException catch (e) {
+      _logger.e('Thank for chore failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

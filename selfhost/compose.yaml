@@ -9,8 +9,14 @@
 # Everything else is optional and goes in .env too.
 name: mitlist
 
+# What a container says is kept to 30 MB; without this it grows until the disk is full.
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
 services:
   mitlist:
+    logging: *logs
     image: ${MITLIST_IMAGE:-ghcr.io/tropicalthink/mitlist}:${MITLIST_TAG:-latest} # the app and its server
     ports: ["${MITLIST_BIND:-0.0.0.0}:${MITLIST_PORT:-8080}:80"]
     env_file: ${MITLIST_ENV_FILE:-.env} # Portainer: MITLIST_ENV_FILE=stack.env
@@ -47,6 +53,7 @@ services:
     restart: unless-stopped
 
   db:
+    logging: *logs
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-mitlist}
@@ -64,6 +71,7 @@ services:
   # COMPOSE_PROFILES=https in .env turns it on; it needs ports 80 and 443.
   caddy:
     profiles: [https]
+    logging: *logs
     image: caddy:2.10-alpine
     command: caddy reverse-proxy --from ${MITLIST_URL} --to mitlist:80
     ports: ["80:80", "443:443", "443:443/udp"]
@@ -75,6 +83,7 @@ services:
   # COMPOSE_PROFILES=scraper and SCRAPER_FLARESOLVER_URL=http://flaresolverr:8191
   flaresolverr:
     profiles: [scraper]
+    logging: *logs
     image: ghcr.io/flaresolverr/flaresolverr:latest
     restart: unless-stopped
 

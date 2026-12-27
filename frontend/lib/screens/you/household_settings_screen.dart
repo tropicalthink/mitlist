@@ -27,7 +27,6 @@ class HouseholdSettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.sheetGroupSettingsTitle,
-        showStandardActions: false,
       ),
       body: id == null
           ? const SizedBox.shrink()

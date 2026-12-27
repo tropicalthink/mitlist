@@ -18,6 +18,7 @@ import '../services/learning_service.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
+import '../utils/app_memory.dart';
 import '../utils/grocery_merge.dart';
 import '../utils/list_item_edit.dart' show formatItemAmount;
 import '../utils/recipe_ingredient_sections.dart' show displayIngredientName;
@@ -194,9 +195,10 @@ class MealPlanRepository {
   /// Production hook for the sync session; see [_afterLocalWrite].
   final void Function()? _onLocalWrite;
 
-  /// Whether the server takes leftovers and eating out (`meal_plan_entries`);
-  /// null when it could not be asked. Without it, the server is taken to.
-  final Future<bool?> Function()? _entriesSupported;
+  /// Whether the server takes leftovers and eating out (`meal_plan_entries`).
+  /// Throws when it cannot be asked now, and the meal waits. Without it, the
+  /// server is taken to.
+  final Future<bool> Function()? _entriesSupported;
 
   /// What [OutboxOp.lastError] holds for a meal the server cannot save: a
   /// leftovers or eating-out night queued for a server too old to take it.
@@ -220,9 +222,10 @@ class MealPlanRepository {
   /// Local id → server id for meals whose create synced this session. The
   /// planner keeps showing a meal under its local id until it reloads; an
   /// edit or removal made in between must name the server id, which the
-  /// outbox rewrite can no longer supply once the create op is gone. Static
-  /// because the repository is rebuilt with its provider.
-  static final Map<String, String> _syncedIds = {};
+  /// outbox rewrite can no longer supply once the create op is gone. The
+  /// app's, not this repository's, which is rebuilt with its provider.
+  static Map<String, String> get _syncedIds =>
+      AppMemory.of(#syncedMealPlanIds, () => <String, String>{});
 
   static String resolveId(String planId) => _syncedIds[planId] ?? planId;
 
@@ -236,8 +239,9 @@ class MealPlanRepository {
   /// Fires after a meal is planned, changed or removed on this device, so
   /// long-lived summaries (Home's Tonight) read again. Static because the
   /// repository is rebuilt with its provider.
-  static final StreamController<void> _localChanges =
-      StreamController<void>.broadcast(sync: true);
+  static StreamController<void> get _localChanges => AppMemory.of(
+      #mealPlanLocalChanges,
+      () => StreamController<void>.broadcast(sync: true));
   static Stream<void> get localChanges => _localChanges.stream;
 
   MealPlanRepository({
@@ -246,7 +250,7 @@ class MealPlanRepository {
     Uuid? uuid,
     bool autoSync = true,
     void Function()? onLocalWrite,
-    Future<bool?> Function()? entriesSupported,
+    Future<bool> Function()? entriesSupported,
   })  : _db = db,
         _remote = remote,
         _uuid = uuid ?? const Uuid(),
@@ -640,6 +644,60 @@ class MealPlanRepository {
     return synced == null ? json : {...json, 'recipe_id': synced};
   }
 
+  /// A recipe was deleted on this device, known here by any of [recipeIds].
+  /// The server takes the dinners of it away with it (a leftovers night
+  /// stays, of nothing), so the ones planned here and not sent yet go now:
+  /// sent later they would name a recipe nobody has (one made here and never
+  /// sent, by an id only this device knows) and end as a failed change.
+  /// Runs in the delete's transaction; answers the meals dropped, by the id
+  /// they had here. [planChangedHere] follows once it has committed.
+  static Future<List<String>> forgetPlansOf(
+      AppDatabase db, Set<String> recipeIds) async {
+    bool names(Object? id) =>
+        id is String &&
+        (recipeIds.contains(id) || recipeIds.contains(db.syncedIds[id]));
+    Future<void> rewrite(OutboxOp op, Map<String, dynamic> payload) =>
+        (db.update(db.outboxOps)..where((t) => t.id.equals(op.id)))
+            .write(OutboxOpsCompanion(payloadJson: Value(jsonEncode(payload))));
+    final dropped = <String>[];
+    for (final op in await db.getOutboxOpsByType(createType)) {
+      // One that went out may be on the server, which takes it away itself.
+      if (op.sent) continue;
+      final payload =
+          (jsonDecode(op.payloadJson) as Map).cast<String, dynamic>();
+      final request = payload['request'];
+      final localId = payload['localId'];
+      if (request is! Map || localId is! String) continue;
+      if (!names(request['recipe_id'])) continue;
+      if (_isRecipeMeal(request)) {
+        await db.deleteOutboxOp(op.id);
+        await db.deleteOutboxOpsForEntity(localId);
+        dropped.add(localId);
+      } else {
+        await rewrite(op, {
+          ...payload,
+          'request': {...request}..remove('recipe_id'),
+        });
+      }
+    }
+    // A meal changed to it: that change has nothing to say any more.
+    for (final op in await db.getOutboxOpsByType(updateType)) {
+      if (op.sent) continue;
+      final patch = (jsonDecode(op.payloadJson) as Map)['patch'];
+      if (patch is Map && names(patch['recipe_id'])) {
+        await db.deleteOutboxOp(op.id);
+      }
+    }
+    return dropped;
+  }
+
+  /// A dinner to cook, not leftovers or eating out.
+  static bool _isRecipeMeal(Map<dynamic, dynamic> request) =>
+      request['kind'] == null || request['kind'] == 'recipe';
+
+  /// What is planned changed on this device outside this repository.
+  static void planChangedHere() => _localChanges.add(null);
+
   /// Changes a planned meal. [current] is the plan as the user sees it; the op
   /// carries the patched result so the overlay can show it on any day (a date
   /// change moves it between weeks).
@@ -947,10 +1005,36 @@ class MealPlanRepository {
               return;
             }
             await _requireEntriesFor(request);
-            final created = await _remote.createMealPlanRaw(
-              request,
-              idempotencyKey: op.idempotencyKey,
-            );
+            final MealPlan created;
+            try {
+              created = await _remote.createMealPlanRaw(
+                request,
+                idempotencyKey: op.idempotencyKey,
+              );
+            } catch (e) {
+              if (!_isNotFound(e) || recipeId is! String) rethrow;
+              // The recipe was deleted while this waited, and the server
+              // takes a recipe's dinners away with it: this one is gone as
+              // if it had been sent in time, not a change that failed. A
+              // leftovers night stays, of nothing.
+              await _db.transaction(() async {
+                if (await _db.getOutboxOpById(op.id) == null) return;
+                if (_isRecipeMeal(request)) {
+                  await _db.deleteOutboxOp(op.id);
+                  await _db.deleteOutboxOpsForEntity(localId);
+                  return;
+                }
+                await (_db.update(_db.outboxOps)
+                      ..where((t) => t.id.equals(op.id)))
+                    .write(OutboxOpsCompanion(
+                        payloadJson: Value(jsonEncode({
+                  ...payload,
+                  'request': {...request}..remove('recipe_id'),
+                }))));
+              });
+              _localChanges.add(null);
+              return;
+            }
             await _db.transaction(() async {
               _db.noteSyncedId(localId, created.id, also: _syncedIds);
               // Gone while the request was out (a sign-out, or another tab

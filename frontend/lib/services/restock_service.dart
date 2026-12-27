@@ -7,43 +7,10 @@ import 'canonical_display.dart';
 import 'household_prior_service.dart';
 import 'learning_service.dart';
 import 'restock_model.dart';
+import 'restock_suggestion.dart';
 import 'scan/everyday_groceries.dart';
 
-/// Why an item is offered, for the words under it.
-enum RestockReason {
-  /// Its own rhythm says it is time.
-  due,
-
-  /// Bought regularly, though not quite due (only while a list is written).
-  usual,
-
-  /// Bought together with what is on the list.
-  goesWith,
-
-  /// Bought around this time last year.
-  lastYear,
-}
-
-class RestockSuggestion {
-  const RestockSuggestion({
-    required this.canonicalItemId,
-    required this.name,
-    required this.intervalDays,
-    required this.daysSince,
-    this.reason = RestockReason.usual,
-  });
-
-  final String canonicalItemId;
-
-  /// As this household writes it.
-  final String name;
-
-  /// How long what was last bought usually lasts.
-  final int intervalDays;
-
-  final int daysSince;
-  final RestockReason reason;
-}
+export 'restock_suggestion.dart';
 
 /// What the household probably needs, from what it bought ([RestockModel]).
 class RestockService {

@@ -34,7 +34,7 @@ import (
 var tellTale = []struct{ kind, word string }{
 	{"household", "home sweet home"}, {"names", "AlphaSecretOwner"}, {"names", "AlphaSecretMember"},
 	{"list", "AlphaSecret list"}, {"lines", "AlphaSecret oat milk"}, {"lines", "AlphaSecret eggs"}, {"lines", "AlphaSecret leek"}, {"lines", "AlphaSecret bread"},
-	{"chore", "AlphaSecret bins"}, {"chore", "AlphaSecret rinse"}, {"chore", "AlphaSecret weekly reset"},
+	{"chore", "AlphaSecret bins"}, {"chore", "AlphaSecret rinse"}, {"chore", "AlphaSecret weekly reset"}, {"chore", "AlphaSecret kitchen area"},
 	{"money", "AlphaSecret groceries"}, {"money", "AlphaSecret rent"}, {"money", "AlphaSecret shop"}, {"money", "AlphaSecret trip"}, {"own-money", "AlphaSecret pizza we shared"},
 	{"recipe", "AlphaSecret carrot soup"}, {"recipe", "AlphaSecret soup"}, {"private-recipe", "AlphaSecret private stew"}, {"cookbook", "AlphaSecret cookbook"},
 	{"meal", "AlphaSecret from sunday"}, {"meal", "AlphaSecret pizza place"}, {"note", "AlphaSecret pinned"},
@@ -44,7 +44,7 @@ var tellTale = []struct{ kind, word string }{
 type caller struct{ name, token string }
 
 // ownAccount are the routes that end or change the caller's own session.
-var ownAccount = regexp.MustCompile(`/auth/(logout|logout-all|change-password|token/refresh|claim-account|guest/convert|me|widget-credential)$`)
+var ownAccount = regexp.MustCompile(`/auth/(logout|logout-all|change-password|token/refresh|claim-account|guest/convert|me|widget-credential|sign-out-others)$`)
 
 // kindsIn is what body tells of the household; "later" is what was made after
 // the leavers left, "ids" names something there without its words.
@@ -206,9 +206,12 @@ func TestWhoSeesWhat(t *testing.T) {
 	// What other tests left behind would be compared row by row, too.
 	_, err := s.pool.Exec(context.Background(), "TRUNCATE users, groups CASCADE")
 	require.NoError(t, err)
+	// The household lives where it is noon, whatever the hour the test runs
+	// at: digests are held at night, and noon has the same date as UTC.
+	s.zone = fmt.Sprintf("Etc/GMT%+d", time.Now().UTC().Hour()-12)
 	a := s.seed(t, "AlphaSecret")
-	// Dinner is tonight, whatever the hour the test runs at.
-	_, err = s.pool.Exec(context.Background(), "UPDATE meal_plans SET date = (now() AT TIME ZONE 'Europe/Amsterdam')::date WHERE id = $1", a.ids["meal_plan"])
+	// Dinner is tonight.
+	_, err = s.pool.Exec(context.Background(), "UPDATE meal_plans SET date = (now() AT TIME ZONE $2)::date WHERE id = $1", a.ids["meal_plan"], s.zone)
 	require.NoError(t, err)
 	reading, leavers := s.people(t, a)
 	readers := append(slices.Clone(reading), leavers...)
@@ -256,6 +259,15 @@ func TestWhoSeesWhat(t *testing.T) {
 		path, _ := a.fill(rt.pattern)
 		got := access{}
 		if rt.method == "GET" {
+			if strings.HasSuffix(rt.pattern, "/events") {
+				// A stream opens with the last moments' news: how much of the
+				// household's making that is would depend on how long ago it was.
+				calm()
+				if _, err := s.pool.Exec(context.Background(), "UPDATE sse_events SET created_at = created_at - interval '1 minute'"); err != nil {
+					t.Fatal(err)
+				}
+				snap = s.snapshot(t, a.idList())
+			}
 			for _, c := range readers {
 				calm()
 				ask := func(query string) reply {

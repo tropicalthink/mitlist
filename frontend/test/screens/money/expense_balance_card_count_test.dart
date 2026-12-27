@@ -5,6 +5,7 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/moments/pieces/ink_flow.dart';
 import 'package:mitlist/moments/pieces/rolling_figure.dart';
 import 'package:mitlist/screens/money/widgets/expense_balance_card.dart';
+import '../../support/semantics_audit.dart';
 
 // A balance that changes (a payment confirmed, an expense added) rolls to its
 // new figure on a spring (plan 072); with reduced motion it shows the new
@@ -61,6 +62,37 @@ void main() {
     await tester.pumpWidget(card(0));
     expect(find.text('All square'), findsOneWidget);
     expect(find.byKey(const ValueKey('balance-uncounted')), findsNothing);
+  });
+
+  // At 130 % on a small phone the sum beside "Settle up" lost its currency.
+  testWidgets('a big sum beside the button is written smaller, never cut',
+      (tester) async {
+    tester.view
+      ..physicalSize = const Size(360, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('de'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: MediaQuery(
+        data: const MediaQueryData(
+            size: Size(360, 800), textScaler: TextScaler.linear(1.3)),
+        child: Scaffold(
+          body: ExpenseBalanceCard(
+            balance: 21496.36,
+            currency: 'EUR',
+            balanceColor: Colors.black,
+            isLoading: false,
+            openBalanceCount: 0,
+            suggestionCount: 0,
+            onSettleUp: () {},
+          ),
+        ),
+      ),
+    ));
+    expect(cutSums(tester), isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('settling up rolls the balance down to zero', (tester) async {

@@ -17,6 +17,7 @@ import 'server_language_sync.dart' show effectiveLanguageCode;
 import 'token_refresh_coordinator.dart';
 import 'token_store.dart';
 import 'dio_platform.dart';
+import 'early_answers.dart';
 
 /// Set on a request whose 401 is only an answer: no refresh, no sign-out.
 const noRefreshExtra = 'has_retried';
@@ -181,11 +182,16 @@ class ForeignAnswerInterceptor extends Interceptor {
 /// so background sync waits as long as the server asked.
 class ReachabilityInterceptor extends Interceptor {
   ReachabilityInterceptor(this._report,
-      {void Function(Duration wait)? onRetryAfter})
-      : _onRetryAfter = onRetryAfter;
+      {void Function(Duration wait)? onRetryAfter,
+      void Function()? onReadMissed})
+      : _onRetryAfter = onRetryAfter,
+        _onReadMissed = onReadMissed;
 
   final void Function({required bool reachable}) _report;
   final void Function(Duration wait)? _onRetryAfter;
+
+  /// A GET got no answer at all, for whatever reason but being cancelled.
+  final void Function()? _onReadMissed;
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
@@ -204,7 +210,14 @@ class ReachabilityInterceptor extends Interceptor {
       final wait =
           status == 429 || status == 503 ? retryAfterOf(response) : null;
       if (wait != null) _onRetryAfter?.call(wait);
-    } else if (err.type == DioExceptionType.connectionError ||
+      handler.next(err);
+      return;
+    }
+    if (err.requestOptions.method == 'GET' &&
+        err.type != DioExceptionType.cancel) {
+      _onReadMissed?.call();
+    }
+    if (err.type == DioExceptionType.connectionError ||
         err.type == DioExceptionType.connectionTimeout ||
         // A captive portal breaking the TLS handshake.
         err.type == DioExceptionType.badCertificate) {
@@ -318,7 +331,7 @@ class TokenRefreshInterceptor extends Interceptor {
     if (current != attemptedRefreshToken) return;
     if (_ref != null) {
       final authService = await _ref.read(authServiceProviderAsync.future);
-      await authService.clearLocalSession();
+      await authService.sessionRefused();
     } else {
       await _tokenStore.clear();
       final prefs = await SharedPreferences.getInstance();
@@ -345,7 +358,16 @@ Dio resolveDio([Ref? ref]) {
 }
 
 /// Creates a configured Dio instance for API requests.
-Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
+///
+/// A test that runs several apps in one process gives each its own
+/// [refresher], and puts a network of its own under everything with [wire],
+/// which gets the platform's connections and answers what carries requests.
+Dio createApiClient([
+  Ref? ref,
+  TokenStore? tokenStore,
+  TokenRefreshCoordinator? refresher,
+  HttpClientAdapter Function(HttpClientAdapter platform)? wire,
+]) {
   final store = tokenStore ?? SecureTokenStore.shared;
   final dio = Dio(
     BaseOptions(
@@ -362,6 +384,7 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
   );
 
   configureDioForPlatform(dio);
+  if (wire != null) dio.httpClientAdapter = wire(dio.httpClientAdapter);
   if (ref != null) {
     dio
       ..httpClientAdapter = GatheredReads(
@@ -378,6 +401,7 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
   // Before everything else, so no other interceptor or service ever sees an
   // answer that did not come from our server.
   dio.interceptors.add(ForeignAnswerInterceptor());
+  if (kIsWeb) dio.interceptors.add(EarlyAnswerInterceptor());
 
   // Next in the chain so a transport failure is answered from the cache
   // before the refresh interceptor ever sees it (it only cares about 401s),
@@ -392,6 +416,8 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
           .reportRequestOutcome(reachable: reachable),
       onRetryAfter: (wait) =>
           ref.read(connectivityServiceProvider).reportRetryAfter(wait),
+      onReadMissed: () =>
+          ref.read(connectivityServiceProvider).reportReadMissed(),
     ));
     dio.interceptors.add(ResponseCacheInterceptor(
       store: () => DriftResponseCacheStore(ref.read(appDatabaseProvider)),
@@ -399,7 +425,7 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
           ref.read(connectivityServiceProvider).isKnownOffline,
     ));
   }
-  dio.interceptors.add(TokenRefreshInterceptor(dio, ref, store));
+  dio.interceptors.add(TokenRefreshInterceptor(dio, ref, store, refresher));
   dio.interceptors.add(AuthInterceptor(store));
   // The language picked under You once the app has loaded it, else the
   // device's. Never starts the setting itself: a client used without the

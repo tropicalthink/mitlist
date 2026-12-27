@@ -186,6 +186,19 @@ class ChoreCatalog {
 
   /// Words that place a chore in a room, whatever the chore is.
   static const roomWords = <ChoreRoom, List<String>>{
+    // Before the kitchen, whose name some of them end in.
+    ChoreRoom.laundry: [
+      'laundry room',
+      'utility room',
+      'waschküche',
+      'waschraum',
+      'wasruimte',
+      'washok',
+      'bijkeuken',
+      'buanderie',
+      'lavadero',
+      'lavandería',
+    ],
     ChoreRoom.kitchen: ['kitchen', 'küche', 'keuken', 'cuisine', 'cocina'],
     ChoreRoom.bathroom: [
       'bathroom',

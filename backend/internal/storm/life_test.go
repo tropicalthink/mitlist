@@ -307,7 +307,8 @@ func (l *life) again(r *rand.Rand, p *person, method, path string, head map[stri
 		l.wrong("%s %s by %s, sent again with its key, answers %s; the first time %s", method, path, p.name, second.short(), first.short())
 	}
 	if after := l.w.still(); after != before {
-		l.wrong("%s %s by %s, sent again with its key, changed %s", method, path, p.name, differ(before, after))
+		l.wrong("%s %s by %s, sent again with its key, changed %s; the last news: %s", method, path, p.name, differ(before, after),
+			strings.Join(l.w.strings("SELECT e.id || ' ' || e.event_type || ' ' || e.payload::text || ' ' || e.created_at FROM sse_events e ORDER BY e.id DESC LIMIT 4"), "; "))
 	}
 }
 

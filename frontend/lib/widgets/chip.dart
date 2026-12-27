@@ -7,15 +7,20 @@ class AppChip extends StatelessWidget {
   const AppChip({
     super.key,
     required this.label,
+    this.detail,
     this.selected = false,
     this.onSelected,
     this.onLongPress,
     this.leading,
+    this.leadingSize = MitlistSpacing.space4,
     this.semanticLabel,
     this.semanticHint,
   });
 
   final String label;
+
+  /// What there is to know of it, quieter, after its name.
+  final String? detail;
   final bool selected;
   final ValueChanged<bool>? onSelected;
 
@@ -23,6 +28,9 @@ class AppChip extends StatelessWidget {
   /// this zone) that shouldn't take a permanent × on every chip.
   final VoidCallback? onLongPress;
   final Widget? leading;
+
+  /// How much room [leading] has: an icon's, or a person's badge.
+  final double leadingSize;
 
   /// What a screen reader calls it when [label] alone does not say what a tap
   /// does ("Remove Bathroom").
@@ -32,13 +40,17 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final texts = Theme.of(context).textTheme;
     final backgroundColor =
         selected ? colorScheme.onSurface : colorScheme.surface;
     final foregroundColor =
         selected ? colorScheme.surface : colorScheme.onSurfaceVariant;
 
+    final words = texts.labelMedium?.copyWith(color: foregroundColor);
     final body = Container(
       height: MitlistSpacing.space11,
+      // "Mo" is as easy to hit as "Monday".
+      constraints: const BoxConstraints(minWidth: MitlistSpacing.space11),
       padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.space3),
       decoration: BoxDecoration(
         color: backgroundColor,
@@ -53,16 +65,17 @@ class AppChip extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (leading != null) ...[
             SizedBox(
-              width: MitlistSpacing.space4,
-              height: MitlistSpacing.space4,
+              width: leadingSize,
+              height: leadingSize,
               child: Center(
                 child: IconTheme(
                   data: IconThemeData(
                     color: foregroundColor,
-                    size: MitlistSpacing.space4,
+                    size: leadingSize,
                   ),
                   child: leading!,
                 ),
@@ -71,16 +84,29 @@ class AppChip extends StatelessWidget {
             const SizedBox(width: MitlistSpacing.space1),
           ],
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelMedium
-                  ?.copyWith(color: foregroundColor),
-            ),
+            child: detail == null
+                ? Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    style: words,
+                  )
+                : Text.rich(
+                    TextSpan(text: label, children: [
+                      const WidgetSpan(
+                          child: SizedBox(width: MitlistSpacing.space2)),
+                      TextSpan(
+                        text: detail,
+                        style:
+                            texts.bodySmall?.copyWith(color: foregroundColor),
+                      ),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    style: words,
+                  ),
           ),
         ],
       ),

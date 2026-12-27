@@ -20,6 +20,11 @@ final sseServiceProvider = Provider<SseService>((ref) {
     null,
     null,
     () => ref.read(connectivityServiceProvider).isKnownOffline,
+    null,
+    null,
+    (reachable) => ref
+        .read(connectivityServiceProvider)
+        .reportRequestOutcome(reachable: reachable),
   );
   ref.onDispose(svc.dispose);
   return svc;
@@ -52,8 +57,7 @@ final grocerySeedProvider = FutureProvider<void>((ref) async {
 /// Straight from the local DB; lists never synced locally have no entry and
 /// cards fall back to the server-provided item_count.
 final listItemCountsProvider =
-    StreamProvider.family<Map<String, ({int open, int total})>, String>(
-        (ref, groupId) {
+    StreamProvider.family<Map<String, ListCounts>, String>((ref, groupId) {
   final db = ref.watch(appDatabaseProvider);
   return db.watchItemCountsByGroup(groupId);
 });
@@ -92,24 +96,11 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
   repo.purchasePeerLinksLookup =
       () => ref.read(purchasePeerLinksProvider.future);
   // What a line is for goes only to a server that takes it (plans/072).
-  var askedAgain = false;
-  repo.itemLinksLookup = () async {
-    bool? links(Map<String, dynamic>? answer) =>
-        answer == null ? null : answer['item_links'] == true;
-    final known = links(await ref.read(serverProvidersAnswerProvider.future));
-    if (known == true || (known == false && askedAgain)) return known;
-    // Asked before the server was updated: ask once more this run. Never
-    // answered (the app opened offline): ask at each sync until it does.
-    if (known == false) askedAgain = true;
-    return links(await ref.refresh(serverProvidersAnswerProvider.future));
-  };
+  // Asked at each sync until the server answers.
+  repo.itemLinksLookup = () => serverTakes(ref, 'item_links');
   // Which receipt ticked a line goes only to a server that keeps it
   // (plans/072 thread 3).
-  repo.receiptInkLookup = () async =>
-      switch (await ref.read(serverProvidersAnswerProvider.future)) {
-        null => null,
-        final answer => answer['receipt_ink'] == true,
-      };
+  repo.receiptInkLookup = () => serverTakes(ref, 'receipt_ink');
   ref.onDispose(repo.dispose);
   return repo;
 });

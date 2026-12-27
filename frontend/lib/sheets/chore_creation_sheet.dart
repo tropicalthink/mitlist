@@ -2,83 +2,159 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/chore_models.dart';
 import '../models/group_models.dart';
+import '../moments/moment_director.dart';
+import '../moments/pieces/ink_marker.dart';
 import '../providers/chore_provider.dart';
+import '../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
+import '../providers/grocery_provider.dart';
 import '../providers/group_provider.dart';
+import '../providers/list_provider.dart' show grocerySeedProvider;
+import '../repositories/chore_repository.dart';
 import '../router.dart' show currentGroupIdProvider;
+import '../services/response_cache_interceptor.dart';
 import '../services/scan/grocery_suggestion_service.dart';
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
+import '../theme/theme.dart';
 import '../utils/active_group_context.dart';
 import '../utils/chore_catalog.dart';
+import '../utils/chore_day.dart';
 import '../utils/chore_guess_memory.dart';
-import '../moments/moment_director.dart';
-import '../widgets/animated_check_toggle.dart';
+import '../utils/chore_next_due.dart';
+import '../utils/chore_note.dart' show choreList;
+import '../utils/chore_rhythm_label.dart';
+import '../utils/chore_subtask_ideas.dart';
+import '../utils/chore_words.dart';
+import '../utils/friendly_error.dart';
+import '../utils/keeps_typing.dart';
+import '../utils/silent_failure.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_dialog.dart';
-import '../widgets/app_input.dart';
-import '../utils/friendly_error.dart';
-import '../widgets/chip.dart';
-import '../widgets/member_search.dart';
-import '../widgets/grocery_suggestion_field.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_input.dart';
 import '../widgets/app_tap.dart';
-import '../l10n/app_localizations.dart';
-
 import '../widgets/app_toast.dart';
-import '../utils/silent_failure.dart';
+import '../widgets/chip.dart';
+import '../widgets/chores/choices.dart';
+import '../widgets/chores/person_chip.dart';
+import '../widgets/chores/pressed_blanks.dart';
+import '../widgets/chores/writing.dart';
+import '../widgets/item_icon.dart';
+import '../widgets/member_search.dart';
+import '../widgets/steady_page.dart';
 
-enum _Recurrence { none, hourly, daily, weekly, monthly, yearly, adaptive }
+/// How often a chore comes round, as the server names it.
+typedef _Rhythm = ({String frequency, int interval});
 
-/// How the turn rotates when more than one person shares the chore. "No one"
-/// and "always this person" are choices on the who-picker itself, not
-/// policies.
-enum _AssignmentPolicy {
-  roundRobin,
-  leastDone,
-  random,
-  alphabetical,
+const _Rhythm _weekly = (frequency: 'weekly', interval: 1);
+
+/// The rhythms most chores have, one tap each.
+const List<_Rhythm> _usualRhythms = [
+  (frequency: 'daily', interval: 1),
+  (frequency: 'daily', interval: 2),
+  _weekly,
+  (frequency: 'weekly', interval: 2),
+  (frequency: 'monthly', interval: 1),
+  (frequency: 'adaptive', interval: 1),
+  (frequency: 'none', interval: 1),
+];
+
+/// What can be said differently in the sentence, each with its choices over
+/// the button.
+enum _Blank { often, day, who, order, zone, effort }
+
+/// What is written by hand under it.
+enum _Writing { parts, supplies, notes }
+
+/// One subtask as it is written: a line with an empty box.
+class _Part {
+  _Part({this.id, String title = '', this.ticked = false})
+      : title = TextEditingController(text: title);
+
+  final String? id;
+  final TextEditingController title;
+  final FocusNode focus = FocusNode();
+  final bool ticked;
+
+  String get words => title.text.trim();
+  bool get empty => words.isEmpty;
+
+  void dispose() {
+    title.dispose();
+    focus.dispose();
+  }
 }
 
+/// Writing a chore down, and changing one: its name, marked in the colour of
+/// whoever gets the first turn, then its plan as a sentence ("Every week ·
+/// Sunday", "Everyone · Take turns"), each part of it pressed to say it
+/// differently. Whatever is added is one more line of the same note, and
+/// what can be chosen always stands in the same place, right over the
+/// button, so the sentence never moves under somebody's finger.
 class ChoreCreationSheet extends ConsumerStatefulWidget {
+  const ChoreCreationSheet({
+    super.key,
+    this.initialTitle,
+    this.initialDescription,
+    this.existingChore,
+    this.current,
+    this.people,
+    this.away,
+    this.dirtyNotifier,
+  });
+
   final String? initialTitle;
   final String? initialDescription;
 
   /// When set, the sheet edits this chore in place instead of creating a new
   /// one: every field is prefilled and saving PATCHes the existing chore.
   final Chore? existingChore;
-  final ValueNotifier<bool>? dirtyNotifier;
 
-  const ChoreCreationSheet({
-    super.key,
-    this.initialTitle,
-    this.initialDescription,
-    this.existingChore,
-    this.dirtyNotifier,
-  });
+  /// The chore as the tab has it, whose turn it is and its subtasks, so that
+  /// they are there from the first frame. Read when left out.
+  final CurrentChore? current;
+
+  /// Who lives there, where the opener knows.
+  final ChorePeople? people;
+
+  /// And who of them is away.
+  final List<MemberAway>? away;
+  final ValueNotifier<bool>? dirtyNotifier;
 
   static Future<bool?> show(
     BuildContext context, {
     String? initialTitle,
     String? initialDescription,
     Chore? existingChore,
+    CurrentChore? current,
+    ChorePeople? people,
+    List<MemberAway>? away,
   }) async {
     final dirty = ValueNotifier<bool>(false);
     final l10n = AppLocalizations.of(context)!;
+    final existing = existingChore ?? current?.chore;
     final future = showAppBottomSheet<bool>(
       context: context,
-      title:
-          existingChore == null ? l10n.choreCreationTitle : l10n.choreEditTitle,
+      title: existing == null ? l10n.choreCreationTitle : l10n.choreEditTitle,
       isDirtyListenable: dirty,
+      bodyScrolls: false,
       body: ChoreCreationSheet(
         initialTitle: initialTitle,
         initialDescription: initialDescription,
-        existingChore: existingChore,
+        existingChore: existing,
+        current: current,
+        people: people,
+        away: away,
         dirtyNotifier: dirty,
       ),
     );
@@ -90,147 +166,262 @@ class ChoreCreationSheet extends ConsumerStatefulWidget {
   ConsumerState<ChoreCreationSheet> createState() => _ChoreCreationSheetState();
 }
 
-class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _descriptionController = TextEditingController();
-  final TextEditingController _intervalController =
-      TextEditingController(text: '1');
-  final TextEditingController _supplyController = TextEditingController();
-  final FocusNode _supplyFocusNode = FocusNode();
-  _Recurrence _recurrence = _Recurrence.none;
-  _AssignmentPolicy _assignmentPolicy = _AssignmentPolicy.roundRobin;
+class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet>
+    with PressedBlanks<_Blank, ChoreCreationSheet> {
+  final _name = TextEditingController();
+  final _notes = TextEditingController();
+  final _supply = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _notesFocus = FocusNode();
+  final _supplyFocus = FocusNode();
 
-  /// The order chips, folded behind the Who sentence until asked for.
-  bool _showOrder = false;
-  final Set<String> _weekdays = {'monday'};
-  bool _trackDateOnly = false;
-  bool _rollover = false;
-  bool _isSaving = false;
-  bool _showAdvanced = false;
-  // Scheduling folds behind a one-line summary for the common one-off chore;
-  // forced open once a recurrence is chosen so it's never hidden.
-  bool _showRecurrence = false;
-  bool _showZone = false;
-  String? _category;
-  String? _groupId;
+  /// What is being written, while nothing is chosen ([open]).
+  _Writing? _writing;
+
+  /// What has a place in the note although nothing stands there yet.
+  final Set<_Writing> _added = {};
+
+  /// A chore comes back; one that does not is the exception.
+  _Rhythm _rhythm = _weekly;
+
+  /// The number and its unit are open, for a rhythm that is not a usual one.
+  bool _ownRhythm = false;
+
+  /// The days of a weekly chore. Until somebody says, it goes on the day with
+  /// the least on it ([_quietDay]).
+  final Set<String> _days = {};
+  bool _daysSet = false;
+  bool _dayTapped = false;
+  String _quietDay = lightestWeekday(const [], DateTime.now());
+
+  /// How the turn moves on between several people.
+  String _order = 'round-robin';
+  String? _zone;
+
+  /// A zone is being named over the button.
+  bool _namingZone = false;
   final List<String> _supplies = [];
 
-  // What the name suggests (rhythm, zone, supplies) and what of it is on
+  /// Where in the line the supply being typed belongs; null for its end.
+  int? _supplyAt;
+
+  /// What the words typed there may mean.
+  List<GrocerySuggestion> _found = const [];
+  Timer? _lookUp;
+  int _lookUps = 0;
+
+  /// The subtasks, the last one always an empty line to write the next on.
+  final List<_Part> _parts = [];
+
+  /// Those the chore came with, by id, to say what is gone and to put back.
+  List<({String id, String title})> _partsBefore = const [];
+
+  // What the name suggests (rhythm, zone, effort) and what of it is on
   // screen because it was guessed. A choice the person makes is never
   // overwritten by a later guess.
   ChoreGuessMemory _guessMemory = ChoreGuessMemory();
   ChoreSuggestion _suggestion = ChoreSuggestion.none;
   bool _rhythmChosen = false;
-  bool _zoneChosen = false;
   bool _rhythmGuessed = false;
+  bool _zoneChosen = false;
   bool _zoneGuessed = false;
 
-  /// How big a job it is, 1 to 3: guessed from the name until chosen.
-  int _effort = _defaultEffort;
+  /// How big a job it is, 1 to 3; null while nobody said and the name does
+  /// not tell.
+  int? _effort;
   bool _effortChosen = false;
-  bool _effortGuessed = false;
-  static const _defaultEffort = 2;
 
-  /// Household members for the who-picker. Loaded best-effort; the picker
-  /// simply stays at "Everyone" if the lookup fails.
-  List<({String id, String name})> _members = const [];
+  /// Who lives here, first in first, as a rotation goes.
+  List<String> _household = const [];
+  ChorePeople _people = ChorePeople.none;
 
   /// Selected member ids. Empty = the whole household rotates.
   final Set<String> _who = {};
 
-  /// True when the chore is explicitly unassigned ("No one").
+  /// Nobody's in particular: whoever gets to it.
   bool _noOne = false;
 
+  /// The household's chores and time away, for whose turn is first.
+  List<CurrentChore> _rows = const [];
+  List<MemberAway> _away = const [];
+  bool _isSaving = false;
+
+  static const _maxName = 100;
+  static const _maxNotes = 500;
+  static const _maxLine = 200;
+
   AppLocalizations get _l10n => AppLocalizations.of(context)!;
+  Chore? get _existing => widget.existingChore;
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialTitle != null) {
-      _nameController.text = widget.initialTitle!;
+    _people = widget.people ?? ChorePeople.none;
+    _household = [
+      for (final id in _people.fullNames.keys)
+        if (_people.living.contains(id)) id,
+    ];
+    _away = widget.away ?? const [];
+    // The day and whose turn it is are right from the first frame where the
+    // app has the chores already.
+    final groupId = _existing?.groupId ??
+        resolveActiveGroupId(
+            ref.read(cachedGroupsProvider).valueOrNull ?? const [],
+            ref.read(currentGroupIdProvider));
+    if (groupId != null) {
+      _takeRows(
+          ref.read(cachedCurrentChoresByGroupProvider(groupId)).valueOrNull ??
+              const []);
     }
+    _name.text = widget.initialTitle ?? '';
+    _notes.text = widget.initialDescription ?? '';
     _guessFromName();
-    if (widget.initialDescription != null) {
-      _descriptionController.text = widget.initialDescription!;
+    if (_existing case final chore?) _prefillFrom(chore);
+    if (_notes.text.isNotEmpty) _added.add(_Writing.notes);
+    for (final focus in [_nameFocus, _notesFocus, _supplyFocus]) {
+      focus.addListener(_focusMoved);
     }
-    final existing = widget.existingChore;
-    if (existing != null) _prefillFrom(existing);
-    _intervalController.addListener(_markDirty);
-    unawaited(_loadMembers());
+    unawaited(_load());
   }
 
-  /// Mirrors [_onCreate]'s state→request mapping in the other direction so an
-  /// edited chore opens exactly as it was saved.
+  /// Mirrors [_plan] in the other direction, so an edited chore opens exactly
+  /// as it was saved.
   void _prefillFrom(Chore chore) {
-    _nameController.text = chore.name;
-    _descriptionController.text = chore.description ?? '';
-    _recurrence = switch (chore.frequency) {
-      'hourly' => _Recurrence.hourly,
-      'daily' => _Recurrence.daily,
-      'weekly' => _Recurrence.weekly,
-      'monthly' => _Recurrence.monthly,
-      'yearly' => _Recurrence.yearly,
-      'adaptive' => _Recurrence.adaptive,
-      _ => _Recurrence.none,
-    };
-    _intervalController.text = chore.periodInterval.toString();
-    if (chore.periodConfig.isNotEmpty) {
-      _weekdays
-        ..clear()
-        ..addAll(chore.periodConfig);
-    }
-    _trackDateOnly = chore.trackDateOnly;
-    _rollover = chore.rollover;
-    _category = chore.category;
-    _effort = chore.effort ??
-        ChoreCatalog.guess(chore.name)?.kind?.effort ??
-        _defaultEffort;
-    // The zone lives under More options; open it when there is one to show.
-    if (_category != null) _showAdvanced = true;
+    _name.text = chore.name;
+    _notes.text = chore.description ?? '';
+    _rhythm = (
+      frequency: chore.frequency,
+      interval: chore.periodInterval < 1 ? 1 : chore.periodInterval,
+    );
+    // One that was never put on a day is not put on one by an edit.
+    _daysSet = chore.frequency == 'weekly';
+    _days.addAll(chore.periodConfig);
+    _zone = (chore.category ?? '').isEmpty ? null : chore.category;
+    _effort = chore.effort;
     _supplies.addAll(chore.supplies);
     _noOne = chore.assignmentType == 'no-assignment';
-    if (!_noOne) _who.addAll(chore.assignmentConfig);
-    _assignmentPolicy = switch (chore.assignmentType) {
-      'in-alphabetical-order' => _AssignmentPolicy.alphabetical,
-      'who-least-did-first' => _AssignmentPolicy.leastDone,
-      'random' => _AssignmentPolicy.random,
-      _ => _AssignmentPolicy.roundRobin,
-    };
+    if (!_noOne) {
+      _who.addAll(chore.assignmentConfig);
+      if (chore.assignmentType.isNotEmpty) _order = chore.assignmentType;
+    }
+    if (widget.current?.subtasks case final parts?) _takeParts(parts);
   }
 
-  Future<void> _loadMembers() async {
+  void _takeRows(List<CurrentChore> rows) {
+    _rows = rows;
+    _quietDay = lightestWeekday(rows.map((row) => row.chore), DateTime.now());
+  }
+
+  void _takeParts(List<ChoreSubtask> parts) {
+    _partsBefore = [for (final p in parts) (id: p.id, title: p.title)];
+    if (parts.isEmpty) return;
+    _parts.insertAll(0, [
+      for (final p in parts)
+        _follow(_Part(id: p.id, title: p.title, ticked: p.completed)),
+    ]);
+    if (!_parts.last.empty) _parts.add(_follow(_Part()));
+  }
+
+  _Part _follow(_Part part) => part..focus.addListener(_focusMoved);
+
+  @override
+  void dispose() {
+    _lookUp?.cancel();
+    for (final part in _parts) {
+      part.dispose();
+    }
+    _name.dispose();
+    _notes.dispose();
+    _supply.dispose();
+    _nameFocus.dispose();
+    _notesFocus.dispose();
+    _supplyFocus.dispose();
+    super.dispose();
+  }
+
+  // ---- What the device knows -------------------------------------------------
+
+  Future<void> _load() async {
+    final String groupId;
     try {
       final groups = await ref.read(cachedGroupsProvider.future);
-      final groupId =
+      final active = _existing?.groupId ??
           resolveActiveGroupId(groups, ref.read(currentGroupIdProvider));
-      if (groupId == null) return;
-      if (mounted) setState(() => _groupId = groupId);
-      unawaited(_loadGuessMemory(groupId));
-      final groupService = await ref.read(groupServiceProviderAsync.future);
-      final members = await groupService.listMembers(groupId);
-      if (!mounted) return;
+      if (active == null || !mounted) return;
+      groupId = active;
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+      return;
+    }
+    unawaited(_loadPeople(groupId));
+    unawaited(_loadGuessMemory(groupId));
+    await _loadChores(groupId);
+  }
+
+  Future<void> _loadPeople(String groupId) async {
+    void take(List<GroupMemberProfile> members, String? me) {
+      if (!mounted || members.isEmpty) return;
       setState(() {
-        _members = [
+        _people = ChorePeople.of(members, me: me);
+        _household = [
           for (final m in members)
-            if (m.isActive) (id: m.userId, name: m.displayName),
+            if (m.isActive) m.userId,
         ];
       });
+    }
+
+    try {
+      final me = await ref.read(currentUserIdProvider.future);
+      final service = await ref.read(groupServiceProviderAsync.future);
+      if (_household.isEmpty) {
+        try {
+          take(
+            await ResponseCacheInterceptor.savedOnly(
+                () => service.listMembers(groupId)),
+            me,
+          );
+        } catch (_) {
+          // Never read on this device; asked for below.
+        }
+      }
+      take(await service.listMembers(groupId), me);
     } catch (_) {
-      // Who-picker falls back to "Everyone"; assignment still works.
+      // "Everyone" needs no names, and the rest waits for a connection.
     }
   }
 
-  void _markDirty() => widget.dirtyNotifier?.value = true;
-
-  /// The guessed effort is said only where it is shown and means something.
-  bool get _effortShownGuessed => _effortGuessed && _sharedHousehold;
-
-  static String _effortLabel(AppLocalizations l10n, int effort) =>
-      switch (effort) {
-        1 => l10n.choreEffortQuick,
-        3 => l10n.choreEffortBig,
-        _ => l10n.choreEffortMedium,
-      };
+  Future<void> _loadChores(String groupId) async {
+    try {
+      final repo = await ref.read(choreRepositoryProvider.future);
+      var rows = await repo.getCurrentChoresOnce(groupId);
+      if (!mounted) return;
+      CurrentChore? own() => rows.firstWhereOrNull(
+          (row) => row.chore.id == repo.resolveId(_existing?.id ?? ''));
+      setState(() => _takeRows(rows));
+      if (_existing case final chore? when widget.current?.subtasks == null) {
+        // A server that sends them apart is asked for this chore's.
+        if (own()?.subtasks == null) {
+          await repo.readSubtasks(chore);
+          rows = await repo.getCurrentChoresOnce(groupId);
+        }
+        final parts = own()?.subtasks;
+        if (!mounted || parts == null || _partsBefore.isNotEmpty) return;
+        setState(() => _takeParts(parts));
+      }
+    } catch (_) {
+      // Tomorrow, then, and whoever moved in first.
+    }
+    try {
+      final service = await ref.read(choreServiceProviderAsync.future);
+      final away = await ResponseCacheInterceptor.savedOnly(
+          () => service.listAway(groupId));
+      if (mounted && (away ?? const []).isNotEmpty) {
+        setState(() => _away = away!);
+      }
+    } catch (_) {
+      // The server passes over whoever is away.
+    }
+  }
 
   Future<void> _loadGuessMemory(String groupId) async {
     try {
@@ -246,61 +437,68 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     }
   }
 
+  String get _lang {
+    final code = Localizations.localeOf(context).languageCode;
+    return ChoreCatalog.languages.contains(code) ? code : 'en';
+  }
+
+  Group? _groupIn(List<Group>? groups) {
+    final id = _existing?.groupId ??
+        resolveActiveGroupId(
+            groups ?? const [], ref.read(currentGroupIdProvider));
+    return groups?.firstWhereOrNull((group) => group.id == id);
+  }
+
+  Group? get _group => _groupIn(ref.read(cachedGroupsProvider).valueOrNull);
+  List<String> get _zones => _group?.choreZones ?? const [];
+
+  /// More than one person lives here: from the member list once it loads,
+  /// from the cached household before that, so who does it does not pop in.
+  bool get _shared => _household.isNotEmpty
+      ? _household.length > 1
+      : (_group?.memberCount ?? 0) > 1;
+
+  // ---- What the name tells ---------------------------------------------------
+
   /// Fills in what the name tells (a new chore only): how often it comes
-  /// round and its zone, until the person picks either themselves. A name
-  /// the catalog doesn't know takes back what an earlier guess filled in.
-  void _guessFromName() {
-    if (widget.existingChore != null) return;
-    final s = _guessMemory.suggest(_nameController.text, _readGroupZones());
+  /// round, its zone and how big it is, until the person says so themselves.
+  /// A name the catalog doesn't know takes back what an earlier guess filled
+  /// in. Answers whether anything on screen changed.
+  bool _guessFromName() {
+    if (_existing != null) return false;
+    final before = (_rhythm, _zone, _rhythmGuessed, _zoneGuessed, _suggestion);
+    final s = _guessMemory.suggest(_name.text, _zones);
     _suggestion = s;
     if (!_rhythmChosen) {
-      final recurrence = switch (s.frequency) {
-        'daily' => _Recurrence.daily,
-        'weekly' => _Recurrence.weekly,
-        'monthly' => _Recurrence.monthly,
-        'yearly' => _Recurrence.yearly,
-        _ => _Recurrence.none,
-      };
-      if (recurrence != _Recurrence.none) {
-        _recurrence = recurrence;
-        _intervalController.text = '${s.interval}';
+      if (s.frequency case final frequency?) {
+        _rhythm = (frequency: frequency, interval: s.interval);
         _rhythmGuessed = true;
       } else if (_rhythmGuessed) {
-        _recurrence = _Recurrence.none;
-        _intervalController.text = '1';
+        _rhythm = _weekly;
         _rhythmGuessed = false;
       }
     }
-    if (!_effortChosen) {
-      final effort = s.kind?.effort;
-      if (effort != null) {
-        _effort = effort;
-        _effortGuessed = true;
-      } else if (_effortGuessed) {
-        _effort = _defaultEffort;
-        _effortGuessed = false;
-      }
-    }
+    if (!_effortChosen) _effort = s.kind?.effort;
     if (!_zoneChosen) {
       if (s.zone != null) {
-        _category = s.zone;
+        _zone = s.zone;
         _zoneGuessed = true;
       } else if (_zoneGuessed) {
-        _category = null;
+        _zone = null;
         _zoneGuessed = false;
       }
     }
+    return before !=
+        (_rhythm, _zone, _rhythmGuessed, _zoneGuessed, _suggestion);
   }
 
-  void _learnFromSave() {
-    final groupId = _groupId;
-    if (groupId == null) return;
+  void _learnFromSave(String groupId) {
     _guessMemory.learn(
-      _nameController.text,
-      frequency: _frequencyValue(),
-      interval: _periodInterval,
-      zone: _category,
-      zones: _readGroupZones(),
+      _name.text,
+      frequency: _rhythm.frequency,
+      interval: _rhythm.interval,
+      zone: _zone,
+      zones: _zones,
     );
     unawaited(() async {
       try {
@@ -311,42 +509,165 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     }());
   }
 
-  /// More than one person lives here: from the member list once it loads,
-  /// from the cached household before that, so Who/Order don't pop in.
-  bool get _sharedHousehold {
-    if (_members.isNotEmpty) return _members.length > 1;
-    final group = ref
-        .read(cachedGroupsProvider)
-        .valueOrNull
-        ?.where((g) => g.id == _groupId)
-        .firstOrNull;
-    return (group?.memberCount ?? 0) > 1;
+  void _named(String _) {
+    _dirty();
+    if (_guessFromName()) setState(() {});
   }
 
-  List<String> _activeGroupZones() {
-    final groups = ref.watch(cachedGroupsProvider).valueOrNull;
-    if (groups == null || groups.isEmpty) return const [];
-    final groupId =
-        resolveActiveGroupId(groups, ref.read(currentGroupIdProvider));
-    if (groupId == null) return const [];
-    for (final group in groups) {
-      if (group.id == groupId) return group.choreZones;
-    }
-    return const [];
+  void _dirty() => widget.dirtyNotifier?.value = true;
+
+  // ---- The plan --------------------------------------------------------------
+
+  bool get _onDays => _rhythm.frequency == 'weekly';
+
+  /// The days a weekly chore is saved with, Monday first.
+  List<String> get _weekdays => !_onDays
+      ? const []
+      : _daysSet
+          ? [
+              for (final day in choreWeekdays)
+                if (_days.contains(day)) day,
+            ]
+          : [_quietDay];
+
+  /// Several people share the chore, so the order they take it in matters.
+  bool get _rotates => !_noOne && _who.length != 1;
+
+  String get _assignmentType => _noOne
+      ? 'no-assignment'
+      // One person's is a rotation of one.
+      : _who.length == 1
+          ? 'round-robin'
+          : _order;
+
+  /// The chore as it stands here, everything but its subtasks.
+  Chore get _plan {
+    final now = DateTime.now();
+    return Chore(
+      id: _existing?.id ?? '',
+      groupId: _existing?.groupId ?? '',
+      name: _name.text.trim(),
+      description: _notes.text.trim(),
+      rotationType: _existing?.rotationType ?? 'none',
+      frequency: _rhythm.frequency,
+      periodInterval: _rhythm.interval,
+      periodConfig: _weekdays,
+      startDate: _existing?.startDate,
+      trackDateOnly: _existing?.trackDateOnly ?? false,
+      rollover: _existing?.rollover ?? false,
+      assignmentType: _assignmentType,
+      // Empty = whole household; one id = a fixed owner; several = the
+      // rotation pool. The backend's rotation state honors this subset.
+      assignmentConfig: _noOne ? const [] : _who.toList(),
+      supplies: List.unmodifiable(_supplies),
+      // A server that did not say which there are must not be told none.
+      suppliesKnown: (_existing?.suppliesKnown ?? true) || _supplies.isNotEmpty,
+      category: _zone,
+      effort: _effort,
+      isActive: true,
+      createdAt: _existing?.createdAt ?? now,
+      updatedAt: now,
+    );
   }
 
-  /// Same lookup outside build, where `ref.watch` isn't allowed.
-  List<String> _readGroupZones() {
-    final groups = ref.read(cachedGroupsProvider).valueOrNull;
-    if (groups == null || groups.isEmpty) return const [];
-    final groupId =
-        resolveActiveGroupId(groups, ref.read(currentGroupIdProvider));
-    if (groupId == null) return const [];
-    for (final group in groups) {
-      if (group.id == groupId) return group.choreZones;
+  /// Who gets the first turn, in whose colour the name is marked; null for
+  /// whoever gets to it.
+  String? get _first {
+    if (_noOne || _rhythm.frequency == 'adaptive') return null;
+    final among = [
+      for (final id in _household)
+        if (_who.isEmpty || _who.contains(id)) id,
+    ];
+    final own = widget.current ??
+        _rows.firstWhereOrNull((row) => row.chore.id == _existing?.id);
+    if (own != null) {
+      final turn = own.pendingAssignment;
+      final holder =
+          turn != null && own.turnOpen ? turn.userId : own.nextAssigneeUserId;
+      if (holder != null && among.contains(holder)) return holder;
     }
-    return const [];
+    final now = DateTime.now();
+    return whoStarts(
+      _rows.where((row) => row.chore.id != _existing?.id),
+      order: among,
+      due: nextChoreDue(now, _plan) ?? now,
+      away: _away,
+    );
   }
+
+  // ---- Choosing --------------------------------------------------------------
+
+  void _toggle(_Blank blank) {
+    final typing = _typing;
+    _tidy();
+    toggle(blank, typing: typing, opening: () {
+      _writing = null;
+      _namingZone = false;
+      if (blank == _Blank.often) _ownRhythm = !_usualRhythms.contains(_rhythm);
+    });
+  }
+
+  /// Closes the choices; what was chosen stands in the sentence.
+  void _close() => close(() => _namingZone = false);
+
+  void _choose(VoidCallback change, {bool close = true}) {
+    MomentDirector.of(context).touch();
+    setState(change);
+    _dirty();
+    if (close) _close();
+  }
+
+  void _pickRhythm(_Rhythm rhythm, {bool own = false}) => _choose(() {
+        _rhythm = rhythm;
+        _ownRhythm = own;
+        _rhythmChosen = true;
+        _rhythmGuessed = false;
+      }, close: !own);
+
+  /// Opens the number and its unit, a step on from what is picked: the usual
+  /// ones are chips of their own.
+  void _openOwnRhythm() => _pickRhythm(
+        _usualRhythms.contains(_rhythm)
+            ? switch (_rhythm.frequency) {
+                'daily' => (frequency: 'daily', interval: 3),
+                'monthly' => (frequency: 'monthly', interval: 3),
+                _ => (frequency: 'weekly', interval: 3),
+              }
+            : _rhythm,
+        own: true,
+      );
+
+  /// The first tap moves the day; from then on taps add and take away.
+  void _pickDay(String day) => _choose(() {
+        final now = _weekdays;
+        _days
+          ..clear()
+          ..addAll(now);
+        if (!_dayTapped && now.length == 1 && now.single != day) {
+          _days
+            ..clear()
+            ..add(day);
+        } else if (!_days.contains(day)) {
+          _days.add(day);
+        } else if (_days.length > 1) {
+          _days.remove(day);
+        }
+        _daysSet = _dayTapped = true;
+      }, close: false);
+
+  void _pickPerson(String id) => _choose(() {
+        _noOne = false;
+        if (!_who.add(id)) _who.remove(id);
+        // Everybody picked is everyone.
+        if (_who.containsAll(_household)) _who.clear();
+      }, close: false);
+
+  void _pickZone(String? zone) => _choose(() {
+        _zone = zone;
+        _zoneChosen = true;
+        _zoneGuessed = false;
+        _namingZone = false;
+      });
 
   /// Zones are the household's, not the chore's, so editing them writes
   /// through to the group. They're editable from here because the moment you
@@ -355,10 +676,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   /// edit is queued and the cached household patched, so the new zone can be
   /// picked right away.
   Future<bool> _persistZones(List<String> zones) async {
-    final l10n = AppLocalizations.of(context)!;
-    final groups = ref.read(cachedGroupsProvider).valueOrNull ?? const [];
-    final groupId =
-        resolveActiveGroupId(groups, ref.read(currentGroupIdProvider));
+    final l10n = _l10n;
+    final groupId = _group?.id;
     if (groupId == null) return false;
     try {
       final repo = await ref.read(groupRepositoryProvider.future);
@@ -369,74 +688,25 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       await ref.read(cachedGroupsProvider.future);
       return true;
     } catch (e) {
-      if (!mounted) return false;
-      AppToast.error(context, friendlyErrorMessage(e, l10n));
+      if (mounted) AppToast.error(context, friendlyErrorMessage(e, l10n));
       return false;
     }
   }
 
-  Future<void> _addZone() async {
-    final l10n = AppLocalizations.of(context)!;
-    final existing = _readGroupZones();
-    // The field owns its controller. Disposing one of our own the moment the
-    // dialog pops raced the closing keyboard: the IME flushes a final editing
-    // value into a controller that no longer exists and the sheet falls over.
-    var draft = '';
-    final entered = await showAppDialog<String>(
-      context: context,
-      title: l10n.sheetGroupSettingsAddZone,
-      body: AppInput(
-        hint: l10n.sheetGroupSettingsZoneHint,
-        maxLength: 40,
-        textInputAction: TextInputAction.done,
-        onChanged: (v) => draft = v,
-        onSubmitted: (v) => Navigator.of(context, rootNavigator: true).pop(v),
-      ),
-      actions: [
-        AppButton(
-          text: l10n.commonCancel,
-          variant: AppButtonVariant.outline,
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
-        ),
-        AppButton(
-          text: l10n.commonAdd,
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).pop(draft),
-        ),
-      ],
-    );
-    if (!mounted) return;
-
-    final name = entered?.trim() ?? '';
-    if (name.isEmpty) return;
-
+  Future<void> _nameZone(String typed) async {
+    final name = typed.trim();
+    if (name.isEmpty) return setState(() => _namingZone = false);
     // Already there under some casing: just select it rather than duplicating.
     final match =
-        existing.firstWhereOrNull((z) => z.toLowerCase() == name.toLowerCase());
-    if (match != null) {
-      setState(() {
-        _category = match;
-        _zoneChosen = true;
-        _zoneGuessed = false;
-      });
-      _markDirty();
-      return;
-    }
-
-    if (!await _persistZones([...existing, name])) return;
-    if (!mounted) return;
-    MomentDirector.of(context).touch();
-    setState(() {
-      _category = name;
-      _zoneChosen = true;
-      _zoneGuessed = false;
-    });
-    _markDirty();
+        _zones.firstWhereOrNull((z) => z.toLowerCase() == name.toLowerCase());
+    if (match == null && !await _persistZones([..._zones, name])) return;
+    if (mounted) _pickZone(match ?? name);
   }
 
   Future<void> _removeZone(String zone) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _l10n;
     MomentDirector.of(context).press();
+    void close(bool yes) => Navigator.of(context, rootNavigator: true).pop(yes);
     final confirmed = await showAppDialog<bool>(
       context: context,
       title: l10n.choreCreationRemoveZoneTitle,
@@ -445,87 +715,307 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         AppButton(
           text: l10n.commonCancel,
           variant: AppButtonVariant.outline,
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).pop(false),
+          onPressed: () => close(false),
         ),
         AppButton(
           text: l10n.commonRemove,
           color: AppButtonColor.error,
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+          onPressed: () => close(true),
         ),
       ],
     );
     if (confirmed != true || !mounted) return;
-
-    final remaining = _readGroupZones().where((z) => z != zone).toList();
-    if (!await _persistZones(remaining)) return;
-    if (!mounted) return;
-    if (_category == zone) setState(() => _category = null);
+    if (!await _persistZones([..._zones.where((z) => z != zone)])) return;
+    if (mounted && _zone == zone) setState(() => _zone = null);
   }
 
-  bool get _canCreate => _nameController.text.trim().isNotEmpty && !_isSaving;
+  // ---- Writing ---------------------------------------------------------------
 
-  Future<void> _onCreate() async {
-    if (!_canCreate) return;
+  bool get _typing =>
+      _nameFocus.hasFocus ||
+      _notesFocus.hasFocus ||
+      _supplyFocus.hasFocus ||
+      _parts.any((part) => part.focus.hasFocus);
 
-    setState(() => _isSaving = true);
+  void _focusMoved() {
+    if (!mounted) return;
+    final writing = _notesFocus.hasFocus
+        ? _Writing.notes
+        : _supplyFocus.hasFocus
+            ? _Writing.supplies
+            : _parts.any((part) => part.focus.hasFocus)
+                ? _Writing.parts
+                : null;
+    final chosen = _typing ? null : open;
+    if (writing == _writing && chosen == open) return;
+    final left = _writing;
+    setState(() {
+      _writing = writing;
+      open = chosen;
+    });
+    if (left != null && left != writing) _tidy(left);
+  }
 
-    final existing = widget.existingChore;
-    if (existing != null) {
-      await _onSaveEdit(existing);
+  /// Puts what was half typed where it belongs, and takes the empty lines
+  /// away.
+  void _tidy([_Writing? left]) {
+    if (left == null || left == _Writing.supplies) _addTypedSupply();
+    if (left == null || left == _Writing.parts) {
+      final gone = [
+        for (final part in _parts.take(_parts.isEmpty ? 0 : _parts.length - 1))
+          if (part.empty) part,
+      ];
+      if (gone.isNotEmpty) setState(() => gone.forEach(_dropPart));
+    }
+  }
+
+  void _add(_Writing what) {
+    MomentDirector.of(context).touch();
+    setState(() {
+      _added.add(what);
+      open = null;
+      if (what == _Writing.parts && _parts.isEmpty) {
+        _parts.add(_follow(_Part()));
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (what) {
+        case _Writing.parts:
+          _parts.last.focus.requestFocus();
+        case _Writing.supplies:
+          _supplyFocus.requestFocus();
+        case _Writing.notes:
+          _notesFocus.requestFocus();
+      }
+    });
+  }
+
+  /// The line being written stays in sight when another came before it.
+  void _followWriting() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final line =
+            FocusManager.instance.primaryFocus?.context?.findRenderObject();
+        if (!mounted || line is! RenderBox) return;
+        line.showOnScreen(
+          rect: (Offset.zero & line.size).inflate(MitlistSpacing.md),
+          duration: MitlistAnimations.resolve(
+              context, SpringCurve.settleTime(MitlistSprings.snap)),
+          curve: const SpringCurve(MitlistSprings.snap),
+        );
+      });
+
+  // Subtasks.
+
+  void _partTyped(_Part part, String title) {
+    _dirty();
+    // Several lines pasted are several subtasks.
+    final lines = [
+      for (final line in title.split(RegExp(r'[\r\n]+')))
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    if (title.contains('\n') && lines.isNotEmpty) {
+      final at = _parts.indexOf(part);
+      part.title.value = TextEditingValue(
+        text: lines.first,
+        selection: TextSelection.collapsed(offset: lines.first.length),
+      );
+      setState(() => _parts.insertAll(at + 1, [
+            for (final line in lines.skip(1)) _follow(_Part(title: line)),
+          ]));
+    }
+    if (!_parts.last.empty) setState(() => _parts.add(_follow(_Part())));
+  }
+
+  /// Return: on to the next line, or done after an empty one.
+  void _partDone(_Part part) {
+    if (part.empty) return part.focus.unfocus();
+    final next = _parts.indexOf(part) + 1;
+    if (next < _parts.length) _parts[next].focus.requestFocus();
+  }
+
+  /// Backspace on an empty line takes it away and goes back to the one
+  /// before.
+  KeyEventResult _partKey(_Part part, KeyEvent event) {
+    if (event is KeyUpEvent ||
+        event.logicalKey != LogicalKeyboardKey.backspace ||
+        part.title.text.isNotEmpty) {
+      return KeyEventResult.ignored;
+    }
+    final at = _parts.indexOf(part);
+    if (at > 0) _parts[at - 1].focus.requestFocus();
+    if (at < _parts.length - 1) setState(() => _dropPart(part));
+    return KeyEventResult.handled;
+  }
+
+  void _dropPart(_Part part) {
+    _parts.remove(part);
+    // Its field is still on screen until this frame is over.
+    WidgetsBinding.instance.addPostFrameCallback((_) => part.dispose());
+  }
+
+  void _addPart(String title) {
+    setState(
+        () => _parts.insert(_parts.length - 1, _follow(_Part(title: title))));
+    _dirty();
+    _followWriting();
+  }
+
+  // Supplies.
+
+  void _supplyTyped(String typed) {
+    _dirty();
+    if (typed.contains(',')) {
+      final parts = typed.split(',');
+      final rest = parts.removeLast().trimLeft();
+      setState(() => parts.forEach(_putSupply));
+      _supply.value = TextEditingValue(
+        text: rest,
+        selection: TextSelection.collapsed(offset: rest.length),
+      );
+    }
+    _lookUpSupply(_supply.text);
+  }
+
+  void _putSupply(String typed) {
+    final supply = typed.trim();
+    if (supply.isEmpty) return;
+    final at = _supplyAt ?? _supplies.length;
+    if (_supplies.any((s) => s.toLowerCase() == supply.toLowerCase())) return;
+    _supplies.insert(at, supply);
+    if (_supplyAt != null) _supplyAt = at + 1;
+  }
+
+  void _addTypedSupply() {
+    if (_supply.text.trim().isEmpty && _supplyAt == null) return;
+    setState(() {
+      _putSupply(_supply.text);
+      _supplyAt = null;
+      _supply.clear();
+      _found = const [];
+    });
+    _lookUps++;
+  }
+
+  void _supplyDone(String _) {
+    if (_supply.text.trim().isEmpty) return _supplyFocus.unfocus();
+    _addTypedSupply();
+  }
+
+  void _addSupply(String supply) {
+    setState(() {
+      _supply.clear();
+      _found = const [];
+      _putSupply(supply);
+      _supplyAt = null;
+    });
+    _lookUps++;
+    _dirty();
+    _followWriting();
+  }
+
+  /// A supply pressed is words again, where it stood.
+  void _openSupply(int at) {
+    _addTypedSupply();
+    final supply = _supplies[at];
+    setState(() {
+      _supplies.removeAt(at);
+      _supplyAt = at;
+    });
+    _supply.value = TextEditingValue(
+      text: supply,
+      selection: TextSelection.collapsed(offset: supply.length),
+    );
+    _add(_Writing.supplies);
+  }
+
+  KeyEventResult _supplyKey(KeyEvent event) {
+    if (event is KeyUpEvent ||
+        event.logicalKey != LogicalKeyboardKey.backspace ||
+        _supply.text.isNotEmpty) {
+      return KeyEventResult.ignored;
+    }
+    final before = (_supplyAt ?? _supplies.length) - 1;
+    if (before >= 0) {
+      _dirty();
+      _openSupply(before);
+    }
+    return KeyEventResult.handled;
+  }
+
+  void _lookUpSupply(String typed) {
+    _lookUp?.cancel();
+    final asked = ++_lookUps;
+    if (typed.trim().length < 2) {
+      if (_found.isNotEmpty) setState(() => _found = const []);
       return;
     }
+    _lookUp = Timer(const Duration(milliseconds: 180), () async {
+      final groupId = _group?.id;
+      if (groupId == null) return;
+      var found = const <GrocerySuggestion>[];
+      try {
+        await ref.read(grocerySeedProvider.future);
+        found = await ref.read(grocerySuggestionServiceProvider).suggest(
+              typed,
+              groupId,
+              suggestionContext: GrocerySuggestionContext.choreSupply,
+            );
+      } catch (_) {
+        // What is typed is added as it is.
+      }
+      if (mounted && asked == _lookUps) setState(() => _found = found);
+    });
+  }
 
+  /// What this kind of chore uses up, then what the household's others do.
+  List<String> _supplyIdeas() {
+    final there = {for (final s in _supplies) s.toLowerCase()};
+    return [
+      for (final s in [
+        ...?(_suggestion.kind ?? ChoreCatalog.guess(_name.text)?.kind)
+            ?.suppliesIn(_lang),
+        for (final row in _rows) ...row.chore.supplies,
+      ])
+        if (there.add(s.toLowerCase())) s,
+    ].take(8).toList();
+  }
+
+  List<String> _partIdeas() {
+    final there = {for (final part in _parts) part.words.toLowerCase()};
+    return [
+      for (final idea in choreSubtaskIdeas(
+          _suggestion.kind ?? ChoreCatalog.guess(_name.text)?.kind, _lang))
+        if (!there.contains(idea.toLowerCase())) idea,
+    ];
+  }
+
+  // ---- Saving ----------------------------------------------------------------
+
+  Future<void> _save() async {
+    if (_isSaving) return;
+    if (_name.text.trim().isEmpty) return _nameFocus.requestFocus();
+    _tidy();
+    setState(() => _isSaving = true);
     try {
-      final groups = await ref.read(cachedGroupsProvider.future);
+      final repo = await ref.read(choreRepositoryProvider.future);
       if (!mounted) return;
-      if (groups.isEmpty) {
-        setState(() => _isSaving = false);
-        AppToast.info(context, _l10n.choreCreationJoinFirst);
+      final saved = _existing == null
+          ? await _create(repo)
+          : await _change(repo, _existing!);
+      if (saved == null || !mounted) {
+        if (mounted) setState(() => _isSaving = false);
         return;
       }
-
-      final groupId = resolveActiveGroupId(
-        groups,
-        ref.read(currentGroupIdProvider),
-      );
-      if (groupId == null) {
-        setState(() => _isSaving = false);
-        return;
-      }
-
-      // Queued locally; the sheet closes on the local write. The outbox sends
-      // it, and a rejection shows in the sync status sheet.
-      final choreRepo = await ref.read(choreRepositoryProvider.future);
-      await choreRepo.createOfflineFirst(
-        CreateChoreRequest(
-          groupId: groupId,
-          name: _nameController.text.trim(),
-          description: _descriptionController.text.trim().isEmpty
-              ? null
-              : _descriptionController.text.trim(),
-          frequency: _frequencyValue(),
-          periodInterval: _periodInterval,
-          periodConfig:
-              _recurrence == _Recurrence.weekly ? _weekdays.toList() : const [],
-          trackDateOnly: _trackDateOnly,
-          rollover: _rollover,
-          assignmentType: _assignmentTypeValue(),
-          // Empty = whole household; one id = a fixed owner; several = the
-          // rotation pool. The backend's rotation state honors this subset.
-          assignmentConfig: _noOne ? const [] : _who.toList(),
-          supplies: List.unmodifiable(_supplies),
-          category: _category,
-          effort: _effort,
-        ),
-      );
-
-      _learnFromSave();
-      if (!mounted) return;
       widget.dirtyNotifier?.value = false;
       // Toast before the pop: the messenger sits above this route, so the
-      // confirmation outlives the sheet and lands on the list behind it.
-      AppToast.success(context, _l10n.choreCreationChoreAdded);
+      // confirmation outlives the sheet and lands on the note behind it.
+      AppToast.undo(
+        context,
+        message: _existing == null
+            ? _l10n.choreCreationChoreAdded
+            : _l10n.choreEditSaved,
+        onUndo: () => unawaited(saved().onError(reportSilentFailure)),
+      );
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -534,983 +1024,685 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     }
   }
 
-  /// The backend's PATCH replaces name/schedule/assignment wholesale rather
-  /// than merging, so the full chore is sent back — including fields this
-  /// sheet doesn't edit (rotation type, start date), which are echoed
-  /// unchanged so they survive the round trip.
-  ///
-  /// Saved locally and queued, so editing works offline; the repository syncs
-  /// it and refreshes the queue afterwards.
-  Future<void> _onSaveEdit(Chore existing) async {
-    try {
-      final choreRepo = await ref.read(choreRepositoryProvider.future);
-      await choreRepo.updateOfflineFirst(
+  /// Queued locally; the sheet closes on the local write. The outbox sends
+  /// it, and a rejection shows in the sync status sheet. Answers how to take
+  /// it back.
+  Future<Future<void> Function()?> _create(ChoreRepository repo) async {
+    final groups = await ref.read(cachedGroupsProvider.future);
+    if (!mounted) return null;
+    if (groups.isEmpty) {
+      AppToast.info(context, _l10n.choreCreationJoinFirst);
+      return null;
+    }
+    final groupId =
+        resolveActiveGroupId(groups, ref.read(currentGroupIdProvider));
+    if (groupId == null) return null;
+    final plan = _plan;
+    final made = await repo.createOfflineFirst(
+      CreateChoreRequest(
+        groupId: groupId,
+        name: plan.name,
+        description: plan.description!.isEmpty ? null : plan.description,
+        frequency: plan.frequency,
+        periodInterval: plan.periodInterval,
+        periodConfig: plan.periodConfig,
+        assignmentType: plan.assignmentType,
+        assignmentConfig: plan.assignmentConfig,
+        supplies: plan.supplies,
+        category: plan.category,
+        effort: plan.effort,
+      ),
+      subtasks: [
+        for (final part in _parts)
+          if (!part.empty) part.words,
+      ],
+      startsWith: _first,
+    );
+    _learnFromSave(groupId);
+    return () => repo.deleteOfflineFirst(made.chore.id,
+        groupId: groupId, name: plan.name);
+  }
+
+  /// Saves the edit of [existing] locally and queues it.
+  Future<Future<void> Function()> _change(
+      ChoreRepository repo, Chore existing) async {
+    await repo.updateOfflineFirst(existing, _asSaved(_plan));
+    final lines = [
+      for (final part in _parts)
+        if (!part.empty) (id: part.id, title: part.words),
+    ];
+    final kept = {for (final line in lines) line.id};
+    final before = _partsBefore;
+    final same = const ListEquality<Object?>().equals(
+      [for (final line in lines) (line.id, line.title)],
+      [for (final line in before) (line.id, line.title)],
+    );
+    var made = const <String>[];
+    if (!same) {
+      made = await repo.setSubtasksOfflineFirst(
         existing,
-        UpdateChoreRequest(
-          name: _nameController.text.trim(),
-          // Empty means cleared: a missing field keeps the old one.
-          description: _descriptionController.text.trim(),
-          rotationType: existing.rotationType,
-          frequency: _frequencyValue(),
-          periodInterval: _periodInterval,
-          periodConfig:
-              _recurrence == _Recurrence.weekly ? _weekdays.toList() : const [],
-          startDate: existing.startDate,
-          trackDateOnly: _trackDateOnly,
-          rollover: _rollover,
-          assignmentType: _assignmentTypeValue(),
-          assignmentConfig: _noOne ? const [] : _who.toList(),
-          supplies: List.unmodifiable(_supplies),
-          // Empty means cleared: a missing field keeps the old one.
-          category: _category ?? '',
-          effort: _effort,
-        ),
+        lines: lines,
+        removed: [
+          for (final line in before)
+            if (!kept.contains(line.id)) line.id,
+        ],
+      );
+    }
+    return () async {
+      await repo.updateOfflineFirst(existing, _asSaved(existing));
+      if (same) return;
+      await repo.setSubtasksOfflineFirst(
+        existing,
+        lines: [
+          for (final line in before)
+            (id: kept.contains(line.id) ? line.id : null, title: line.title),
+        ],
+        removed: made,
+      );
+    };
+  }
+
+  /// The backend's PATCH replaces name, schedule and assignment wholesale
+  /// rather than merging, so the full chore is sent back, including what this
+  /// sheet doesn't edit (rotation type, start date, what only older apps ask),
+  /// echoed unchanged so it survives the round trip.
+  static UpdateChoreRequest _asSaved(Chore chore) => UpdateChoreRequest(
+        name: chore.name,
+        // Empty means cleared: a missing field keeps the old one.
+        description: chore.description ?? '',
+        rotationType: chore.rotationType,
+        frequency: chore.frequency,
+        periodInterval: chore.periodInterval,
+        periodConfig: chore.periodConfig,
+        startDate: chore.startDate,
+        trackDateOnly: chore.trackDateOnly,
+        rollover: chore.rollover,
+        assignmentType: chore.assignmentType,
+        assignmentConfig: chore.assignmentConfig,
+        supplies: chore.suppliesKnown ? chore.supplies : null,
+        category: chore.category ?? '',
+        effort: chore.effort,
       );
 
-      if (!mounted) return;
-      widget.dirtyNotifier?.value = false;
-      Navigator.of(context).pop(true);
-      AppToast.success(context, _l10n.choreEditSaved);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isSaving = false);
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    }
-  }
-
-  String _frequencyValue() {
-    switch (_recurrence) {
-      case _Recurrence.none:
-        return 'none';
-      case _Recurrence.hourly:
-        return 'hourly';
-      case _Recurrence.daily:
-        return 'daily';
-      case _Recurrence.weekly:
-        return 'weekly';
-      case _Recurrence.monthly:
-        return 'monthly';
-      case _Recurrence.yearly:
-        return 'yearly';
-      case _Recurrence.adaptive:
-        return 'adaptive';
-    }
-  }
-
-  int get _periodInterval {
-    final parsed = int.tryParse(_intervalController.text.trim()) ?? 1;
-    if (parsed < 1) return 1;
-    if (parsed > 999) return 999;
-    return parsed;
-  }
-
-  String _assignmentTypeValue() {
-    if (_noOne) return 'no-assignment';
-    // A single fixed owner is a rotation of one — the backend honors
-    // assignment_config as the member pool, so any policy degenerates
-    // correctly; round-robin keeps it obvious.
-    if (_who.length == 1) return 'round-robin';
-    switch (_assignmentPolicy) {
-      case _AssignmentPolicy.roundRobin:
-        return 'round-robin';
-      case _AssignmentPolicy.alphabetical:
-        return 'in-alphabetical-order';
-      case _AssignmentPolicy.leastDone:
-        return 'who-least-did-first';
-      case _AssignmentPolicy.random:
-        return 'random';
-    }
-  }
-
-  @override
-  void dispose() {
-    _intervalController.removeListener(_markDirty);
-    _nameController.dispose();
-    _descriptionController.dispose();
-    _intervalController.dispose();
-    _supplyController.dispose();
-    _supplyFocusNode.dispose();
-    super.dispose();
-  }
-
-  void _addSupply([String? submitted]) {
-    final supply = (submitted ?? _supplyController.text).trim();
-    if (supply.isEmpty) return;
-    final alreadyAdded = _supplies.any(
-      (existing) => existing.toLowerCase() == supply.toLowerCase(),
-    );
-    setState(() {
-      if (!alreadyAdded) _supplies.add(supply);
-      _supplyController.clear();
-    });
-    if (!alreadyAdded) _markDirty();
-    _supplyFocusNode.requestFocus();
-  }
-
-  List<String> _suggestedSupplies(BuildContext context) {
-    final kind = _suggestion.kind;
-    if (kind == null) return const [];
-    final lang = Localizations.localeOf(context).languageCode;
-    final added = {for (final s in _supplies) s.toLowerCase()};
-    return [
-      for (final s in kind.suppliesIn(lang))
-        if (!added.contains(s.toLowerCase())) s,
-    ];
-  }
-
-  void _removeSupply(String supply) {
-    setState(() => _supplies.remove(supply));
-    _markDirty();
-  }
-
-  // ---- Plain-language descriptions of the current selection ----
-
-  /// Short recurrence label for the collapsed schedule summary line.
-  String _recurrenceValueLabel(AppLocalizations l10n) => switch (_recurrence) {
-        _Recurrence.none => l10n.choreCreationRecurrenceNone,
-        _Recurrence.hourly => l10n.choreCreationRecurrenceHourly,
-        _Recurrence.daily => l10n.choreCreationRecurrenceDaily,
-        _Recurrence.weekly => l10n.choreCreationRecurrenceWeekly,
-        _Recurrence.monthly => l10n.choreCreationRecurrenceMonthly,
-        _Recurrence.yearly => l10n.choreCreationRecurrenceYearly,
-        _Recurrence.adaptive => l10n.choreCreationRecurrenceAdaptive,
-      };
-
-  String get _recurrenceHint => switch (_recurrence) {
-        _Recurrence.none => _l10n.choreCreationHintNone,
-        _Recurrence.hourly => _l10n.choreCreationHintHourly,
-        _Recurrence.daily => _l10n.choreCreationHintDaily,
-        _Recurrence.weekly => _l10n.choreCreationHintWeekly,
-        _Recurrence.monthly => _l10n.choreCreationHintMonthly,
-        _Recurrence.yearly => _l10n.choreCreationHintYearly,
-        _Recurrence.adaptive => _l10n.choreCreationHintAdaptive,
-      };
-
-  /// Plain-language readback of the who-picker: "Always Sam", "Rotates
-  /// between the 2 people you picked", policy hints for the full household,
-  /// or the unassigned hint.
-  /// Several people share the chore, so the order they take it in matters.
-  bool get _rotates => !_noOne && _who.length != 1;
-
-  String get _whoHint {
-    if (_noOne) return _l10n.choreCreationAssignHintNone;
-    if (_who.length == 1) {
-      final name = _members
-          .where((m) => m.id == _who.first)
-          .map((m) => m.name)
-          .firstOrNull;
-      if (name != null && name.isNotEmpty) {
-        return _l10n.choreWhoAlways(name);
-      }
-    }
-    final policyHint = switch (_assignmentPolicy) {
-      _AssignmentPolicy.roundRobin => _l10n.choreCreationAssignHintTurns,
-      _AssignmentPolicy.alphabetical => _l10n.choreCreationAssignHintAlpha,
-      _AssignmentPolicy.leastDone => _l10n.choreCreationAssignHintLeast,
-      _AssignmentPolicy.random => _l10n.choreCreationAssignHintRandom,
-    };
-    if (_who.length > 1) {
-      return '${_l10n.choreWhoAmongSelected(_who.length)} $policyHint';
-    }
-    return policyHint;
-  }
-
-  /// Live, singular-aware summary of the repeat interval, e.g. "Every 2 weeks".
-  String get _intervalSummary {
-    final n = _periodInterval;
-    return switch (_recurrence) {
-      _Recurrence.hourly => _l10n.choreEveryHours(n),
-      _Recurrence.weekly => _l10n.choreEveryWeeks(n),
-      _Recurrence.monthly => _l10n.choreEveryMonths(n),
-      _Recurrence.yearly => _l10n.choreEveryYears(n),
-      _ => _l10n.choreEveryDays(n),
-    };
-  }
+  // ---- The page --------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    final groupZones = _activeGroupZones();
-    // Scheduling stays folded for the common one-off chore, but forces open the
-    // moment a recurrence is chosen so an active schedule is never hidden.
-    final recurrenceOpen = _showRecurrence || _recurrence != _Recurrence.none;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ── Name (the headline: one big field, then decisions) ────────
-        AppInput(
-          size: AppInputSize.lg,
-          hint: l10n.choreCreationNameHint,
-          controller: _nameController,
-          textInputAction: TextInputAction.next,
-          maxLength: 100,
-          onChanged: (_) {
-            _markDirty();
-            setState(_guessFromName);
-          },
-        ),
-        if (_rhythmGuessed || _zoneGuessed || _effortShownGuessed)
-          Padding(
-            padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-            child: Text(
-              l10n.choreGuessedFromName([
-                if (_rhythmGuessed) _recurrenceValueLabel(l10n),
-                if (_zoneGuessed && _category != null) _category!,
-                if (_effortShownGuessed) _effortLabel(l10n, _effort),
-              ].join(' · ')),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
+    ref.watch(cachedGroupsProvider);
+    final l10n = _l10n;
+    final height = MediaQuery.sizeOf(context).height;
+    return CallbackShortcuts(
+      bindings: {
+        if (open != null)
+          const SingleActivator(LogicalKeyboardKey.escape): _close,
+      },
+      child: SteadyPage(
+        // Room to write from the start, so that the sheet does not grow at
+        // every line, and for the tallest choices under a whole sentence.
+        least: (height * 0.9).clamp(0, 640) - MitlistSpacing.xxl,
+        footAtRest: open == null &&
+            _writing != _Writing.parts &&
+            _writing != _Writing.supplies,
+        onTapBeside: _tapBeside,
+        page: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            MitlistSpacing.lg,
+            0,
+            MitlistSpacing.lg,
+            MitlistSpacing.md,
           ),
-        const SizedBox(height: MitlistSpacing.md),
-
-        // ── Who does it? (first-class: chores are about people) ──────
-        // Alone in the house there is no one to share with: the chore is
-        // yours, and Who/Order would be two rows of choices that change
-        // nothing. They appear once a second person has joined.
-        if (_sharedHousehold) ...[
-          _ChipRow(
-            label: l10n.choreCreationAssignLabel,
-            children: [
-              AppChip(
-                label: l10n.choreWhoEveryone,
-                selected: !_noOne && _who.isEmpty,
-                onSelected: (_) {
-                  setState(() {
-                    _noOne = false;
-                    _who.clear();
-                  });
-                  _markDirty();
-                },
-              ),
-              if (!isBigHousehold(_members.length))
-                for (final member in _members)
-                  AppChip(
-                    label: member.name,
-                    selected: !_noOne && _who.contains(member.id),
-                    onSelected: (_) {
-                      setState(() {
-                        _noOne = false;
-                        if (!_who.add(member.id)) _who.remove(member.id);
-                      });
-                      _markDirty();
-                    },
-                  ),
-              AppChip(
-                label: l10n.choreWhoNoOne,
-                selected: _noOne,
-                onSelected: (_) {
-                  setState(() {
-                    _noOne = !_noOne;
-                    if (_noOne) _who.clear();
-                  });
-                  _markDirty();
-                },
-              ),
-              // A big household: the people under the two choices, with a
-              // search, the picked ones first.
-              if (isBigHousehold(_members.length))
-                HouseholdPeopleList(
-                  wrap: true,
-                  people: _members,
-                  first: _who,
-                  itemBuilder: (context, id) {
-                    final member = _members.firstWhere((m) => m.id == id);
-                    return AppChip(
-                      label: member.name,
-                      selected: !_noOne && _who.contains(member.id),
-                      onSelected: (_) {
-                        setState(() {
-                          _noOne = false;
-                          if (!_who.add(member.id)) _who.remove(member.id);
-                        });
-                        _markDirty();
-                      },
-                    );
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: MitlistSpacing.xs),
-          // The rotation policy only means something when several people share
-          // the chore; a single owner or "no one" hides it. Even then it waits
-          // behind the sentence that already states it: four more chips under
-          // the names was a second decision on every new chore.
-          Padding(
-            padding: EdgeInsets.only(
-              left: _chipColumnInset(context, l10n.choreCreationAssignLabel),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _whoHint,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                if (_rotates)
-                  AppButton(
-                    text: l10n.commonChange,
-                    variant: AppButtonVariant.ghost,
-                    color: AppButtonColor.neutral,
-                    size: AppButtonSize.sm,
-                    onPressed: () => setState(() => _showOrder = !_showOrder),
-                  ),
-              ],
-            ),
-          ),
-          AnimatedSize(
-            duration:
-                MitlistAnimations.resolve(context, MitlistAnimations.fast),
-            curve: MitlistAnimations.easeMove,
-            alignment: Alignment.topCenter,
-            child: _rotates && _showOrder
-                ? Padding(
-                    padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-                    child: _ChipRow(
-                      label: l10n.choreWhoOrderLabel,
-                      children: [
-                        for (final option in [
-                          (
-                            _AssignmentPolicy.roundRobin,
-                            l10n.choreCreationAssignTakeTurns
-                          ),
-                          (
-                            _AssignmentPolicy.leastDone,
-                            l10n.choreCreationAssignLeastDone
-                          ),
-                          (
-                            _AssignmentPolicy.random,
-                            l10n.choreCreationAssignRandom
-                          ),
-                          (
-                            _AssignmentPolicy.alphabetical,
-                            l10n.choreCreationAssignAlphabetical
-                          ),
-                        ])
-                          AppChip(
-                            label: option.$2,
-                            selected: _assignmentPolicy == option.$1,
-                            onSelected: (_) {
-                              setState(() => _assignmentPolicy = option.$1);
-                              _markDirty();
-                            },
-                          ),
-                      ],
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-          // How big a job: bigger ones count for more in the split and in
-          // "whoever has done least". Only where there is a split.
-          _ChipRow(
-            label: l10n.choreEffortLabel,
-            children: [
-              for (final effort in const [1, 2, 3])
-                AppChip(
-                  label: _effortLabel(l10n, effort),
-                  selected: _effort == effort,
-                  onSelected: (_) {
-                    setState(() {
-                      _effort = effort;
-                      _effortChosen = true;
-                      _effortGuessed = false;
-                    });
-                    _markDirty();
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-        ],
-
-        // ── Repeats (folded to a calm summary line; tap to change) ────
-        _SummaryLine(
-          text:
-              '${l10n.choreCreationRepeatsLabel} · ${_recurrenceValueLabel(l10n)}',
-          expanded: recurrenceOpen,
-          onTap: () => setState(() => _showRecurrence = !_showRecurrence),
-        ),
-        AnimatedSize(
-          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
-          curve: MitlistAnimations.easeMove,
-          alignment: Alignment.topCenter,
-          child: recurrenceOpen
-              ? Padding(
-                  padding: const EdgeInsets.only(top: MitlistSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _ChipRow(
-                        label: l10n.choreCreationRepeatsLabel,
-                        children: [
-                          for (final option in [
-                            (
-                              _Recurrence.none,
-                              l10n.choreCreationRecurrenceNone
-                            ),
-                            (
-                              _Recurrence.daily,
-                              l10n.choreCreationRecurrenceDaily
-                            ),
-                            (
-                              _Recurrence.weekly,
-                              l10n.choreCreationRecurrenceWeekly
-                            ),
-                            (
-                              _Recurrence.monthly,
-                              l10n.choreCreationRecurrenceMonthly
-                            ),
-                            (
-                              _Recurrence.yearly,
-                              l10n.choreCreationRecurrenceYearly
-                            ),
-                            (
-                              _Recurrence.hourly,
-                              l10n.choreCreationRecurrenceHourly
-                            ),
-                            (
-                              _Recurrence.adaptive,
-                              l10n.choreCreationRecurrenceAdaptive
-                            ),
-                          ])
-                            AppChip(
-                              label: option.$2,
-                              selected: _recurrence == option.$1,
-                              onSelected: (_) {
-                                setState(() {
-                                  _recurrence = option.$1;
-                                  _rhythmChosen = true;
-                                  _rhythmGuessed = false;
-                                });
-                                _markDirty();
-                              },
-                            ),
-                        ],
-                      ),
-                      if (_recurrence != _Recurrence.none) ...[
-                        const SizedBox(height: MitlistSpacing.xs),
-                        Padding(
-                          padding: EdgeInsets.only(
-                            left: _chipColumnInset(
-                                context, l10n.choreCreationRepeatsLabel),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _recurrenceHint,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: MitlistSpacing.sm),
-                              Row(
-                                children: [
-                                  SizedBox(
-                                    width: 72,
-                                    child: AppInput(
-                                      hint: l10n.choreCreationIntervalHint,
-                                      controller: _intervalController,
-                                      keyboardType: TextInputType.number,
-                                      textInputAction: TextInputAction.done,
-                                      onChanged: (_) => setState(() {
-                                        _rhythmChosen = true;
-                                        _rhythmGuessed = false;
-                                      }),
-                                    ),
-                                  ),
-                                  const SizedBox(width: MitlistSpacing.sm),
-                                  Text(
-                                    _intervalSummary,
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (_recurrence == _Recurrence.weekly) ...[
-                                const SizedBox(height: MitlistSpacing.sm),
-                                Wrap(
-                                  spacing: MitlistSpacing.xs,
-                                  runSpacing: MitlistSpacing.xs,
-                                  children: [
-                                    for (final day in [
-                                      ('monday', l10n.choreDayMon),
-                                      ('tuesday', l10n.choreDayTue),
-                                      ('wednesday', l10n.choreDayWed),
-                                      ('thursday', l10n.choreDayThu),
-                                      ('friday', l10n.choreDayFri),
-                                      ('saturday', l10n.choreDaySat),
-                                      ('sunday', l10n.choreDaySun),
-                                    ])
-                                      AppChip(
-                                        label: day.$2,
-                                        selected: _weekdays.contains(day.$1),
-                                        onSelected: (_) {
-                                          setState(() {
-                                            if (_weekdays.contains(day.$1) &&
-                                                _weekdays.length > 1) {
-                                              _weekdays.remove(day.$1);
-                                            } else {
-                                              _weekdays.add(day.$1);
-                                            }
-                                          });
-                                          _markDirty();
-                                        },
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-
-        // ── More options (collapsible) ────────────────────────────────
-        AppTap(
-          onTap: () => setState(() => _showAdvanced = !_showAdvanced),
-          expanded: _showAdvanced,
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(minHeight: MitlistSpacing.space11),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    l10n.choreCreationMoreOptions,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                if (_supplies.isNotEmpty)
-                  Text(
-                    ' · ${_supplies.length == 1 ? l10n.choreSupplySingular(1) : l10n.choreSupplyPlural(_supplies.length)}',
-                    style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                const SizedBox(width: MitlistSpacing.xs),
-                AnimatedRotation(
-                  turns: _showAdvanced ? 0.5 : 0,
-                  duration: MitlistAnimations.resolve(
-                      context, MitlistAnimations.fast),
-                  curve: MitlistAnimations.easeMove,
-                  child: Icon(
-                    Icons.expand_more,
-                    size: 18,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _note(l10n),
           ),
         ),
-        AnimatedSize(
-          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
-          curve: MitlistAnimations.easeMove,
-          child: _showAdvanced
-              ? Padding(
-                  padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // ── Zone (under More options: filing, not a decision) ───────
-                      _SummaryLine(
-                        text: '${l10n.choreCreationZoneLabel} · '
-                            '${_category ?? l10n.choreCreationZoneNone}',
-                        expanded: _showZone,
-                        onTap: () => setState(() => _showZone = !_showZone),
-                      ),
-                      AnimatedSize(
-                        duration: MitlistAnimations.resolve(
-                            context, MitlistAnimations.fast),
-                        curve: MitlistAnimations.easeMove,
-                        alignment: Alignment.topCenter,
-                        child: _showZone
-                            ? Padding(
-                                padding: const EdgeInsets.only(
-                                    top: MitlistSpacing.md),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // The row is here even with no zones yet: the add chip is
-                                    // how the first one gets made, and a household that never
-                                    // opens settings would otherwise never meet zones at all.
-                                    _ChipRow(
-                                      label: l10n.choreCreationZoneLabel,
-                                      children: [
-                                        for (final zone in groupZones)
-                                          AppChip(
-                                            label: zone,
-                                            selected: _category == zone,
-                                            onSelected: (_) {
-                                              setState(() {
-                                                _category = _category == zone
-                                                    ? null
-                                                    : zone;
-                                                _zoneChosen = true;
-                                                _zoneGuessed = false;
-                                              });
-                                              _markDirty();
-                                            },
-                                            onLongPress: () =>
-                                                unawaited(_removeZone(zone)),
-                                          ),
-                                        AppChip(
-                                          label: l10n.sheetGroupSettingsAddZone,
-                                          leading: const AppIcon(
-                                              name: 'plus', size: 14),
-                                          onSelected: (_) =>
-                                              unawaited(_addZone()),
-                                        ),
-                                      ],
-                                    ),
-                                    if (groupZones.isNotEmpty)
-                                      Padding(
-                                        padding: EdgeInsets.only(
-                                          left: _chipColumnInset(context,
-                                              l10n.choreCreationZoneLabel),
-                                          top: MitlistSpacing.space1,
-                                        ),
-                                        child: Text(
-                                          l10n.choreCreationZoneManageHint,
-                                          style: textTheme.labelSmall?.copyWith(
-                                            color: colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                      const SizedBox(height: MitlistSpacing.sm),
-                      const SizedBox(height: MitlistSpacing.md),
-                      _OptionToggle(
-                        value: _trackDateOnly,
-                        onChanged: (value) {
-                          setState(() => _trackDateOnly = value);
-                          _markDirty();
-                        },
-                        title: l10n.choreCreationLogWhenDone,
-                        helper: l10n.choreCreationLogWhenDoneHelper,
-                      ),
-                      const SizedBox(height: MitlistSpacing.md),
-                      _OptionToggle(
-                        value: _rollover,
-                        onChanged: (value) {
-                          setState(() => _rollover = value);
-                          _markDirty();
-                        },
-                        title: l10n.choreCreationRollOver,
-                        helper: l10n.choreCreationRollOverHelper,
-                      ),
-                      if (_groupId != null) ...[
-                        const SizedBox(height: MitlistSpacing.md),
-                        Text(
-                          l10n.choreDetailSupplies,
-                          style: textTheme.labelMedium,
-                        ),
-                        const SizedBox(height: MitlistSpacing.sm),
-                        if (_supplies.isNotEmpty) ...[
-                          Wrap(
-                            spacing: MitlistSpacing.xs,
-                            runSpacing: MitlistSpacing.xs,
-                            children: [
-                              for (final supply in _supplies)
-                                AppChip(
-                                  label: supply,
-                                  semanticLabel: '${l10n.commonRemove} $supply',
-                                  selected: true,
-                                  leading: const AppIcon(name: 'xMark'),
-                                  onSelected: (_) => _removeSupply(supply),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: MitlistSpacing.sm),
-                        ],
-                        // What this kind of chore usually uses up, offered
-                        // and never added unasked.
-                        if (_suggestedSupplies(context).isNotEmpty) ...[
-                          Wrap(
-                            spacing: MitlistSpacing.xs,
-                            runSpacing: MitlistSpacing.xs,
-                            children: [
-                              for (final supply in _suggestedSupplies(context))
-                                AppChip(
-                                  label: supply,
-                                  semanticLabel: '${l10n.commonAdd} $supply',
-                                  leading:
-                                      const AppIcon(name: 'plus', size: 14),
-                                  onSelected: (_) {
-                                    setState(() => _supplies.add(supply));
-                                    _markDirty();
-                                  },
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: MitlistSpacing.sm),
-                        ],
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: GrocerySuggestionField(
-                                controller: _supplyController,
-                                focusNode: _supplyFocusNode,
-                                groupId: _groupId!,
-                                // The heading above already says Supplies.
-                                suggestionContext:
-                                    GrocerySuggestionContext.choreSupply,
-                                onSubmitted: _addSupply,
-                                submitOnSelect: true,
-                              ),
-                            ),
-                            const SizedBox(width: MitlistSpacing.sm),
-                            AppButton(
-                              text: l10n.commonAdd,
-                              size: AppButtonSize.sm,
-                              variant: AppButtonVariant.outline,
-                              onPressed: () => _addSupply(),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-
-        // ── Notes ─────────────────────────────────────────────────────
-        AppInput(
-          hint: l10n.choreCreationNotesHint,
-          controller: _descriptionController,
-          textInputAction: TextInputAction.newline,
-          keyboardType: TextInputType.multiline,
-          minLines: 1,
-          maxLines: 5,
-          maxLength: 500,
-          onChanged: (_) => _markDirty(),
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-
-        SizedBox(
-          width: double.infinity,
-          child: AppButton(
-            variant: AppButtonVariant.solid,
-            color: AppButtonColor.primary,
-            size: AppButtonSize.lg,
-            text: widget.existingChore != null
-                ? (_isSaving ? l10n.commonSaving : l10n.commonSave)
-                : (_isSaving ? l10n.commonAdding : l10n.choreAddChore),
-            isLoading: _isSaving,
-            onPressed: _canCreate ? _onCreate : null,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A tappable one-line summary that folds an editor away for the common case,
-/// mirroring the expense sheet's payer/split summary. Reads as a phrase with an
-/// expand chevron; hard-edged bordered box so it reads as an editable control.
-class _SummaryLine extends StatelessWidget {
-  final String text;
-  final bool expanded;
-  final VoidCallback onTap;
-
-  const _SummaryLine({
-    required this.text,
-    required this.expanded,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    return AppTap(
-      label: text,
-      onTap: onTap,
-      expanded: expanded,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
-        padding: const EdgeInsets.symmetric(
-          horizontal: MitlistSpacing.md,
-          vertical: MitlistSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                text,
-                style: textTheme.bodyMedium,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
-            AnimatedRotation(
-              turns: expanded ? 0.5 : 0,
-              duration:
-                  MitlistAnimations.resolve(context, MitlistAnimations.fast),
-              curve: MitlistAnimations.easeMove,
-              child: Icon(
-                Icons.expand_more,
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+        foot: TextFieldTapRegion(child: _foot(l10n)),
       ),
     );
   }
-}
 
-/// A labelled single-row chip picker. The label is fixed-width so multiple
-/// `_ChipRow`s stack with their chips left-aligned.
-class _ChipRow extends StatelessWidget {
-  final String label;
-  final List<Widget> children;
-
-  const _ChipRow({required this.label, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final labelText = Text(label, style: _chipLabelStyle(context));
-    // Chips wrap instead of scrolling off the edge, so every option shows.
-    final chips = Wrap(
-      spacing: MitlistSpacing.xs,
-      runSpacing: MitlistSpacing.xs,
-      children: children,
-    );
-    // Large text or a long label: the label takes its own line rather than
-    // breaking a word inside the 56dp column.
-    if (_chipColumnInset(context, label) == 0) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          labelText,
-          const SizedBox(height: MitlistSpacing.xs),
-          chips,
-        ],
+  Widget _foot(AppLocalizations l10n) => foot(
+        state: (open, _writing),
+        choices: _choices(l10n),
+        button: ({required beside}) => AppButton(
+          size: beside ? AppButtonSize.md : AppButtonSize.lg,
+          text: _existing != null
+              ? (_isSaving ? l10n.commonSaving : l10n.commonSave)
+              : (_isSaving ? l10n.commonAdding : l10n.choreAddChore),
+          isLoading: _isSaving,
+          onPressed: _save,
+        ),
       );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // 56dp keeps the chips aligned across rows.
-        SizedBox(width: MitlistSpacing.space14, child: labelText),
-        Expanded(child: chips),
-      ],
-    );
+
+  void _tapBeside() {
+    _tidy();
+    FocusManager.instance.primaryFocus?.unfocus();
+    _close();
   }
-}
 
-/// Where the chips of a labelled row start: past the 56dp label column, or
-/// at the edge once the label stacks above them, which it does with large
-/// text and whenever [label] is wider than the column ("Reihenfolge" broke
-/// into "Reihenfol / ge" in it).
-double _chipColumnInset(BuildContext context, String label) {
-  if (MediaQuery.textScalerOf(context).scale(1) > 1.3) return 0;
-  final painter = TextPainter(
-    text: TextSpan(text: label, style: _chipLabelStyle(context)),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width > MitlistSpacing.space14 - MitlistSpacing.xs
-      ? 0
-      : MitlistSpacing.space14;
-}
-
-TextStyle? _chipLabelStyle(BuildContext context) => Theme.of(context)
-    .textTheme
-    .labelSmall
-    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-
-class _OptionToggle extends StatelessWidget {
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  final String title;
-  final String helper;
-
-  const _OptionToggle({
-    required this.value,
-    required this.onChanged,
-    required this.title,
-    required this.helper,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    // One tick box: the square, its title and what it does.
-    return AppTap(
-      button: false,
-      checked: value,
-      onTap: () => onChanged(!value),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeFocus(
-            child: ExcludeSemantics(
-              child: AnimatedCheckToggle(value: value, onChanged: onChanged),
+  /// The chore as it is written so far, a line for each thing said about it.
+  List<Widget> _note(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final words = theme.textTheme.bodyLarge;
+    final muted = words?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final writesParts = _parts.isNotEmpty;
+    final writesSupplies =
+        _supplies.isNotEmpty || _added.contains(_Writing.supplies);
+    return [
+      MarkedNameField(
+        controller: _name,
+        focusNode: _nameFocus,
+        hint: l10n.choreCreationNameHint,
+        maxLength: _maxName,
+        autofocus: _existing == null && widget.initialTitle == null,
+        marker: MarkerInk.of(
+          _first,
+          theme: theme,
+          roster: _people.names.keys,
+          former: _people.former,
+        ),
+        onChanged: _named,
+        onSubmitted: (_) => _nameFocus.unfocus(),
+      ),
+      if (_existing == null) _guessed(l10n),
+      ..._sentence(l10n),
+      if (writesParts)
+        _line(
+          'parts',
+          Column(
+            children: [
+              for (final part in _parts)
+                WrittenPart(
+                  key: ObjectKey(part),
+                  title: part.title,
+                  focusNode: part.focus,
+                  ticked: part.ticked,
+                  next: part == _parts.last,
+                  maxLength: _maxLine,
+                  onChanged: (title) => _partTyped(part, title),
+                  onDone: () => _partDone(part),
+                  onKey: (event) => _partKey(part, event),
+                ),
+            ],
+          ),
+          above: MitlistSpacing.xs,
+        ),
+      if (writesSupplies) _line('supplies', _supplyLine(l10n, words, muted)),
+      if (_added.contains(_Writing.notes))
+        _line(
+          'notes',
+          FieldName(
+            hint: l10n.choreCreationNotesHint,
+            controller: _notes,
+            child: TextField(
+              key: const ValueKey('chore-notes'),
+              controller: _notes,
+              focusNode: _notesFocus,
+              style: words,
+              keyboardType: TextInputType.multiline,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: [LengthLimitingTextInputFormatter(_maxNotes)],
+              onChanged: (_) => _dirty(),
+              decoration: bareWords(
+                muted,
+                hintText: l10n.choreCreationNotesHint,
+                pad: MitlistSpacing.space3,
+              ),
             ),
           ),
-          const SizedBox(width: MitlistSpacing.sm),
-          Expanded(
-            child: MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-                    child: Text(title, style: textTheme.bodyMedium),
-                  ),
-                  const SizedBox(height: MitlistSpacing.xs),
-                  Text(
-                    helper,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+        ),
+    ];
+  }
+
+  Widget _line(String key, Widget child, {double above = 0}) => Arriving(
+        key: ValueKey('chore-line-$key'),
+        arrives: shown,
+        child: Padding(
+          padding: EdgeInsets.only(top: above),
+          child: child,
+        ),
+      );
+
+  /// What was read out of the name, for whoever cannot see the sentence under
+  /// it change its words.
+  Widget _guessed(AppLocalizations l10n) {
+    final what = [
+      if (_rhythmGuessed)
+        choreRhythmLabel(l10n, _rhythm.frequency, _rhythm.interval),
+      if (_zoneGuessed && _zone != null) _zone!,
+    ];
+    return Semantics(
+      liveRegion: what.isNotEmpty,
+      label: what.isEmpty ? null : l10n.choreGuessedFromName(what.join(', ')),
+      child: const SizedBox(height: MitlistSpacing.sm, width: double.infinity),
+    );
+  }
+
+  Widget _blank(_Blank blank, String what, String words) => KeyedSubtree(
+        key: keyOf(blank),
+        child: SentenceBlank(
+          key: ValueKey('chore-blank-${blank.name}'),
+          what: what,
+          words: words,
+          open: open == blank,
+          onTap: () => _toggle(blank),
+        ),
+      );
+
+  List<Widget> _sentence(AppLocalizations l10n) {
+    final bins = _onDays && ChoreCatalog.guess(_name.text)?.kind?.id == 'bins';
+    final zone = _zone != null || open == _Blank.zone;
+    final effort = open == _Blank.effort ||
+        (_existing == null ? _effortChosen : _effort != null) && _shared;
+    return [
+      SentenceLine(blanks: [
+        _blank(_Blank.often, l10n.choreHowOften,
+            choreRhythmLabel(l10n, _rhythm.frequency, _rhythm.interval)),
+        if (_onDays)
+          _blank(
+            _Blank.day,
+            // The bins go out the evening before they are fetched, which is
+            // the day to say here.
+            bins ? l10n.choreCollectionDay : l10n.choreWhichDay,
+            bins
+                ? l10n.chorePutOutOn(_dayWords(l10n))
+                : toBeginningOfSentenceCase(_dayWords(l10n), l10n.localeName),
+          ),
+      ]),
+      // Alone in the house there is nobody to share with, so who does it is
+      // not a question.
+      if (_shared)
+        SentenceLine(blanks: [
+          _blank(_Blank.who, l10n.choreCreationAssignLabel, _whoWords(l10n)),
+          if (_rotates)
+            _blank(_Blank.order, l10n.choreWhoOrderLabel,
+                choreOrderLabel(l10n, _order)),
+        ]),
+      if (zone || effort)
+        _line(
+          'zone',
+          SentenceLine(blanks: [
+            if (zone)
+              _blank(_Blank.zone, l10n.choreCreationZoneLabel,
+                  _zone ?? l10n.choreCreationZoneLabel),
+            if (effort)
+              _blank(_Blank.effort, l10n.choreEffortLabel,
+                  choreEffortLabel(l10n, _effort ?? 2)),
+          ]),
+        ),
+    ];
+  }
+
+  /// "Sunday", or "Mon and Thu".
+  String _dayWords(AppLocalizations l10n) {
+    final days = _weekdays;
+    if (days.isEmpty) return l10n.choreNoSetDay;
+    final format = days.length == 1
+        ? DateFormat.EEEE(l10n.localeName)
+        : DateFormat.E(l10n.localeName);
+    return choreList(l10n, [
+      for (final day in days)
+        // 1 January 2024 was a Monday.
+        format.format(DateTime(2024, 1, 1 + choreWeekdays.indexOf(day))),
+    ]);
+  }
+
+  String _whoWords(AppLocalizations l10n) {
+    if (_noOne) return l10n.choreAnyoneTitle;
+    if (_who.isEmpty) return l10n.choreWhoEveryone;
+    if (_who.length == 1) return choreAlwaysLabel(l10n, _people, _who.single);
+    return choreList(l10n, [
+      for (final id in _people.living)
+        if (_who.contains(id)) _people.called(l10n, id),
+      for (final id in _who)
+        if (!_people.living.contains(id)) _people.called(l10n, id),
+    ]);
+  }
+
+  Widget _supplyLine(
+      AppLocalizations l10n, TextStyle? words, TextStyle? muted) {
+    final writing =
+        _writing == _Writing.supplies || _supplies.isEmpty || _supplyAt != null;
+    final field = writing
+        ? Focus(
+            key: const ValueKey('chore-supply-line'),
+            canRequestFocus: false,
+            onKeyEvent: (_, event) => _supplyKey(event),
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(minWidth: MitlistSpacing.space12),
+              child: IntrinsicWidth(
+                child: FieldName(
+                  name: l10n.choreAddSupply,
+                  controller: _supply,
+                  child: TextField(
+                    key: const ValueKey('chore-supply'),
+                    controller: _supply,
+                    focusNode: _supplyFocus,
+                    style: words,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: keepsTyping(),
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(_maxName),
+                    ],
+                    onChanged: _supplyTyped,
+                    onSubmitted: _supplyDone,
+                    // Keeps the focus.
+                    onEditingComplete: () {},
+                    decoration: bareWords(
+                      muted,
+                      hintText: _supplies.isEmpty ? '…' : null,
+                      pad: MitlistSpacing.space3,
                     ),
                   ),
+                ),
+              ),
+            ),
+          )
+        : null;
+    final at = _supplyAt ?? _supplies.length;
+    // The line under a supply has its room below; words without one stand on
+    // the same height.
+    const beside = EdgeInsets.only(bottom: MitlistSpacing.xs);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Padding(
+          padding: beside.copyWith(right: MitlistSpacing.sm),
+          child: Text(l10n.choreSuppliesLead, style: muted),
+        ),
+        for (final (i, supply) in _supplies.indexed) ...[
+          if (i == at && field != null) ...[
+            Padding(padding: beside, child: field),
+            Padding(
+              padding: beside.copyWith(right: MitlistSpacing.sm),
+              child: Text(',', style: words),
+            ),
+          ],
+          AppTap(
+            key: ValueKey('chore-supply-$supply'),
+            onTap: () => _openSupply(i),
+            label: supply,
+            hint: l10n.commonChange,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, MitlistSpacing.space2,
+                  MitlistSpacing.sm, MitlistSpacing.space2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: Underlined(
+                      color: Theme.of(context).colorScheme.outline,
+                      child: Padding(
+                        padding:
+                            const EdgeInsets.only(bottom: MitlistSpacing.xs),
+                        child: Text(
+                          supply,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: words?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (i < _supplies.length - 1 ||
+                      field != null && at >= _supplies.length)
+                    Text(',', style: words),
                 ],
               ),
             ),
           ),
         ],
-      ),
+        if (at >= _supplies.length && field != null)
+          Padding(padding: beside, child: field),
+        if (field == null)
+          AppTap(
+            key: const ValueKey('chore-supply-more'),
+            onTap: () => _add(_Writing.supplies),
+            label: l10n.choreAddSupply,
+            child: SizedBox.square(
+              dimension: MitlistSpacing.space11,
+              // On a line of its own it starts where the words do.
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppIcon(
+                  name: 'plus',
+                  size: 18,
+                  color: MitlistTones.of(context).primaryText,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
+
+  // ---- What can be chosen, right over the button -----------------------------
+
+  Widget _chips(List<Widget> chips) => ChipsOver(children: chips);
+
+  Widget _choices(AppLocalizations l10n) => switch (open) {
+        _Blank.often => _often(l10n),
+        _Blank.day => DayRow(
+            selected: (day) => _weekdays.contains(choreWeekdays[day - 1]),
+            onTap: (day) => _pickDay(choreWeekdays[day - 1]),
+          ),
+        _Blank.who => _whoChips(l10n),
+        _Blank.order => RowsOver(rows: [
+            for (final (order, hint) in [
+              ('round-robin', l10n.choreCreationAssignHintTurns),
+              ('who-least-did-first', l10n.choreCreationAssignHintLeast),
+              ('random', l10n.choreCreationAssignHintRandom),
+              ('in-alphabetical-order', l10n.choreCreationAssignHintAlpha),
+            ])
+              ChoiceRow(
+                title: choreOrderLabel(l10n, order),
+                hint: hint,
+                chosen: _order == order,
+                oneOf: true,
+                onTap: () => _choose(() => _order = order),
+              ),
+          ]),
+        _Blank.zone => _zoneChips(l10n),
+        _Blank.effort => _chips([
+            for (final effort in const [1, 2, 3])
+              AppChip(
+                label: choreEffortLabel(l10n, effort),
+                selected: (_effort ?? 2) == effort,
+                onSelected: (_) => _choose(() {
+                  _effort = effort;
+                  _effortChosen = true;
+                }),
+              ),
+          ]),
+        null => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ..._offered(l10n),
+              _adds(l10n),
+            ],
+          ),
+      };
+
+  /// What the lines being written usually say, one press each.
+  List<Widget> _offered(AppLocalizations l10n) {
+    final chips = switch (_writing) {
+      _Writing.parts => [
+          for (final idea in _partIdeas())
+            AppChip(
+              key: ValueKey('chore-idea-$idea'),
+              label: idea,
+              semanticHint: l10n.commonAdd,
+              onSelected: (_) => _addPart(idea),
+            ),
+        ],
+      _Writing.supplies when _supply.text.trim().length > 1 => [
+          for (final found in _found)
+            AppChip(
+              key: ValueKey('chore-idea-${found.name}'),
+              label: found.name,
+              semanticHint: l10n.commonAdd,
+              leading: ItemIcon(name: found.name, size: 16),
+              // The word typed is kept where it says more than the name.
+              onSelected: (_) => _addSupply(found.matched.isNotEmpty
+                  ? found.name
+                  : GrocerySuggestionService.labelForSelection(
+                      _supply.text, found.name)),
+            ),
+        ],
+      _Writing.supplies => [
+          for (final idea in _supplyIdeas())
+            AppChip(
+              key: ValueKey('chore-idea-$idea'),
+              label: idea,
+              semanticHint: l10n.commonAdd,
+              leading: ItemIcon(name: idea, size: 16),
+              onSelected: (_) => _addSupply(idea),
+            ),
+        ],
+      _ => const <Widget>[],
+    };
+    if (chips.isEmpty) return const [];
+    return [
+      SideScroll(children: chips),
+      const SizedBox(height: MitlistSpacing.sm),
+    ];
+  }
+
+  /// What the chore can do without: each becomes a line of the note.
+  Widget _adds(AppLocalizations l10n) {
+    Widget add(String label, VoidCallback onTap) => AppChip(
+          key: ValueKey('chore-add-$label'),
+          label: label,
+          leading: const AppIcon(name: 'plus', size: 14),
+          semanticHint: l10n.commonAdd,
+          onSelected: (_) => onTap(),
+        );
+    return SideScroll(children: [
+      if (_parts.isEmpty)
+        add(l10n.choreDetailSubtasks, () => _add(_Writing.parts)),
+      if (_supplies.isEmpty && !_added.contains(_Writing.supplies))
+        add(l10n.choreDetailSupplies, () => _add(_Writing.supplies)),
+      if (!_added.contains(_Writing.notes))
+        add(l10n.recipeCreationNotesInput, () => _add(_Writing.notes)),
+      if (_zone == null)
+        add(l10n.choreCreationZoneLabel, () => _toggle(_Blank.zone)),
+      if (_shared && !(_existing == null ? _effortChosen : _effort != null))
+        add(l10n.choreEffortLabel, () => _toggle(_Blank.effort)),
+    ]);
+  }
+
+  Widget _often(AppLocalizations l10n) {
+    if (!_ownRhythm) {
+      return _chips([
+        for (final rhythm in _usualRhythms)
+          AppChip(
+            label: choreRhythmLabel(l10n, rhythm.frequency, rhythm.interval),
+            selected: rhythm == _rhythm,
+            onSelected: (_) => _pickRhythm(rhythm),
+          ),
+        AppChip(
+          label: l10n.choreOtherRhythm,
+          onSelected: (_) => _openOwnRhythm(),
+        ),
+      ]);
+    }
+    final units = [
+      'daily',
+      'weekly',
+      'monthly',
+      'yearly',
+      if (_existing?.frequency == 'hourly') 'hourly',
+    ];
+    final unit = units.contains(_rhythm.frequency) ? _rhythm.frequency : null;
+    return _chips([
+      CountStepper(
+        count: _rhythm.interval,
+        what: l10n.choreEveryHowMany,
+        words: choreRhythmLabel(l10n, _rhythm.frequency, _rhythm.interval),
+        onChanged: (count) => _pickRhythm(
+          (frequency: unit ?? 'weekly', interval: count),
+          own: true,
+        ),
+      ),
+      for (final other in units)
+        AppChip(
+          label: choreRhythmLabel(l10n, other, _rhythm.interval),
+          selected: unit == other,
+          onSelected: (_) => _pickRhythm(
+            (frequency: other, interval: _rhythm.interval),
+            own: true,
+          ),
+        ),
+    ]);
+  }
+
+  Widget _whoChips(AppLocalizations l10n) {
+    Widget person(String id) => PersonChip(
+          id: id,
+          people: _people,
+          selected: !_noOne && _who.contains(id),
+          onTap: () => _pickPerson(id),
+        );
+    final big = isBigHousehold(_people.living.length);
+    return _chips([
+      AppChip(
+        label: l10n.choreWhoEveryone,
+        selected: !_noOne && _who.isEmpty,
+        onSelected: (_) => _choose(() {
+          _noOne = false;
+          _who.clear();
+        }),
+      ),
+      if (!big)
+        for (final id in _people.living) person(id),
+      AppChip(
+        label: l10n.choreAnyoneTitle,
+        selected: _noOne,
+        onSelected: (_) => _choose(() {
+          _noOne = true;
+          _who.clear();
+        }),
+      ),
+      // A big household: the people under the two choices, with a search,
+      // the picked ones first.
+      if (big)
+        HouseholdPeopleList(
+          wrap: true,
+          spacing: MitlistSpacing.sm,
+          people: [
+            for (final id in _people.living)
+              (id: id, name: _people.fullNames[id]!),
+          ],
+          first: _who,
+          itemBuilder: (context, id) => person(id),
+        ),
+    ]);
+  }
+
+  Widget _zoneChips(AppLocalizations l10n) => _chips([
+        for (final zone in _zones)
+          AppChip(
+            key: ValueKey('chore-zone-$zone'),
+            label: zone,
+            selected: _zone == zone,
+            onSelected: (_) => _pickZone(_zone == zone ? null : zone),
+            onLongPress: () => unawaited(_removeZone(zone)),
+          ),
+        // Here even with no zones yet: this is how the first one is made.
+        if (_namingZone)
+          NewZoneField(
+            hint: l10n.sheetGroupSettingsZoneHint,
+            onDone: (name) => unawaited(_nameZone(name)),
+          )
+        else
+          AppChip(
+            label: l10n.sheetGroupSettingsAddZone,
+            leading: const AppIcon(name: 'plus', size: 14),
+            onSelected: (_) => setState(() => _namingZone = true),
+          ),
+      ]);
 }

@@ -2,6 +2,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/router_redirect.dart';
 
 void main() {
+  test('a code from another device opens its page, signed in or not', () {
+    const path = '/join/K7PM-3XQD';
+    for (final signedIn in [false, true]) {
+      expect(
+          resolveAppRedirect(AppRedirectInput(
+            location: path,
+            queryParameters: const {},
+            authBootstrapLoading: false,
+            authState: signedIn,
+          )).redirect,
+          isNull);
+      expect(
+          resolveAppRedirect(AppRedirectInput(
+            location: sessionBootstrapPath,
+            queryParameters: {'continue': Uri.encodeComponent(path)},
+            authBootstrapLoading: false,
+            authState: signedIn,
+          )).redirect,
+          path);
+    }
+  });
+
   group('resolveAppRedirect', () {
     test('a signed-in guest finishing a provider upgrade stays on the callback',
         () {

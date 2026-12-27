@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -42,8 +44,30 @@ type activityNotificationBatchRepo interface {
 	// SettlementStatus reads a payment's state now; found is false once it
 	// is deleted.
 	SettlementStatus(ctx context.Context, id uuid.UUID) (status models.SettlementStatus, found bool, err error)
-	// ExpenseExists reports whether an expense was not deleted meanwhile.
-	ExpenseExists(ctx context.Context, id uuid.UUID) (bool, error)
+	// LivesThere reports whether someone is a member of a household now.
+	LivesThere(ctx context.Context, groupID, userID uuid.UUID) (bool, error)
+	// Expenses reads the expenses of a batch that still stand, oldest first.
+	Expenses(ctx context.Context, ids []uuid.UUID) ([]digestExpense, error)
+	// Dinners reads the planned meals of a batch that still stand, by day.
+	Dinners(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID) ([]digestDinner, error)
+}
+
+// digestExpense is an expense as its news tells it, in the household's
+// currency.
+type digestExpense struct {
+	ID       uuid.UUID
+	Name     string
+	Amount   int64
+	Currency string
+	Payer    uuid.UUID
+	PaidBy   string
+	Shares   map[uuid.UUID]int64
+}
+
+// digestDinner is a planned meal: a recipe the household shares.
+type digestDinner struct {
+	Name string
+	Date time.Time
 }
 
 type postgresActivityNotificationBatchRepo struct{ db repositories.DBTX }
@@ -113,10 +137,61 @@ func (r *postgresActivityNotificationBatchRepo) SettlementStatus(ctx context.Con
 	return status, true, nil
 }
 
-func (r *postgresActivityNotificationBatchRepo) ExpenseExists(ctx context.Context, id uuid.UUID) (bool, error) {
-	var exists bool
-	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM expenses WHERE id = $1)`, id).Scan(&exists)
-	return exists, err
+func (r *postgresActivityNotificationBatchRepo) LivesThere(ctx context.Context, groupID, userID uuid.UUID) (bool, error) {
+	var there bool
+	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL)`, groupID, userID).Scan(&there)
+	return there, err
+}
+
+func (r *postgresActivityNotificationBatchRepo) Expenses(ctx context.Context, ids []uuid.UUID) ([]digestExpense, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT e.id, e.description, e.base_amount, g.currency, e.payer_id, trim(u.first_name || ' ' || u.last_name),
+			ARRAY(SELECT s.user_id FROM splits s WHERE s.expense_id = e.id ORDER BY s.user_id),
+			ARRAY(SELECT s.amount FROM splits s WHERE s.expense_id = e.id ORDER BY s.user_id)
+		FROM expenses e
+		JOIN groups g ON g.id = e.group_id
+		JOIN users u ON u.id = e.payer_id
+		WHERE e.id = ANY($1)
+		ORDER BY e.created_at, e.id
+	`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("expenses of a digest: %w", err)
+	}
+	defer rows.Close()
+	var out []digestExpense
+	for rows.Next() {
+		var e digestExpense
+		var people []uuid.UUID
+		var amounts []int64
+		if err := rows.Scan(&e.ID, &e.Name, &e.Amount, &e.Currency, &e.Payer, &e.PaidBy, &people, &amounts); err != nil {
+			return nil, err
+		}
+		e.Shares = make(map[uuid.UUID]int64, len(people))
+		for i, id := range people {
+			e.Shares[id] = amounts[i]
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func (r *postgresActivityNotificationBatchRepo) Dinners(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID) ([]digestDinner, error) {
+	// Everyone gets this, so it names only recipes the household shares.
+	rows, err := r.db.Query(ctx, `
+		SELECT r.title, mp.date
+		FROM meal_plans mp JOIN recipes r ON r.id = mp.recipe_id
+		WHERE mp.id = ANY($1) AND mp.group_id = $2 AND mp.kind = 'recipe'
+		  AND r.group_id = $2 AND r.visibility = 'household' AND r.title <> ''
+		ORDER BY mp.date, mp.created_at
+		LIMIT 8
+	`, ids, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("dinners of a digest: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (d digestDinner, err error) {
+		err = row.Scan(&d.Name, &d.Date)
+		return d, err
+	})
 }
 
 func (r *postgresActivityNotificationBatchRepo) DeferActivityNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error {
@@ -176,6 +251,12 @@ func (j *ActivityNotificationDigest) RunAt(now time.Time) {
 			continue
 		}
 		nType, title, body, payload := renderActivityDigest(batch)
+		if tellAsItIs := j.detail(ctx, batch, &payload, now); !tellAsItIs {
+			if err := j.repo.DeleteClaimedActivityNotificationBatch(ctx, batch.ID, batch.UpdatedAt); err != nil {
+				j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to drop outdated notification")
+			}
+			continue
+		}
 		if err := j.dispatcher.DispatchToGroupNow(ctx, batch.GroupID, batch.ActorID, nType, title, body, payload); err != nil {
 			j.log.Error().Err(err).
 				Str("batch_id", batch.ID.String()).
@@ -203,10 +284,7 @@ var heldSettlementStatus = map[string]models.SettlementStatus{
 // stillTrue reports whether a batch's news still holds as it goes out.
 func (j *ActivityNotificationDigest) stillTrue(ctx context.Context, batch activityNotificationBatch) (bool, error) {
 	want, isSettlement := heldSettlementStatus[batch.Type]
-	// One expense added and deleted again before its digest went out: there
-	// is nothing to tell, and the notification would open nothing.
-	isExpense := batch.Type == models.NotificationTypeExpenseCreated && batch.ItemCount <= 1
-	if !isSettlement && !isExpense {
+	if !isSettlement && batch.Type != models.NotificationTypeMemberJoined {
 		return true, nil
 	}
 	var payload models.NotificationPayload
@@ -217,8 +295,9 @@ func (j *ActivityNotificationDigest) stillTrue(ctx context.Context, batch activi
 	if err != nil {
 		return true, nil
 	}
-	if isExpense {
-		return j.repo.ExpenseExists(ctx, id)
+	if !isSettlement {
+		// Joined in the night, and out again by the morning.
+		return j.repo.LivesThere(ctx, batch.GroupID, id)
 	}
 	status, found, err := j.repo.SettlementStatus(ctx, id)
 	if err != nil {
@@ -281,5 +360,115 @@ func renderActivityDigest(batch activityNotificationBatch) (string, string, stri
 		// count so nothing is silently lost.
 		body := fmt.Sprintf("%s (%d updates)", batch.Body, batch.ItemCount)
 		return batch.Type, batch.Title, body, payload
+	}
+}
+
+// batchIDs are the things a batch is about, as QueueActivityNotification
+// collects them; a batch of one has only its own. None when a server of an
+// older version queued part of it.
+func batchIDs(batch activityNotificationBatch) []uuid.UUID {
+	var about struct {
+		ID  string   `json:"id"`
+		IDs []string `json:"ids"`
+	}
+	_ = json.Unmarshal(batch.Payload, &about)
+	if len(about.IDs) == 0 {
+		about.IDs = []string{about.ID}
+	}
+	if len(about.IDs) != max(batch.ItemCount, 1) {
+		return nil
+	}
+	var ids []uuid.UUID
+	for _, s := range about.IDs {
+		if id, err := uuid.Parse(s); err == nil && !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// detail adds to the news what it means to each person, read as it is now
+// and not as it was when the burst began: whose dinner on which day, who paid
+// how much and what the reader's share of it is. It answers false when
+// everything the news was about is gone again, so there is nothing to tell.
+func (j *ActivityNotificationDigest) detail(ctx context.Context, batch activityNotificationBatch, payload *models.NotificationPayload, now time.Time) bool {
+	ids := batchIDs(batch)
+	if len(ids) == 0 {
+		return true
+	}
+	failed := func(err error) bool {
+		// The news still goes out, in the words it was queued with.
+		j.log.Warn().Err(err).Str("batch_id", batch.ID.String()).Msg("notification goes out without its details")
+		return true
+	}
+	switch batch.Type {
+	case models.NotificationTypeExpenseCreated:
+		expenses, err := j.repo.Expenses(ctx, ids)
+		if err != nil {
+			return failed(err)
+		}
+		if len(expenses) == 0 {
+			// Added and deleted again before anyone heard of it.
+			return false
+		}
+		tellExpenses(payload, batch, expenses)
+	case models.NotificationTypeMealPlanChanged:
+		dinners, err := j.repo.Dinners(ctx, batch.GroupID, ids)
+		if err != nil {
+			return failed(err)
+		}
+		if len(dinners) == 0 || payload.Copy == nil {
+			return true
+		}
+		today := householdtime.Midnight(now.In(householdtime.Location(batch.TimeZone)), 0)
+		meals := make([]map[string]string, 0, len(dinners))
+		for _, d := range dinners {
+			meal := map[string]string{"name": d.Name}
+			// A weekday says which day only for the week ahead.
+			if days := int(d.Date.Sub(time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)).Hours() / 24); days >= 0 && days < 7 {
+				meal["date"] = d.Date.Format(time.DateOnly)
+			}
+			meals = append(meals, meal)
+		}
+		sent, _ := json.Marshal(meals)
+		payload.Copy.Params["meals"] = string(sent)
+	}
+	return true
+}
+
+// tellExpenses says of one expense who paid what, of several what the
+// reader's share of them comes to.
+func tellExpenses(payload *models.NotificationPayload, batch activityNotificationBatch, expenses []digestExpense) {
+	payload.Each = map[uuid.UUID]map[string]string{}
+	payload.ID = expenses[len(expenses)-1].ID.String()
+	if len(expenses) == 1 {
+		e := expenses[0]
+		payload.Copy = models.NewNotificationCopy(models.NotificationTemplateExpenseCreated, map[string]string{
+			"actor_name":   batch.ActorName,
+			"expense_name": e.Name,
+			"group_name":   batch.GroupName,
+		})
+		for id := range e.Shares {
+			payload.Each[id] = models.ShareParams(id, e.Payer, e.PaidBy, e.Amount, e.Shares, e.Currency)
+		}
+		payload.Each[e.Payer] = models.ShareParams(e.Payer, e.Payer, e.PaidBy, e.Amount, e.Shares, e.Currency)
+		return
+	}
+	var names []string
+	shares := map[uuid.UUID]int64{}
+	for _, e := range expenses {
+		if len(names) < digestMaxNames {
+			names = append(names, e.Name)
+		}
+		for id, share := range e.Shares {
+			if id != e.Payer {
+				shares[id] += share
+			}
+		}
+	}
+	payload.Copy.Params["expense_count"] = strconv.Itoa(len(expenses))
+	payload.Copy.Params["expense_names"] = joinDigestItemNames(names, len(expenses))
+	for id, share := range shares {
+		payload.Each[id] = map[string]string{"share_minor": strconv.FormatInt(share, 10), "currency": expenses[0].Currency}
 	}
 }

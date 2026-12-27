@@ -1,0 +1,11 @@
+name: flutter_local_notifications_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: flutter_local_notifications_web
+    platforms:
+      web:
+        pluginClass: FlutterLocalNotificationsLater
+        fileName: flutter_local_notifications_later.dart

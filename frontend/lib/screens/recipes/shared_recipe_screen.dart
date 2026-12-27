@@ -18,7 +18,6 @@ import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/open_in_app.dart';
 import '../../utils/recipe_ingredient_sections.dart';
-import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
@@ -29,6 +28,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/recipe_ingredient_rows.dart';
 import '../../widgets/skeleton.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/load_error_state.dart';
 
 enum _Phase { loading, ready, saving, notFound, error }
 
@@ -135,9 +135,8 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(l10n.sharedRecipeTitle),
-        showStandardActions: false,
+      appBar: MitlistAppBar.titleText(
+        l10n.sharedRecipeTitle,
       ),
       body: SafeArea(child: _buildBody()),
       bottomNavigationBar: _phase == _Phase.ready || _phase == _Phase.saving
@@ -149,27 +148,14 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
   Widget _buildBody() {
     switch (_phase) {
       case _Phase.loading:
-        return const Padding(
-          padding: EdgeInsets.all(MitlistSpacing.md),
-          child: AppSkeleton(width: double.infinity, height: 240),
-        );
+        return const RowsSkeleton(leading: 0);
       case _Phase.notFound:
         return AppEmptyState(
           title: l10n.sharedRecipeNotFoundTitle,
           description: l10n.sharedRecipeNotFoundBody,
         );
       case _Phase.error:
-        return Padding(
-          padding: const EdgeInsets.all(MitlistSpacing.md),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppAlert(type: AppAlertType.error, message: _error ?? ''),
-              const SizedBox(height: MitlistSpacing.md),
-              AppButton(text: l10n.commonRetry, onPressed: _load),
-            ],
-          ),
-        );
+        return LoadErrorState(message: _error, onRetry: _load);
       case _Phase.ready:
       case _Phase.saving:
         return _buildRecipe();

@@ -1,9 +1,9 @@
-import '../l10n/app_localizations.dart';
+import '../l10n/first_words.dart';
 
 /// The grocery catalog's category code ("dairy", "personal care") in the
 /// reader's language; null for a code the app has no word for, so a screen
 /// shows nothing rather than the catalog's English.
-String? groceryCategoryLabel(AppLocalizations l10n, String code) =>
+String? groceryCategoryLabel(FirstWords l10n, String code) =>
     switch (code.trim().toLowerCase()) {
       'pantry' => l10n.groceryCategoryPantry,
       'meat' => l10n.groceryCategoryMeat,

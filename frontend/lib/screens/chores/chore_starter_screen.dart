@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/chore_models.dart';
 import '../../models/group_models.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../theme/spacing.dart';
 import '../../utils/chore_catalog.dart';
+import '../../utils/chore_day.dart';
 import '../../utils/chore_rhythm_label.dart';
 import '../../utils/chore_starter.dart';
 import '../../utils/friendly_error.dart';
@@ -16,6 +18,8 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/chore_icon.dart';
+import '../../widgets/fitting_title.dart';
+import '../../widgets/link_row.dart';
 import '../../widgets/mitlist_app_bar.dart';
 
 /// Common chores by room, the usual ones ticked: a home's chores set up in
@@ -26,28 +30,49 @@ class ChoreStarterScreen extends ConsumerStatefulWidget {
     super.key,
     required this.groupId,
     this.existingChoreNames = const [],
+    this.order = const [],
+    this.away = const [],
+    this.offersPlan = false,
   });
 
   final String groupId;
 
+  /// Whoever would rather share the cleaning by areas finds the way here.
+  final bool offersPlan;
+
+  /// Who lives here, in the order a rotation goes, and who is away: each
+  /// chore says at once with whom it starts.
+  final List<String> order;
+  final List<MemberAway> away;
+
   /// The household's chores, so the page leaves out what it already has.
   final List<String> existingChoreNames;
 
-  /// Opens the page; resolves the number of chores added (0 when none).
-  static Future<int> open(
+  /// What the page answers when a cleaning plan is wanted instead.
+  static const Object plan = #plan;
+
+  /// Opens the page; resolves the number of chores added (0 when none), or
+  /// [plan].
+  static Future<Object> open(
     BuildContext context, {
     required String groupId,
     List<String> existingChoreNames = const [],
+    List<String> order = const [],
+    List<MemberAway> away = const [],
+    bool offersPlan = false,
   }) async {
-    final added = await Navigator.of(context).push<int>(
+    final answer = await Navigator.of(context).push<Object>(
       MaterialPageRoute(
         builder: (_) => ChoreStarterScreen(
           groupId: groupId,
           existingChoreNames: existingChoreNames,
+          order: order,
+          away: away,
+          offersPlan: offersPlan,
         ),
       ),
     );
-    return added ?? 0;
+    return answer ?? 0;
   }
 
   @override
@@ -95,11 +120,34 @@ class _ChoreStarterScreenState extends ConsumerState<ChoreStarterScreen> {
         ref.invalidate(cachedGroupsProvider);
       }
       final choreRepo = await ref.read(choreRepositoryProvider.future);
-      for (final chore in plan.chores) {
-        await choreRepo.createOfflineFirst(chore);
+      final made = <Chore>[];
+      for (final request in plan.chores) {
+        final rows = await choreRepo.getCurrentChoresOnce(widget.groupId);
+        final result = await choreRepo.createOfflineFirst(
+          request,
+          startsWith: whoStarts(
+            rows,
+            order: widget.order,
+            due: DateTime.now(),
+            away: widget.away,
+          ),
+        );
+        made.add(result.chore);
       }
       if (!mounted) return;
-      AppToast.success(context, l10n.choreStarterAdded(plan.chores.length));
+      AppToast.undo(
+        context,
+        message: l10n.choreStarterAdded(made.length),
+        onUndo: () async {
+          for (final chore in made) {
+            await choreRepo.deleteOfflineFirst(
+              choreRepo.resolveId(chore.id),
+              groupId: widget.groupId,
+              name: chore.name,
+            );
+          }
+        },
+      );
       Navigator.of(context).pop(plan.chores.length);
     } catch (e) {
       if (!mounted) return;
@@ -125,7 +173,9 @@ class _ChoreStarterScreenState extends ConsumerState<ChoreStarterScreen> {
     ].where((r) => r.kinds.isNotEmpty).toList();
 
     return Scaffold(
-      appBar: MitlistAppBar.titleText(l10n.choreStarterTitle),
+      appBar: MitlistAppBar(
+        title: FittingTitle(l10n.choreStarterTitle, style: null, maxLines: 2),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           MitlistSpacing.md,
@@ -140,6 +190,12 @@ class _ChoreStarterScreenState extends ConsumerState<ChoreStarterScreen> {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+          if (widget.offersPlan)
+            LinkRow(
+              label: l10n.planMake,
+              subtitle: l10n.planWhy,
+              onTap: () => Navigator.of(context).pop(ChoreStarterScreen.plan),
+            ),
           for (final r in rooms) ...[
             const SizedBox(height: MitlistSpacing.lg),
             Semantics(

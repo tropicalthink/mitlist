@@ -20,6 +20,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/db"
+	"github.com/mitlist-app/mitlist/internal/disk"
 	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
@@ -88,11 +89,13 @@ type Server struct {
 	cfg     *config.Config
 	version string
 	now     func() time.Time
+	// diskSpace is what is free on the disk a folder is on, and its size.
+	diskSpace func(path string) (free, total int64, err error)
 }
 
 // New returns the self-host tools for a server's settings.
 func New(cfg *config.Config, version string) *Server {
-	return &Server{cfg: cfg, version: version, now: time.Now}
+	return &Server{cfg: cfg, version: version, now: time.Now, diskSpace: disk.Space}
 }
 
 // BackupsOn reports whether the server has somewhere to put backups.
@@ -202,7 +205,7 @@ func (s *Server) makeBackup(ctx context.Context, reason string) (*Backup, error)
 	if m.Files == "included" {
 		needed += treeSize(s.cfg.StorageLocalPath)
 	}
-	if free, _, err := diskSpace(s.cfg.BackupPath); err == nil && free < needed+spareRoom {
+	if free, _, err := s.diskSpace(s.cfg.BackupPath); err == nil && free < needed+spareRoom {
 		return nil, &Problem{
 			What: fmt.Sprintf("not enough room for a backup: it may need %s and %s is free", humanBytes(needed+spareRoom), humanBytes(free)),
 			Fix:  "Free some disk space, move old files out of the backups folder, or keep fewer with BACKUP_KEEP in .env.",

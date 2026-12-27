@@ -360,9 +360,9 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  // A rule split between everyone says so, and an edit keeps it that way:
+  // An edit keeps a rule split between everyone that way:
   // Sam moved in after it was made and is in the split the edit saves.
-  testWidgets('a rule split between everyone says so and keeps a newcomer in',
+  testWidgets('a rule split between everyone keeps a newcomer in',
       (tester) async {
     final finance = _FakeRecurringFinanceService(groupId, userId)
       ..items = [
@@ -372,8 +372,6 @@ void main() {
         ),
       ];
     await pumpScreen(tester, finance);
-
-    expect(find.text('Split among everyone living here'), findsOneWidget);
 
     await tester.tap(find.text('Internet'));
     await tester.pumpAndSettle();
@@ -439,16 +437,6 @@ void main() {
           offered ? findsOneWidget : findsNothing);
     });
   }
-
-  testWidgets('a rule between chosen people does not claim everyone',
-      (tester) async {
-    final finance = _FakeRecurringFinanceService(groupId, userId)
-      ..items = [internet(splitEveryone: false)];
-    await pumpScreen(tester, finance);
-
-    expect(find.text('Internet'), findsOneWidget);
-    expect(find.text('Split among everyone living here'), findsNothing);
-  });
 
   // A housemate's new rule, or the job advancing one, reaches the open screen
   // as an SSE event carrying only ids: the list reads again, once per burst,

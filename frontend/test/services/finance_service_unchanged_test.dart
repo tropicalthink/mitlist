@@ -52,16 +52,13 @@ void main() {
     return (await container.read(financeServiceProviderAsync.future), sent);
   }
 
-  test('an unchanged answer is the one the app holds, marked unchanged',
-      () async {
+  test('an unchanged answer is the very one the app holds', () async {
     final (service, sent) = await serve(tags: true);
 
     final first = await service.listExpenses(groupId, limit: 500);
-    expect(isUnchangedAnswer(first), isFalse);
     final second = await service.listExpenses(groupId, limit: 500);
 
-    expect(isUnchangedAnswer(second), isTrue);
-    expect(identical(first, second), isTrue);
+    expect(second, same(first));
     expect(second.single.id, 'e1');
     expect(sent.last['If-None-Match'], '"v1"');
   });
@@ -69,10 +66,10 @@ void main() {
   test('a server without tags is never asked with one', () async {
     final (service, sent) = await serve(tags: false);
 
-    await service.listExpenses(groupId, limit: 500);
+    final first = await service.listExpenses(groupId, limit: 500);
     final second = await service.listExpenses(groupId, limit: 500);
 
-    expect(isUnchangedAnswer(second), isFalse);
+    expect(second, isNot(same(first)));
     expect(sent.every((h) => !h.containsKey('If-None-Match')), isTrue);
   });
 }

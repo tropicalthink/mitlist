@@ -14,7 +14,7 @@ Everything in this folder is made from one drawing, `tools/drawing.mjs`. Change 
 |---|---|---|
 | <img src="mark/squirrel.svg" width="72" alt=""> | `mark/squirrel.svg` | from 40 px up |
 | <img src="mark/squirrel-small.svg" width="36" alt=""> | `mark/squirrel-small.svg`, `squirrel-small-trick.svg` | under 40 px: a bigger acorn, a face of dots. The second hides the acorn: the site's logo does it when pointed at |
-| <img src="mark/acorn.svg" width="24" alt=""> | `mark/acorn.svg` | the acorn alone, as a small mark: a bullet, a supporter's badge |
+| <img src="mark/acorn.svg" width="24" alt=""> | `mark/acorn.svg` | the acorn alone. In the app it is something given in thanks: for a chore somebody did, or beside a supporter's name; never a point or a coin, so never a number of them. On a page also a bullet |
 | <img src="mark/pixels-16.svg" width="32" alt=""> | `mark/pixels-16.svg`, `pixels-24.svg` | exactly 16 or 24 px on a screen with one pixel per point (a browser tab); placed by hand |
 | <img src="mark/squirrel-one-colour.svg" width="72" alt=""> | `mark/squirrel-one-colour.svg` | one ink: a stamp, an engraving, Android's themed icon. From 48 px up |
 | <img src="mark/squirrel-glyph.svg" width="36" alt=""> | `mark/squirrel-glyph.svg` | one ink at 24 px: a notification's status bar, a badge |
@@ -30,7 +30,7 @@ Everything in this folder is made from one drawing, `tools/drawing.mjs`. Change 
 
 - The name is always **mitlist**: lowercase, one word, also at the start of a sentence and in a title (decision D-116). The first dot of the drawn name is the squirrel's orange.
 - The line is **The trick to living together.** (decision D-118). It stands under the name or as a headline, with its full stop. "With a trick." only explains the name and is never the line.
-- In the other languages the line is written anew, never translated word for word: each plays with its own word the way the name does in German. German "List zum Mitleben." (the owner's), and as drafts Spanish "Lista para convivir.", French "Vivre ensemble, avec astuce.", Dutch "De lijst met een list."
+- In the other languages the line is written anew, never translated word for word: each plays with its own word the way the name does in German. German "List zum Mitleben.", Spanish "Lista para convivir.", French "Vivre ensemble, avec astuce.", Dutch "De lijst met een list." (decisions D-120 and D-121).
 
 ## Colours and type
 

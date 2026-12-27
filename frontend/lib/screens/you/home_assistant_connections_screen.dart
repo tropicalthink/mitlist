@@ -20,6 +20,11 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/friendly_error.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
+import '../../widgets/day_heading.dart';
+import '../../widgets/load_error_state.dart';
+import '../../widgets/empty_state.dart';
 
 class HomeAssistantConnectionsScreen extends ConsumerWidget {
   const HomeAssistantConnectionsScreen({super.key});
@@ -71,7 +76,6 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.homeAssistantTitle,
-        showStandardActions: false,
       ),
       body: AppRefresh(
         onRefresh: () => ref.refresh(integrationCredentialsProvider.future),
@@ -79,22 +83,9 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(MitlistSpacing.md),
           children: [
-            AppCard(
-              variant: AppCardVariant.filled,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const AppIcon(name: 'homeOutline'),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      l10n.homeAssistantDescription,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
+            Text(
+              l10n.homeAssistantDescription,
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: MitlistSpacing.md),
             AppButton(
@@ -103,37 +94,27 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
               onPressed: () => context.pushNamed('homeAssistantConnectionNew'),
             ),
             const SizedBox(height: MitlistSpacing.lg),
-            Text(
-              l10n.homeAssistantConnections,
-              style: Theme.of(context).textTheme.titleMedium,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
+            ListHeading(l10n.homeAssistantConnections, first: true),
             credentials.when(
               loading: () => const Center(child: AppSpinner.page()),
-              error: (_, __) => AppAlert(
-                type: AppAlertType.error,
-                message: l10n.homeAssistantLoadFailed,
+              error: (e, _) => LoadErrorState(
+                paddingPreset: AppEmptyStatePadding.sm,
+                message: friendlyErrorMessage(e, l10n),
+                onRetry: () => ref.invalidate(integrationCredentialsProvider),
               ),
               data: (items) {
                 if (items.isEmpty) {
-                  return AppCard(
-                    variant: AppCardVariant.outlined,
-                    child: Text(l10n.homeAssistantNoConnections),
-                  );
+                  return Text(l10n.homeAssistantNoConnections);
                 }
-                return Column(
+                return RowGroup(
                   children: [
-                    for (final credential in items) ...[
-                      _ConnectionCard(
+                    for (final credential in items)
+                      _ConnectionRow(
                         credential: credential,
                         onRevoke: credential.isActive
                             ? () => _revoke(context, ref, credential)
                             : null,
                       ),
-                      const SizedBox(height: MitlistSpacing.sm),
-                    ],
                   ],
                 );
               },
@@ -145,8 +126,8 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
   }
 }
 
-class _ConnectionCard extends StatelessWidget {
-  const _ConnectionCard({required this.credential, this.onRevoke});
+class _ConnectionRow extends StatelessWidget {
+  const _ConnectionRow({required this.credential, this.onRevoke});
 
   final IntegrationCredential credential;
   final VoidCallback? onRevoke;
@@ -170,50 +151,19 @@ class _ConnectionCard extends StatelessWidget {
           scope.endsWith(':write') ||
           scope.endsWith(':*'),
     );
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      semanticLabel: credential.name,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const AppIcon(name: 'server'),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: Text(
-                  credential.name,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          Text(
-            '${credential.tokenPrefix}… · ${writable ? l10n.homeAssistantReadWrite : l10n.homeAssistantReadOnly}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            status,
-            style: Theme.of(context).textTheme.bodySmall,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (onRevoke != null) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
+    return LinkRow(
+      label: credential.name,
+      subtitle: '${credential.tokenPrefix}… · '
+          '${writable ? l10n.homeAssistantReadWrite : l10n.homeAssistantReadOnly}'
+          ' · $status',
+      button: onRevoke == null
+          ? null
+          : AppButton(
               text: l10n.homeAssistantRevoke,
               variant: AppButtonVariant.ghost,
               color: AppButtonColor.error,
               onPressed: onRevoke,
             ),
-          ],
-        ],
-      ),
     );
   }
 }
@@ -346,7 +296,6 @@ class _HomeAssistantConnectionCreateScreenState
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.homeAssistantCreateConnection,
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),
@@ -367,9 +316,10 @@ class _HomeAssistantConnectionCreateScreenState
           const SizedBox(height: MitlistSpacing.sm),
           groups.when(
             loading: () => const Center(child: AppSpinner.page()),
-            error: (_, __) => AppAlert(
-              type: AppAlertType.error,
-              message: l10n.commonFailedToLoad,
+            error: (e, _) => LoadErrorState(
+              paddingPreset: AppEmptyStatePadding.sm,
+              message: friendlyErrorMessage(e, l10n),
+              onRetry: () => ref.invalidate(cachedGroupsProvider),
             ),
             data: (items) => AppCard(
               variant: AppCardVariant.outlined,

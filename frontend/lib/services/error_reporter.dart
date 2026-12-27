@@ -1,6 +1,8 @@
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../config/error_reporting_config.dart';
+import '../utils/connection_trouble.dart';
+import '../utils/silent_failure.dart';
 
 /// Crash and error reports to a GlitchTip (or Sentry) project.
 ///
@@ -29,6 +31,7 @@ class ErrorReporter {
     String dsn = ErrorReportingConfig.dsn,
   }) async {
     if (dsn.isEmpty) {
+      reportFailuresTo((_, __) {});
       appRunner();
       return;
     }
@@ -38,7 +41,13 @@ class ErrorReporter {
         dsn: dsn,
         environment: ErrorReportingConfig.environment,
       ),
-      appRunner: appRunner,
+      appRunner: () {
+        reportFailuresTo((error, stackTrace) {
+          if (isConnectionTrouble(error)) return;
+          ErrorReporter().captureException(error, stackTrace: stackTrace);
+        });
+        appRunner();
+      },
     );
   }
 

@@ -78,7 +78,6 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
       backgroundColor: scheme.surface,
       appBar: MitlistAppBar(
         title: const Text(_kTitle),
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),

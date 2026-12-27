@@ -333,7 +333,7 @@ func (p *resident) opening() (first, then []peopleRequest) {
 		get("/auth/me", "/auth/me"),
 		get("/groups/{id}/home", "/groups/"+p.group+"/home?date="+today+peopleHomeInclude),
 		get("/lists", "/lists"+g+page),
-		get("/chores/current", "/chores/current"+g+"&limit=100&offset=0&due_soon_days=7&include=handoffs"),
+		get("/chores/current", "/chores/current"+g+"&limit=100&offset=0&due_soon_days=7&include=handoffs,plan"),
 		get("/expenses", "/expenses"+g+page),
 		get("/finance/summary", "/finance/summary"+g),
 		get("/finance/settlements", "/finance/settlements"+g+page),
@@ -362,7 +362,7 @@ func (p *resident) tabs() []peopleRequest {
 		{"GET /recipes", "/recipes" + g + page, nil},
 		{"GET /meal-plans", "/meal-plans" + g + "&from=" + now.Format("2006-01-02") + "&to=" + now.AddDate(0, 0, 7).Format("2006-01-02") + "&include=entries", nil},
 		{"GET /expenses", "/expenses" + g + page, nil},
-		{"GET /chores/current", "/chores/current" + g + "&limit=100&offset=0&due_soon_days=7&include=handoffs", nil},
+		{"GET /chores/current", "/chores/current" + g + "&limit=100&offset=0&due_soon_days=7&include=handoffs,plan", nil},
 		{"GET /notifications", "/notifications?limit=50&offset=0", nil},
 	}
 }
@@ -476,7 +476,7 @@ func (w *town) live(ctx context.Context, p *resident, open chan<- struct{}, hear
 		case "expense", "settlement":
 			reads = []peopleRequest{{"GET /expenses", "/expenses" + g + page, nil}, {"GET /finance/summary", "/finance/summary" + g, nil}}
 		case "chore":
-			reads = []peopleRequest{{"GET /chores/current", "/chores/current" + g + "&limit=100&offset=0&due_soon_days=7&include=handoffs", nil}}
+			reads = []peopleRequest{{"GET /chores/current", "/chores/current" + g + "&limit=100&offset=0&due_soon_days=7&include=handoffs,plan", nil}}
 		case "notification":
 			reads = []peopleRequest{{"GET /notifications/unread-count", "/notifications/unread-count", nil}}
 		}
@@ -566,7 +566,7 @@ func (w *town) change(p *resident) {
 			ID      string `json:"id"`
 			ChoreID string `json:"chore_id"`
 		}
-		out := w.ask(p, "GET /chores/current", "/chores/current?group_id="+p.group+"&limit=100&offset=0&due_soon_days=7&include=handoffs", nil)
+		out := w.ask(p, "GET /chores/current", "/chores/current?group_id="+p.group+"&limit=100&offset=0&due_soon_days=7&include=handoffs,plan", nil)
 		if json.Unmarshal(out, &rows) == nil && len(rows) > 0 && rows[0].ChoreID != "" {
 			w.ask(p, "POST /chores/{id}/complete", "/chores/"+rows[rand.Intn(len(rows))].ChoreID+"/complete", map[string]any{})
 		}

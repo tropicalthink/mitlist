@@ -20,6 +20,7 @@ import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 
 import '../../support/fakes.dart';
+import '../../support/meal_plan.dart';
 
 // plans/064 target: taps to plan seven empty dinners from the meal plan
 // screen. Run: flutter test test/screens/meal_plans/meal_plan_taps_test.dart
@@ -122,7 +123,7 @@ void main() {
       (tester) async {
     final planner = await _open(tester);
     for (var day = 0; day < 7; day++) {
-      await planner.tap(find.text('Add meal').at(day));
+      await planner.tap(dayAdds.at(day));
       // The first recipe in the picker.
       await planner.tap(find.text('Dish 6').last);
     }

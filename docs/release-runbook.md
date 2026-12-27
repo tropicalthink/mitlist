@@ -159,15 +159,50 @@ Browsers take it on their next load; the load after that comes from the server. 
 
 To try all of this against two images before a release: `node frontend/tool/first_visit_journey.mjs --offline 1 --base <NEW, locally> --next <OLD, locally>`, and once more with `--next` the new image under `MITLIST_WEB_OFFLINE=off`.
 
+### Back to Flutter's own drawing engine
+
+In a browser the app is drawn by an engine of our own (`frontend/web_engine/README.md`), a fortieth of the size of the one Flutter comes with. If a browser update makes it draw something wrong, this puts everyone back on Flutter's, without a new build:
+
+```yaml
+environment:
+  MITLIST_WEB_ENGINE: "canvaskit"
+```
+
+- [ ] `docker compose up -d backend`, server by server as in sections 3 to 5.
+- [ ] `curl -s https://app.mitlist.me/ | grep -c mitlist-engine` prints 1.
+
+Browsers take it on their next load, the app they saved included. A first visit then costs 1.5 MB more. Leave it until the fix is released.
+
 ## 9. If something looks wrong
 
 | You see | It is |
 | --- | --- |
+| Words or pictures drawn wrong in one browser, right in another | Our own drawing engine and that browser. [Back to Flutter's own](#back-to-flutters-own-drawing-engine) |
 | 502 for a moment | A backend was replaced while its connector was running. Stop the connector first. Apps keep changes and send them later |
 | 502 on app.mitlist.me that stays | The tunnel points at a service that is not there. See [Back past 1.2.0](#back-past-120) |
 | `dirty: true` | A migration stopped half way. Do not force it: the log names the database's own error |
-| Saving fails, reading works | The database is moving to the other server. It comes back within seconds of the standby taking over |
+| Saving fails, reading works | The database is moving to the other server; that takes about a minute. Longer: every change waits for a copy on the other server, and that one is full or cannot be reached. See the infrastructure repository, "Nobody can save anything" |
 | `GET /internal/outages` answers 503 (HTTP Basic with `ADMIN_USER`/`ADMIN_PASS`) | Something outside, a job or a way in is down on either server; the answer names it, why and since when. `/healthz` and `/readyz` stay green on purpose. It clears a few minutes after the cause is gone; no restart needed |
 | "email cannot be sent right now" in the app | The mail provider refuses us. Replace the key or setting; sign-up opens by itself, at the latest 15 minutes after. Codes still wanted go out, old tips do not |
 | An error line "half set" or "a name nothing reads" at start | A setting under a wrong or missing name switches something off. The line names it |
 | Icons shown as boxes | A page loaded while both versions answered. Reload |
+
+## 10. Outages
+
+Something we depend on turns us away. The server notices by itself (`internal/watch`), tells the error tracker once when it starts and once when it is over, and `mitlist outages` in the container lists what is down now (`--json` for a script). `mitlist doctor` asks every service again. When the cause is gone it heals without a restart, at the latest after 15 minutes.
+
+What people have done is never lost to any of these: the app keeps it and sends it when it can.
+
+| Down | What the app shows | What waits and is sent later | What is lost | Heard after | What to do |
+| --- | --- | --- | --- | --- | --- |
+| **Mail** (refused key, account paused, allowance used up) | Sign-up, a new password and keeping a guest account by email say that email cannot be sent right now, and offer Google, Apple or going on as a guest. Everything else works | Codes for 12 hours, a new password for 2, news that must arrive for 6 days | Tips and the check-in mail | the first mail refused, or 10 minutes | `mitlist doctor` names the reason. A paused account: the provider's console says why, mostly too many bounces. With a second provider set up, mail goes there by itself |
+| **Mails that bounce** | Nothing: the provider took the mail | Nothing | That mail | not at all | Look at the provider's bounce rate once a month. Few proven codes show as "proving an email address with its code" |
+| **Notifications** (Firebase, the push relay, browsers) | The inbox in the app and live changes in an open app go on | "Moved out" and other news that must arrive goes by mail | The others' ringing: a push is tried twice, at once, and then stays only in the inbox | the first push refused, or 30 minutes | Renew the service account or key |
+| **Sign-in with Google or Apple** | Signing in that way fails with a sentence; whoever is signed in stays so | Nothing | Nothing | the first refused sign-in, or an hour | Someone locked out can ask for a new password with the same email |
+| **The guest checks** (Turnstile, App Check) | A new guest cannot start and is asked to try again; an account can be made | The lines typed before | Nothing | the first check that cannot be asked | If it lasts, take the check's setting out and restart: guests are still counted per address |
+| **Photo storage** | Photos already on the phone show, others stay empty. A new one says that it did not go up, with Retry | The photo, while the app stays open | A photo not sent when the app is closed: the picture is still in the phone's gallery | 15 minutes | The key, or the provider's status page |
+| **Our address** (tunnel, DNS, a certificate) | As without a connection: the saved copy, and changes kept | Everything | Nothing | from outside only: the server itself is well | The provider's status page, then the connectors |
+| **A disk** | Under 300 MB free on a server with photos on its own disk, new photos are refused so that the database can go on. Full: everything can be read, saving waits | Everything | Nothing (`TestAFullDiskLosesNothing`) | 10 minutes, while there is room | Make room; the database starts again by itself |
+| **Error reports** | Nothing | Nothing | Reports from that time | only `mitlist outages` and the log: the messenger is what is down | Look there when it has been quiet for long |
+
+Drills: `MITLIST_FAULTS=1 TEST_DATABASE_URL=... go test ./internal/faults -run 'TestADeadMailKey|TestACodeOutlives' -v` and `MITLIST_FAULTS=1 MITLIST_FULL_DISK=1 TEST_DATABASE_URL=- go test ./internal/faults -run TestAFullDisk -v` (from `backend/`).

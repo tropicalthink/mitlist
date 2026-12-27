@@ -23,18 +23,29 @@ NotificationText resolveNotificationText({
 }) {
   final payload = _asMap(data);
   final copy = _asMap(payload?['copy']);
-  if (copy == null || copy['version'] != 1) {
-    return NotificationText(title: fallbackTitle, body: fallbackBody);
-  }
-  final template = copy['template'];
   // The server leaves params out when a copy has none (a photo-only note).
-  final params = copy['params'] == null
+  final params = copy?['params'] == null
       ? const <String, String>{}
-      : _stringMap(copy['params']);
-  if (template is! String || params == null) {
+      : _stringMap(copy!['params']);
+  final template = copy?['template'];
+  final text = copy?['version'] != 1 || template is! String || params == null
+      ? null
+      : _textOf(l10n, template, params);
+  if (text == null) {
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
+  // Which household, for someone who lives in several.
+  final where = params!['where']?.trim() ?? '';
+  if (where.isEmpty) return text;
+  final body = text.body.endsWith('.')
+      ? text.body.substring(0, text.body.length - 1)
+      : text.body;
+  return NotificationText(title: text.title, body: '$body · $where');
+}
 
+/// The words of a copy, or null when it lacks what they need.
+NotificationText? _textOf(
+    AppLocalizations l10n, String template, Map<String, String> params) {
   String? value(String key) {
     final result = params[key]?.trim();
     return result == null || result.isEmpty ? null : result;
@@ -42,6 +53,17 @@ NotificationText resolveNotificationText({
 
   final actor = value('actor_name');
   final group = value('group_name');
+  String? money(String key) => value(key) == '0' || value('currency') == null
+      ? null
+      : _money(null,
+          minor: value(key),
+          currency: value('currency'),
+          locale: l10n.localeName);
+  final total = money('amount_minor');
+  final payer = value('payer_name');
+  final share = money('share_minor');
+  // What the others owe the reader, who paid.
+  final owed = money('owed_minor');
   final amount = _money(
     value('amount'),
     minor: value('amount_minor'),
@@ -76,6 +98,24 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'area_today':
+      final area = value('area_names');
+      if (area != null) {
+        return NotificationText(
+          title: l10n.notificationAreaTodayTitle,
+          body: l10n.notificationAreaTodayBody(area),
+        );
+      }
+      break;
+    case 'chores_today_area':
+      final chores = value('chore_names'), area = value('area_names');
+      if (chores != null && area != null) {
+        return NotificationText(
+          title: l10n.notificationChoresTodayTitle,
+          body: l10n.notificationChoresAndAreaTodayBody(chores, area),
+        );
+      }
+      break;
     case 'chore_overdue':
       final chore = value('chore_name');
       if (chore != null) {
@@ -98,31 +138,40 @@ NotificationText resolveNotificationText({
           group != null &&
           count != null &&
           count > 0) {
-        final String body;
-        if (others > 0) {
-          body = itemNames != null
-              ? l10n.notificationListUpdatedSeveralNamesBody(
-                  actor, others, count, list, group, itemNames)
-              : l10n.notificationListUpdatedSeveralBody(
-                  actor, others, count, list, group);
-        } else if (count == 1) {
-          body = l10n.notificationListUpdatedOneBody(actor, item, list, group);
-        } else if (itemNames != null) {
-          body = l10n.notificationListUpdatedManyNamesBody(
-              actor, count, list, group, itemNames);
-        } else {
-          body =
-              l10n.notificationListUpdatedManyBody(actor, count, list, group);
+        final names = itemNames ?? (count == 1 ? item : null);
+        if (names != null) {
+          return NotificationText(
+            title: others > 0
+                ? l10n.notificationListAddedSeveralTitle(actor, others, list)
+                : l10n.notificationListAddedTitle(actor, list),
+            body: names,
+          );
         }
         return NotificationText(
           title: l10n.notificationListUpdatedTitle(list),
-          body: body,
+          body: others > 0
+              ? l10n.notificationListUpdatedSeveralBody(
+                  actor, others, count, list, group)
+              : l10n.notificationListUpdatedManyBody(actor, count, list, group),
         );
       }
       break;
     case 'expense_created':
       final expense = value('expense_name');
       if (actor != null && expense != null && group != null) {
+        if (total != null && owed != null) {
+          return NotificationText(
+            title: l10n.notificationExpenseNewTitle(actor, expense),
+            body: l10n.notificationExpenseYouPaidBody(total, owed),
+          );
+        }
+        if (total != null && payer != null && share != null) {
+          return NotificationText(
+            title: l10n.notificationExpensePaidTitle(payer, total, expense),
+            body: l10n.notificationExpenseShareBody(share),
+          );
+        }
+        // Copy from a server that did not say how much.
         return NotificationText(
           title: l10n.notificationExpenseCreatedTitle,
           body: l10n.notificationExpenseCreatedBody(actor, expense, group),
@@ -132,6 +181,18 @@ NotificationText resolveNotificationText({
     case 'recurring_expense_created':
       final expense = value('expense_name');
       if (expense != null) {
+        if (total != null && owed != null) {
+          return NotificationText(
+            title: l10n.notificationBillTitle(expense),
+            body: l10n.notificationBillYouPayBody(total, owed),
+          );
+        }
+        if (total != null && payer != null && share != null) {
+          return NotificationText(
+            title: l10n.notificationBillTitle(expense),
+            body: l10n.notificationBillShareBody(payer, total, share),
+          );
+        }
         return NotificationText(
           title: l10n.notificationRecurringExpenseTitle,
           body: l10n.notificationRecurringExpenseBody(expense),
@@ -152,8 +213,8 @@ NotificationText resolveNotificationText({
     case 'settlement_requested_paid_you':
       if (actor != null && amount != null && group != null) {
         return NotificationText(
-          title: l10n.notificationSettlementRequestTitle,
-          body: l10n.notificationSettlementPaidYouBody(actor, amount, group),
+          title: l10n.notificationSettlementPaidYouTitle(actor, amount),
+          body: l10n.notificationSettlementAskBody,
         );
       }
       break;
@@ -213,28 +274,42 @@ NotificationText resolveNotificationText({
     case 'settlement_requested_you_paid':
       if (actor != null && amount != null && group != null) {
         return NotificationText(
-          title: l10n.notificationSettlementRequestTitle,
-          body: l10n.notificationSettlementYouPaidBody(actor, amount, group),
+          title: l10n.notificationSettlementYouPaidTitle(actor, amount),
+          body: l10n.notificationSettlementAskBody,
         );
       }
       break;
     case 'settlement_confirmed':
       if (actor != null && amount != null && group != null) {
         return NotificationText(
-          title: l10n.notificationSettlementConfirmedTitle,
-          body: l10n.notificationSettlementConfirmedBody(actor, amount, group),
+          title: l10n.notificationSettlementConfirmedTitle(actor, amount),
+          body: l10n.notificationSettlementConfirmedBody,
         );
       }
       break;
     case 'settlement_declined':
       if (actor != null && amount != null && group != null) {
         return NotificationText(
-          title: l10n.notificationSettlementDeclinedTitle,
-          body: l10n.notificationSettlementDeclinedBody(actor, amount, group),
+          title: l10n.notificationSettlementDeclinedTitle(actor, amount),
+          body: l10n.notificationSettlementDeclinedBody(actor),
+        );
+      }
+      break;
+    case 'member_joined':
+      if (actor != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationMemberJoinedTitle(actor, group),
+          body: l10n.notificationMemberJoinedBody,
         );
       }
       break;
     case 'meal_plan_changed':
+      if (_meals(value('meals'), l10n) case final meals? when actor != null) {
+        return NotificationText(
+          title: l10n.notificationMealsTitle(actor),
+          body: meals,
+        );
+      }
       if (actor != null && group != null) {
         return NotificationText(
           title: l10n.notificationMealPlanTitle,
@@ -243,6 +318,12 @@ NotificationText resolveNotificationText({
       }
       break;
     case 'meal_plan_changed_digest':
+      if (_meals(value('meals'), l10n) case final meals? when actor != null) {
+        return NotificationText(
+          title: l10n.notificationMealsTitle(actor),
+          body: meals,
+        );
+      }
       final itemNames = value('item_names');
       final count = int.tryParse(value('change_count') ?? '');
       if (actor != null && group != null && count != null && count > 1) {
@@ -259,12 +340,17 @@ NotificationText resolveNotificationText({
       final expenseNames = value('expense_names');
       final count = int.tryParse(value('expense_count') ?? '');
       if (actor != null && group != null && count != null && count > 1) {
+        if (expenseNames == null) {
+          return NotificationText(
+            title: l10n.notificationExpensesDigestTitle,
+            body: l10n.notificationExpensesDigestBody(actor, count, group),
+          );
+        }
         return NotificationText(
-          title: l10n.notificationExpensesDigestTitle,
-          body: expenseNames == null
-              ? l10n.notificationExpensesDigestBody(actor, count, group)
-              : l10n.notificationExpensesDigestNamesBody(
-                  actor, count, group, expenseNames),
+          title: l10n.notificationExpensesNewTitle(actor, count),
+          body: share == null
+              ? expenseNames
+              : l10n.notificationExpensesShareBody(share, expenseNames),
         );
       }
       break;
@@ -332,7 +418,30 @@ NotificationText resolveNotificationText({
       }
       break;
   }
-  return NotificationText(title: fallbackTitle, body: fallbackBody);
+  return null;
+}
+
+/// The dinners of a changed meal plan, each with its weekday where the server
+/// said the day: "Lasagne (Thursday), Curry (Saturday)".
+String? _meals(String? sent, AppLocalizations l10n) {
+  if (sent == null) return null;
+  final Object? read;
+  try {
+    read = jsonDecode(sent);
+  } on FormatException {
+    return null;
+  }
+  if (read is! List) return null;
+  final meals = [
+    for (final meal in read)
+      if (meal is Map && meal['name'] is String && meal['name'] != '')
+        switch (DateTime.tryParse('${meal['date'] ?? ''}')) {
+          final day? =>
+            '${meal['name']} (${DateFormat.EEEE(l10n.localeName).format(day)})',
+          null => meal['name'] as String,
+        },
+  ];
+  return meals.isEmpty ? null : meals.join(', ');
 }
 
 Map<String, dynamic>? _asMap(dynamic value) {

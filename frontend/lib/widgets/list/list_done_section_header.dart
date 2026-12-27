@@ -47,17 +47,22 @@ class ListDoneSectionHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Flexible(
-                child: Text(
-                  l10n.listDetailCheckedOff,
-                  style: quietStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        l10n.listDetailCheckedOff,
+                        style: quietStyle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: MitlistSpacing.sm),
+                    MitlistOdometer(value: doneCount, textStyle: quietStyle),
+                  ],
                 ),
               ),
-              const SizedBox(width: MitlistSpacing.sm),
-              MitlistOdometer(value: doneCount, textStyle: quietStyle),
-              const Spacer(),
               AppIcon(
                 name: expanded ? 'chevronUp' : 'chevronDown',
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

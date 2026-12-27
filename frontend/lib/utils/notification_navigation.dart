@@ -62,8 +62,15 @@ Future<bool> navigateNotificationPayload(
   }
 
   switch (screen) {
+    // The one chore's turn opens over the tab; with several due, the tab
+    // says them all.
     case 'choreDetail':
-      open('chores');
+      open('chores', queryParameters: {
+        if (id != null &&
+            id.isNotEmpty &&
+            !'${payload['copy']}'.contains('chores_today'))
+          'item': id,
+      });
     // Money opens on the tab the notification is about; the item makes a
     // later notification switch the tab again while Money stays open.
     case 'expenseDetail':
@@ -108,4 +115,27 @@ Future<bool> navigateNotificationPayload(
       return false;
   }
   return true;
+}
+
+/// Whether the page at [here] is already showing what a notification tells,
+/// as it happens: the list things were added to, the meal plan, or, when
+/// someone joined, a page of that household that greets them. A reminder is
+/// always shown: someone asked for it. The service worker's `isOnScreen`
+/// (web/service_worker.js) says the same for web pushes.
+bool notificationIsOnScreen(
+  Uri here,
+  Map<String, dynamic> payload, {
+  String? household,
+}) {
+  final group = payload['group_id'];
+  if (household != null && group != null && group != household) return false;
+  if ('${payload['copy']}'.contains('list_reminder')) return false;
+  final id = payload['id'];
+  return switch (payload['screen']) {
+    'listDetail' => here.path == '/lists/$id',
+    'mealPlan' => here.path == '/recipes/meal-plan',
+    'householdHub' when payload['entity_type'] == 'member' =>
+      here.path == '/home' || here.path.startsWith('/lists/'),
+    _ => false,
+  };
 }

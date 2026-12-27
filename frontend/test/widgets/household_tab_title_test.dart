@@ -51,24 +51,18 @@ void main() {
         lessThanOrEqualTo(bar.right));
   });
 
-  testWidgets('the name sits under the title, centred with it on iOS',
-      (tester) async {
-    await _pump(tester, household: 'Flat 4B', platform: TargetPlatform.iOS);
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets(
+        'the name sits under the title and begins where it does, '
+        'on ${platform.name}', (tester) async {
+      await _pump(tester, household: 'Flat 4B', platform: platform);
 
-    final title = tester.getRect(find.text('Einkaufslisten'));
-    final name = tester.getRect(find.text('Flat 4B'));
-    expect(name.top, greaterThanOrEqualTo(title.bottom));
-    expect(name.center.dx, moreOrLessEquals(title.center.dx, epsilon: 1));
-  });
-
-  testWidgets('on Android the name lines up with the title start',
-      (tester) async {
-    await _pump(tester, household: 'Flat 4B');
-
-    final title = tester.getRect(find.text('Einkaufslisten'));
-    final name = tester.getRect(find.text('Flat 4B'));
-    expect(name.left, moreOrLessEquals(title.left, epsilon: 1));
-  });
+      final title = tester.getRect(find.text('Einkaufslisten'));
+      final name = tester.getRect(find.text('Flat 4B'));
+      expect(name.top, greaterThanOrEqualTo(title.bottom));
+      expect(name.left, moreOrLessEquals(title.left, epsilon: 1));
+    });
+  }
 
   testWidgets('no household name leaves the title alone', (tester) async {
     await _pump(tester, household: null);

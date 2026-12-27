@@ -33,7 +33,9 @@ Chore _chore(String id, {String name = 'Dishes', String? category}) => Chore(
       updatedAt: DateTime(2026, 1, 1),
     );
 
-CurrentChore _current(String id, {String status = 'pending'}) => CurrentChore(
+CurrentChore _current(String id,
+        {String status = 'pending', String? next, ChoreOffer? offer}) =>
+    CurrentChore(
       chore: _chore(id),
       pendingAssignment: ChoreAssignment(
         id: 'a-$id',
@@ -46,6 +48,9 @@ CurrentChore _current(String id, {String status = 'pending'}) => CurrentChore(
       ),
       dueStatus: 'due_today',
       assignedToMe: true,
+      nextAssigneeUserId: next,
+      marks: const [],
+      offer: offer,
     );
 
 /// A fake server that records every write and can be switched offline.
@@ -95,8 +100,10 @@ class _RecordingChoreService extends FakeChoreService {
       {String? idempotencyKey}) async {
     _check();
     _checkExists(id);
-    calls.add('update:$id:${body['name']}');
-    return _chore(id, name: body['name'] as String);
+    calls.add(body.containsKey('is_active')
+        ? 'active:$id:${body['is_active']}'
+        : 'update:$id:${body['name']}');
+    return _chore(id, name: body['name'] as String? ?? 'Dishes');
   }
 
   @override
@@ -122,13 +129,14 @@ class _RecordingChoreService extends FakeChoreService {
   @override
   Future<void> completeChore(String id,
       {String? notes,
+      String? doneBy,
       String? assignmentId,
       DateTime? completedAt,
       String? idempotencyKey}) async {
     _check();
     _checkExists(id);
     _checkTurn(id, assignmentId);
-    calls.add('complete:$id');
+    calls.add(doneBy == null ? 'complete:$id' : 'complete:$id:$doneBy');
     idempotencyKeys.add(idempotencyKey);
     completedAts.add(completedAt);
   }
@@ -143,6 +151,22 @@ class _RecordingChoreService extends FakeChoreService {
     _checkExists(id);
     _checkTurn(id, assignmentId);
     calls.add('skip:$id:$skipReason');
+  }
+
+  @override
+  Future<void> rescheduleChore(String id,
+      {DateTime? dueDate, String? assigneeId, String? idempotencyKey}) async {
+    _check();
+    _checkExists(id);
+    calls.add('hand:$id:$assigneeId');
+  }
+
+  @override
+  Future<void> answerOffer(String id, ChoreOffer offer,
+      {required bool yes, String? idempotencyKey}) async {
+    _check();
+    _checkExists(id);
+    calls.add('${yes ? 'yes' : 'no'}:$id:${offer.kind}');
   }
 
   final List<String?> undoTurns = [];
@@ -171,8 +195,6 @@ class _RecordingChoreService extends FakeChoreService {
       id: 'st-${++_subtaskSeq}',
       choreId: choreId,
       title: title,
-      createdAt: DateTime(2026, 1, 1),
-      updatedAt: DateTime(2026, 1, 1),
     );
     serverSubtasks.add(s);
     return s;
@@ -183,12 +205,15 @@ class _RecordingChoreService extends FakeChoreService {
       {String? title,
       bool? completed,
       int? position,
+      String? assignmentId,
+      DateTime? tickedAt,
       String? idempotencyKey}) async {
     _check();
     calls.add('updateSubtask:$subtaskId:$completed');
     final i = serverSubtasks.indexWhere((s) => s.id == subtaskId);
-    serverSubtasks[i] = serverSubtasks[i].copyWith(completed: completed);
-    return serverSubtasks[i];
+    final s = serverSubtasks[i];
+    return serverSubtasks[i] = ChoreSubtask(
+        id: s.id, choreId: s.choreId, title: s.title, completed: completed!);
   }
 
   @override
@@ -325,7 +350,7 @@ void main() {
           const CreateChoreRequest(groupId: _groupId, name: 'Bins'));
       final id = created.chore.id;
       await repo.completeOfflineFirst(id, groupId: _groupId);
-      await repo.addSubtaskOfflineFirst(id, 'Kitchen bin');
+      await repo.addSubtaskOfflineFirst(created.chore, 'Kitchen bin');
       expect(await db.outboxCount(), 3);
 
       await repo.deleteOfflineFirst(id, groupId: _groupId);
@@ -574,6 +599,75 @@ void main() {
       expect(remote.undoTurns, ['a-c1']);
     });
 
+    // In the chore's sheet: the reader did it, a housemate did it after them,
+    // and that one is taken back.
+    test('undo of the turn shown names that one, not the one done here before',
+        () async {
+      await seedServer([_current('c1')]);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.drainOutboxOnce();
+
+      await repo.undoOfflineFirst('c1', groupId: _groupId, turnId: 'theirs');
+      await repo.drainOutboxOnce();
+
+      expect(remote.undoTurns, ['theirs']);
+    });
+
+    // The undo puts the earlier turn back and takes the one shown away
+    // (the server's UndoChoreTurn). A Done queued behind it that named the
+    // turn shown was answered "already done" and dropped: the person had
+    // done the chore, and it stayed open.
+    test('a Done behind an undo still queued is not of the turn that goes',
+        () async {
+      // Shown: the turn after a housemate's Done.
+      await seedServer([_current('c1')]);
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      // After the undo the server is on the housemate's turn again.
+      remote.turnNow['c1'] = 'a-c1-before';
+      await repo.drainOutboxOnce();
+
+      expect(remote.calls, ['undo:c1', 'complete:c1']);
+      expect(await db.outboxCount(), 0);
+    });
+
+    test('and names the turn the undo puts back when that is known', () async {
+      await seedServer([_current('c1')]);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.drainOutboxOnce();
+      // The chore moved on to the next turn, which the screen now shows.
+      remote.currentChores = [
+        CurrentChore(
+          chore: _chore('c1'),
+          pendingAssignment: ChoreAssignment(
+            id: 'a-c1-next',
+            choreId: 'c1',
+            userId: 'u2',
+            status: 'pending',
+            dueDate: DateTime.now(),
+            assignedAt: DateTime(2026, 1, 8),
+            completedAt: null,
+          ),
+          dueStatus: 'due_today',
+          assignedToMe: false,
+        ),
+      ];
+      await repo.refreshCurrentChores(_groupId);
+
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      final again = (await db.getOutboxOpsByType('completeChore')).single;
+      expect(jsonDecode(again.payloadJson)['assignmentId'], 'a-c1');
+
+      // That turn is done again: the next Done is of the one after it, and
+      // is not answered "already done".
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      final next = (await db.getOutboxOpsByType('completeChore')).last;
+      expect(jsonDecode(next.payloadJson)['assignmentId'], isNull);
+    });
+
     test('skip with a reason is queued (no direct request)', () async {
       await seedServer([_current('c1')]);
       remote.offline = true;
@@ -641,20 +735,28 @@ void main() {
     });
   });
 
+  // More of them in chore_note_repository_test.dart.
   group('subtasks offline —', () {
-    test('add, toggle and delete work offline and sync in order', () async {
+    Future<List<ChoreSubtask>> subtasks([String id = 'c1']) async =>
+        (await repo.getCachedChore(_groupId, id))!.subtasks ?? const [];
+
+    setUp(() async {
       await seedServer([_current('c1')]);
+      await repo.readSubtasks(_chore('c1'));
+    });
+
+    test('add, tick and delete work offline and sync in order', () async {
       remote.offline = true;
+      await repo.addSubtaskOfflineFirst(_chore('c1'), 'Sponge');
+      await repo.addSubtaskOfflineFirst(_chore('c1'), 'Soap');
+      final [a, b] = await subtasks();
+      await repo.tickSubtaskOfflineFirst(_chore('c1'), a.id, true);
+      await repo.deleteSubtaskOfflineFirst(_chore('c1'), b.id);
 
-      final a = await repo.addSubtaskOfflineFirst('c1', 'Sponge');
-      final b = await repo.addSubtaskOfflineFirst('c1', 'Soap');
-      await repo.toggleSubtaskOfflineFirst('c1', a.id, true);
-      await repo.deleteSubtaskOfflineFirst('c1', b.id);
-
-      final offline = await repo.loadSubtasks('c1');
-      expect(offline.map((s) => s.title), ['Sponge']);
-      expect(offline.single.completed, isTrue);
-      expect(offline.single.id, startsWith('local-'));
+      final offline = (await subtasks()).single;
+      expect(offline.title, 'Sponge');
+      expect(offline.completed, isTrue);
+      expect(offline.id, startsWith('local-'));
       // Deleting the never-synced subtask dropped its create.
       expect(await db.outboxCount(), 2);
 
@@ -662,21 +764,18 @@ void main() {
       await repo.drainOutboxOnce();
       expect(
           remote.calls, ['createSubtask:c1:Sponge', 'updateSubtask:st-1:true']);
-
-      final online = await repo.loadSubtasks('c1');
-      expect(online.single.id, 'st-1');
-      expect(online.single.completed, isTrue);
+      expect((await subtasks()).single.id, 'st-1');
+      expect((await subtasks()).single.completed, isTrue);
     });
 
-    test(
-        'a toggle made with the local id after the create synced is retargeted',
+    test('a tick made with the local id after the create synced is retargeted',
         () async {
-      await seedServer([_current('c1')]);
-      final a = await repo.addSubtaskOfflineFirst('c1', 'Sponge');
+      await repo.addSubtaskOfflineFirst(_chore('c1'), 'Sponge');
+      final a = (await subtasks()).single;
       await repo.drainOutboxOnce();
 
-      // The open detail sheet still holds the local id.
-      await repo.toggleSubtaskOfflineFirst('c1', a.id, true);
+      // The panel still holds the local id.
+      await repo.tickSubtaskOfflineFirst(_chore('c1'), a.id, true);
       await repo.drainOutboxOnce();
 
       expect(remote.calls.last, 'updateSubtask:st-1:true');
@@ -686,25 +785,90 @@ void main() {
       remote.offline = true;
       final created = await repo.createOfflineFirst(
           const CreateChoreRequest(groupId: _groupId, name: 'Bins'));
-      await repo.addSubtaskOfflineFirst(created.chore.id, 'Kitchen bin');
+      await repo.addSubtaskOfflineFirst(created.chore, 'Kitchen bin');
 
       remote.offline = false;
       remote.createdChoreId = 'server-1';
       await repo.drainOutboxOnce();
 
       expect(remote.calls, ['create', 'createSubtask:server-1:Kitchen bin']);
-      final stored = await repo.getCachedSubtasks('server-1');
-      expect(stored.single.title, 'Kitchen bin');
-      expect(stored.single.choreId, 'server-1');
     });
 
     test('a refresh before the drain keeps queued subtask edits', () async {
-      await seedServer([_current('c1')]);
-      await repo.addSubtaskOfflineFirst('c1', 'Sponge');
-
+      await repo.addSubtaskOfflineFirst(_chore('c1'), 'Sponge');
+      await repo.refreshCurrentChores(_groupId);
+      expect((await subtasks()).map((s) => s.title), ['Sponge']);
       // Server has nothing yet.
-      final loaded = await repo.loadSubtasks('c1');
-      expect(loaded.map((s) => s.title), ['Sponge']);
+      await repo.readSubtasks(_chore('c1'));
+      expect((await subtasks()).map((s) => s.title), ['Sponge']);
+    });
+  });
+
+  group('between housemates, offline —', () {
+    setUp(() => remote.offline = false);
+
+    Future<void> sent(List<String> calls) async {
+      remote.offline = false;
+      await repo.drainOutboxOnce();
+      expect(remote.calls, calls);
+      expect(await db.outboxCount(), 0);
+    }
+
+    test('a turn given away is theirs at once, and mine again when taken back',
+        () async {
+      await seedServer([_current('c1', next: 'u2')]);
+      remote.offline = true;
+      await repo.handTurnOfflineFirst('c1', 'u2', groupId: _groupId, me: 'u1');
+
+      var c = (await cached()).single;
+      expect(c.assignedToMe, isFalse);
+      expect(c.pendingAssignment?.userId, 'u2');
+      expect(c.pendingAssignment?.handedFrom, 'u1');
+      expect(c.pendingAssignment?.handedReason, 'given');
+      expect(c.nextAssigneeUserId, 'u1',
+          reason: 'who took it has done their own next one');
+
+      await repo.handTurnOfflineFirst('c1', 'u1', groupId: _groupId, me: 'u1');
+      c = (await cached()).single;
+      expect(c.assignedToMe, isTrue);
+      expect(c.pendingAssignment?.handedFrom, isNull);
+      await sent(['hand:c1:u2', 'hand:c1:u1']);
+    });
+
+    test('done by a housemate counts as theirs', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      await repo.completeOfflineFirst('c1', groupId: _groupId, doneBy: 'u2');
+      final turn = (await cached()).single.pendingAssignment!;
+      expect((turn.status, turn.completedBy), ('completed', 'u2'));
+      await sent(['complete:c1:u2']);
+    });
+
+    test('a yes to an offer changes the plan here, a no only puts it away',
+        () async {
+      const rarer = ChoreOffer(kind: 'rhythm', everyDays: 14, times: 4);
+      await seedServer([_current('c1', offer: rarer)]);
+      remote.offline = true;
+      final c = (await cached()).single;
+      await repo.answerOfferOfflineFirst(c.chore, c.offer!,
+          yes: true, me: 'u1');
+      final after = (await cached()).single;
+      expect(after.offer, isNull);
+      expect(
+          (after.chore.frequency, after.chore.periodInterval), ('weekly', 2));
+      await sent(['yes:c1:rhythm']);
+    });
+
+    test('put away and taken up again', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      await repo.setActiveOfflineFirst((await cached()).single.chore,
+          active: false);
+      expect((await cached()).single.chore.isActive, isFalse);
+      await repo.setActiveOfflineFirst((await cached()).single.chore,
+          active: true);
+      expect((await cached()).single.chore.isActive, isTrue);
+      await sent(['active:c1:false', 'active:c1:true']);
     });
   });
 

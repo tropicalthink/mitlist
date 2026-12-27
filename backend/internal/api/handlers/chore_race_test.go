@@ -42,6 +42,63 @@ func TestChoreTurn_NextHolderMovedOutMeanwhile(t *testing.T) {
 	assert.NotContains(t, state.MemberOrder, gone)
 }
 
+// A Done with no next turn to hand out meets someone leaving: they hold the
+// household and want its turns. The Done waits for the household before it
+// takes the turn, or each would wait for the other until the database ended one.
+func TestChoreTurn_DoneMeetsSomeoneLeaving(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	ctx := context.Background()
+	chore := w.createChore(t, map[string]any{"name": "Bins", "frequency": "daily", "assignment_type": "round-robin"})
+	turn := w.details(t, chore.ID).PendingAssignment
+
+	leaving, err := testDB.Begin(ctx)
+	require.NoError(t, err)
+	defer leaving.Rollback(ctx)
+	_, err = leaving.Exec(ctx, `SELECT 1 FROM groups WHERE id = $1 FOR UPDATE`, w.group.ID)
+	require.NoError(t, err)
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := newTestChoreRepo().CompleteAssignmentAndAdvance(ctx, turn.ID, "completed", time.Now(), nil,
+			&models.ChoreCompletion{AssignmentID: turn.ID, CompletedBy: w.alice.ID, CompletedAt: time.Now()}, nil, nil, nil)
+		done <- err
+	}()
+	require.Eventually(t, func() bool {
+		var waiting bool
+		err := testDB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock')`).Scan(&waiting)
+		return err == nil && waiting
+	}, 20*time.Second, 10*time.Millisecond)
+
+	_, err = leaving.Exec(ctx, `UPDATE chore_assignments SET reminder_sent_at = NULL WHERE id = $1`, turn.ID)
+	require.NoError(t, err)
+	require.NoError(t, leaving.Commit(ctx))
+	require.NoError(t, <-done)
+}
+
+// "I'm back" waits for the person like "I'm away" does: said on two phones at
+// once, each would hold a day away the other is waiting for.
+func TestClearMemberAway_WaitsForThePerson(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	ctx := context.Background()
+	away, err := testDB.Begin(ctx)
+	require.NoError(t, err)
+	defer away.Rollback(ctx)
+	_, err = away.Exec(ctx, `SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id = $2 FOR UPDATE`, w.group.ID, w.alice.ID)
+	require.NoError(t, err)
+
+	back := make(chan error, 1)
+	go func() { back <- newTestChoreRepo().ClearMemberAway(ctx, w.group.ID, w.alice.ID) }()
+	require.Eventually(t, func() bool {
+		var waiting bool
+		err := testDB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock')`).Scan(&waiting)
+		return err == nil && waiting
+	}, 20*time.Second, 10*time.Millisecond)
+	require.NoError(t, away.Commit(ctx))
+	require.NoError(t, <-back)
+}
+
 // An undo that meets the next turn being done at the same moment changes
 // nothing: neither that turn nor the one it would have opened again.
 func TestChoreTurn_UndoMeetsTheNextTurnDone(t *testing.T) {

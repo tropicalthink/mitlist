@@ -11,6 +11,12 @@ import '../../tool/finish_web_build.dart';
 void main() {
   late Directory web;
 
+  // As dart2js writes the engine's font_fallback_data.dart.
+  final sets = '"${',5g,22t' * 6000}"', ranges = '"${'1eA75Z' * 7000}"';
+  final faces = 'l=A.b([${[
+    for (var i = 0; i < 120; i++) 'A.D("Noto Sans $i","sans/$i.woff2")',
+  ].join(',')}],t.LX);s($sets);r($ranges)';
+
   void put(String path, String text) => File('${web.path}/$path')
     ..createSync(recursive: true)
     ..writeAsStringSync(text);
@@ -18,8 +24,13 @@ void main() {
   String page() => File('${web.path}/index.html').readAsStringSync();
 
   /// The files the page names, by where they are.
-  Iterable<String> named(String html) =>
-      RegExp(r'href="/([^"]+)"').allMatches(html).map((m) => m[1]!);
+  Iterable<String> named(String html) => [
+        for (final m in RegExp(r'href="/([^"]+)"').allMatches(html)) m[1]!,
+        for (final file
+            in jsonDecode(RegExp(r'files = (\[[^\]]*\])').firstMatch(html)![1]!)
+                as List)
+          (file as String).substring(1),
+      ];
 
   void build(
       {String part = 'part one',
@@ -32,6 +43,8 @@ void main() {
     File('web/index.html').copySync('${web.path}/index.html');
     for (final name in [
       'invite_page.js',
+      'first_list.js',
+      'engine.js',
       'service_worker.js',
       'notification_copy.js',
       'offline_worker.js',
@@ -47,17 +60,47 @@ void main() {
     }
     put('sqlite3.wasm', 'sqlite');
     put('drift_worker.dart.js', worker);
-    put('scan_worker.dart.js', 'scanner');
+    put('scan_worker.dart.js', 'scanner(u="/known_words.txt")');
+    put('known_words.txt', 'what there is to buy');
     put('scan/ort.wasm.min.js', 'runtime');
     put('assets/assets/models/scan/recognizer.onnx', 'model');
     put('assets/NOTICES', 'licences');
+    // As dart2js writes it: a file per set of parts that use the same code.
+    final parts = {
+      'every language': ['de', 'en', 'es', 'fr', 'nl', 'rest', 'lists'],
+      'two languages': ['es', 'fr'],
+      'first words of de': ['de'],
+      'all words, shared': ['words_de', 'words_en'],
+      'all words of de': ['words_de'],
+      part: ['rest', 'lists'],
+      'db("/sqlite3.wasm")': ['rest'],
+      'a little of two areas': ['lists', 'home'],
+      'much of two areas${' ' * 12000}': ['lists', 'home'],
+      'the lists': ['lists'],
+    };
     put(
         'main.dart.js',
-        '$app;db("/sqlite3.wasm");x={deferredLibraryParts:{de:[],en:[0],es:[],fr:[],nl:[],lists:[0]},'
-            'deferredPartUris:["main.dart.js_1.part.js"]}');
-    put('main.dart.js_1.part.js', part);
+        '$app;names("/known_words.txt");fonts("FontManifest.json");$faces;x={deferredLibraryParts:{${[
+          for (final name in [
+            for (final l in ['de', 'en', 'es', 'fr', 'nl']) ...[l, 'words_$l'],
+            'rest',
+            'lists',
+            'home',
+          ])
+            '$name:${[
+              for (final (i, users) in parts.values.indexed)
+                if (users.contains(name)) i,
+            ]}',
+        ].join(',')}},deferredPartUris:${jsonEncode([
+              for (var i = 0; i < parts.length; i++) 'main.dart.js_$i.part.js',
+            ])},deferredPartHashes:${jsonEncode([
+              for (var i = 0; i < parts.length; i++) 'hash/$i+=',
+            ])}}');
+    for (final (i, code) in parts.keys.indexed) {
+      put('main.dart.js_$i.part.js', '$code["hash/$i+="]');
+    }
     // Flutter copies an earlier build's parts out of its cache.
-    put('main.dart.js_9.part.js', 'left over');
+    put('main.dart.js_99.part.js', 'left over');
     put('flutter.js', '');
     put('flutter_bootstrap.js',
         '_flutter.buildConfig={"mainJsPath":"main.dart.js"};\n_flutter.loader.load();');
@@ -77,6 +120,7 @@ void main() {
           },
         ]));
     put('fonts/InterVariable.ttf', 'the cut');
+    put('fonts/first/InterVariable.ttf', 'the first letters');
     finishWebBuild(web, apiBase: 'https://api.example.org', webApp: webApp);
   }
 
@@ -118,11 +162,7 @@ void main() {
       expect(File('${web.path}/$file').existsSync(), isTrue, reason: file);
     }
     final app = RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!;
-    final code = File('${web.path}/$app').readAsStringSync();
-    final part = RegExp(r'Uris:\["(.+)"\]').firstMatch(code)![1]!;
-    expect(File('${web.path}/js/$part').readAsStringSync(), 'part one');
-    // The page asks for the list's part itself.
-    expect(html, contains('"lists":["$part"]'));
+    expect(File('${web.path}/$app').existsSync(), isTrue);
     for (final base in ['assetBase', 'canvasKitBaseUrl']) {
       final dir = RegExp('$base: "/([^"]+)/"').firstMatch(html)![1]!;
       expect(Directory('${web.path}/$dir').existsSync(), isTrue);
@@ -132,12 +172,100 @@ void main() {
     expect(html, isNot(contains('src="')));
     expect(html, contains('mitlistInvite'));
     expect(File('${web.path}/flutter_bootstrap.js').existsSync(), isFalse);
+    // The first list's page is in it too, with the build's own faces.
+    expect(html, contains('mitlistFirstList'));
+    final faces = RegExp(r"'/(a/[^']+\.ttf)'").allMatches(html);
+    expect(faces, hasLength(3));
+    expect(File('${web.path}/${faces.first[1]}').readAsStringSync(),
+        'the first letters');
+    expect(File('${web.path}/first_list.js').existsSync(), isFalse);
     expect(
         web.listSync(recursive: true).whereType<File>().where((f) =>
             f.path.contains('part.js') ||
             utf8.decode(f.readAsBytesSync(), allowMalformed: true) ==
                 'left over'),
         isEmpty);
+  });
+
+  test('the app\'s 250 little files are joined into the few it asks for', () {
+    build();
+    final html = page();
+    final app = File(
+            '${web.path}/${RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!}')
+        .readAsStringSync();
+    // What the first words need in every language comes with the app: a part
+    // that is there is not asked for.
+    expect(app, startsWith('every language["1"]\ntwo languages["2"]\napp;'));
+    final asked = (jsonDecode(
+                RegExp(r'var PARTS = (\{.*?\});').firstMatch(html)![1]!)
+            as Map<String, Object?>)
+        .map((name, files) => MapEntry(name, (files as List).cast<String>()));
+    // Each part goes by its number instead of a long hash.
+    expect(app, contains('deferredPartHashes:["1","2","3",'));
+    String code(String file) => File('${web.path}/js/$file')
+        .readAsStringSync()
+        .replaceAll(RegExp(r'\["\d+"\]'), '')
+        .trim();
+    expect(File('${web.path}/js/${asked['de']!.single}').readAsStringSync(),
+        'first words of de["3"]\n');
+    expect(asked['de']!.map(code), ['first words of de']);
+    expect(asked['en'], isEmpty);
+    // One file for the rest of the app, with the little that areas share.
+    final [rest, words] = asked['rest']!;
+    // What there is to buy is a file of its own, for the app and the scanner's
+    // worker.
+    expect(code(words), 'what there is to buy');
+    expect(app, contains('names("/js/$words")'));
+    expect(File('${web.path}/scan_worker.dart.js').readAsStringSync(),
+        'scanner(u="/js/$words")');
+    final sqlite = RegExp(r'"/(js/sqlite3[^"]+)"').firstMatch(code(rest))![1]!;
+    expect(code(rest).split('\n'), [
+      'all words, shared',
+      'part one',
+      'db("/$sqlite")',
+      'a little of two areas',
+    ]);
+    expect(File('${web.path}/$sqlite').existsSync(), isTrue);
+    expect(asked['words_de']!.map(code),
+        [startsWith('all words, shared'), 'all words of de']);
+    expect(asked['lists'], hasLength(3));
+    expect(asked['lists']!.map(code),
+        [startsWith('all words'), 'much of two areas', 'the lists']);
+    // The app names the same files, in the places it had them.
+    final named = RegExp(r'deferredPartUris:(\[.*?\])').firstMatch(app)![1]!;
+    expect((jsonDecode(named) as List).where((f) => f == ''), hasLength(2));
+    expect(
+        (jsonDecode(named) as List).toSet().difference({''}),
+        {
+          for (final MapEntry(key: part, value: files) in asked.entries)
+            if (part != 'fonts') ...files,
+        }..remove(words));
+  });
+
+  test('a first visit fetches the rest of the app once the first list stands',
+      () {
+    // invite_page.js asks for it at once, but not where first_list.js draws.
+    build();
+    expect(page(), contains('if (!shared.firstList) fetchRest();'));
+    expect(page(), contains('page.firstList = true;'));
+    expect(page(), contains('else page.fetchRest();'));
+  });
+
+  test('the page\'s own questions go before the app\'s files', () {
+    build();
+    final html = page();
+    // A preload in the page itself is asked for before any script has run,
+    // and on a slow line the answers then come behind it: the first list came
+    // after 10 s instead of 1.
+    expect(html, isNot(contains('rel="preload"')));
+    // They are let go once the questions are answered, or after a second.
+    expect(
+        html,
+        matches(RegExp(r'\[early\.providers, early\.signedOut\][\s\S]{0,80}'
+            r'mitlistFiles\(\)')));
+    expect(html, contains('else setTimeout(mitlistFiles, 1000);'));
+    // Someone signed in waits for nothing.
+    expect(html, contains('if (signedIn) mitlistFiles();'));
   });
 
   /// What the page's build says a device keeps: size and hash by address.
@@ -237,6 +365,44 @@ void main() {
     expect(page(), first);
   });
 
+  test('the app\'s own engine comes with it, and a page without it', () {
+    build();
+    final html = page();
+    final [engine, tables] =
+        RegExp(r'script\.src = ours \? "/([^"]+)" : "/([^"]+)"')
+            .firstMatch(html)!
+            .groups([1, 2]);
+    expect(engine, startsWith('js/engine.'));
+    expect(File('${web.path}/$engine').readAsStringSync(),
+        File('web/engine.js').readAsStringSync());
+    expect(saved(), contains('/$engine'));
+    expect(File('${web.path}/engine.js').existsSync(), isFalse);
+    // What only CanvasKit looks up is not in the app: which of Google's faces
+    // has which letter.
+    expect(
+        File('${web.path}/$tables').readAsStringSync(),
+        'self.mitlistFaces=[[["Noto Sans 0","sans/0.woff2"],'
+        '${[
+          for (var i = 1; i < 120; i++) '["Noto Sans $i","sans/$i.woff2"]',
+        ].join(',')}],$sets,$ranges];\n');
+    expect(html, contains(
+            "window.mitlistFaces = [[['Noto Sans Symbols', '']], '', ''];"));
+    final app = File(
+            '${web.path}/${RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!}')
+        .readAsStringSync();
+    expect(
+        app,
+        contains('l=A.b(mitlistFaces[0].map(f=>A.D(f[0],f[1])),t.LX);'
+            's(mitlistFaces[1]);r(mitlistFaces[2])'));
+    // For MITLIST_WEB_ENGINE=canvaskit: the same page but for one line.
+    const line = '\n  <meta name="mitlist-engine" content="canvaskit">';
+    final other = File('${web.path}/index_canvaskit.html').readAsStringSync();
+    expect(html, isNot(contains(line)));
+    expect(other.replaceFirst(line, ''), html);
+    // The page looks for that line before it fetches anything to draw with.
+    expect(other.indexOf(line), lessThan(other.indexOf('function draws()')));
+  });
+
   test('a change gives new addresses, up to the page', () {
     build();
     final before = page();
@@ -263,6 +429,43 @@ void main() {
     final manifest = named(page()).firstWhere((f) => f.endsWith('.json'));
     expect(File('${web.path}/$manifest').readAsStringSync(),
         contains('"family":"Roboto"'));
+  });
+
+  test('a first visit starts with small cuts of the fonts, the rest follows',
+      () {
+    build();
+    final html = page();
+    final [whole, first] = [
+      for (final m in RegExp(r'files = (\[[^\]]*\])').allMatches(html))
+        (jsonDecode(m[1]!) as List).cast<String>(),
+    ];
+    expect(first.first, whole.first, reason: 'the app');
+    expect(
+        html,
+        contains("window.mitlistFonts = {first: 'FirstFonts.json', "
+            "whole: 'FontManifest.json'};"));
+    final [list, cut] = first.sublist(1);
+    expect(list, endsWith('/FirstFonts.json'));
+    expect(File('${web.path}$cut').readAsStringSync(), 'the first letters');
+    final fonts =
+        jsonDecode(File('${web.path}$list').readAsStringSync()) as List;
+    expect(fonts.map((f) => (f as Map)['family']), ['Inter', 'Roboto']);
+    final folder = list.substring(0, list.lastIndexOf('/'));
+    for (final {'fonts': List files} in fonts.cast<Map>()) {
+      expect('$folder/${(files.single as Map)['asset']}', cut);
+    }
+    final app = File(
+            '${web.path}/${RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!}')
+        .readAsStringSync();
+    expect(
+        app,
+        contains('fonts((self.mitlistFonts?mitlistFonts.first:'
+            '"FontManifest.json"))'));
+    // With the rest of the app, by lib/first/whole_fonts_web.dart.
+    final asked =
+        jsonDecode(RegExp(r'var PARTS = (\{.*?\});').firstMatch(html)![1]!)
+            as Map;
+    expect(asked['fonts'], whole.sublist(1));
   });
 
   test('a folder moves to another disk too, as Docker builds need', () {
@@ -296,6 +499,7 @@ void main() {
 
   test('a build it does not understand is refused', () {
     put('main.dart.js', 'app;"main.dart.js_1.part.js"');
+    put('sqlite3.wasm', '');
     put('assets/FontManifest.json', '[{"family":"Inter","fonts":[]}]');
     put('canvaskit/canvaskit.js', '');
     expect(() => finishWebBuild(web), throwsStateError);

@@ -218,15 +218,25 @@ void main() {
     final remote = _Meals();
     final meals = MealPlanRepository(db: db, remote: remote, autoSync: false);
     // Before 15b83020 a meal with a recipe made offline went out first,
-    // naming the recipe's temp id: the server refused it with a 404 and
-    // keeps that answer under the meal's key.
+    // naming the recipe's temp id: the server refused it with a 404, keeps
+    // that answer under the meal's key, and the app kept the meal as a change
+    // that failed. (Today a 404 says the recipe is gone, and its dinner goes
+    // with it; so what such a phone still holds is written down by hand.)
     await meals.createOfflineFirst(const CreateMealPlanRequest(
       groupId: _groupId,
       date: '2026-10-14',
       entry: RecipeMeal('local-recipe-1'),
       servings: 2,
     ));
-    await meals.drainOutboxOnce();
+    final op =
+        (await db.getOutboxOpsByType(MealPlanRepository.createType)).single;
+    await expectLater(
+        remote.createMealPlanRaw(
+            ((jsonDecode(op.payloadJson) as Map)['request'] as Map).cast(),
+            idempotencyKey: op.idempotencyKey),
+        throwsA(isA<DioException>()));
+    await db.markOutboxRefused(op.id,
+        error: 'not found', idempotencyKey: '${op.idempotencyKey}:again');
     expect(await db.outboxFailedCount(), 1);
 
     // The recipe's create lands and points queued ops at its server id.

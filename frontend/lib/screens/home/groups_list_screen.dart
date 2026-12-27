@@ -3,11 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../theme/spacing.dart';
-import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
-import '../../widgets/app_icon.dart';
-import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -18,9 +14,10 @@ import '../../router.dart' show currentGroupIdProvider;
 import '../../l10n/app_localizations.dart';
 import '../../sheets/create_household_sheet.dart';
 import '../../sheets/join_household_sheet.dart';
-import '../../theme/theme.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
 
 class GroupsListScreen extends ConsumerStatefulWidget {
   const GroupsListScreen({super.key});
@@ -120,7 +117,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = AppLocalizations.of(context)!.groupsFailedMore;
+        _errorMessage = AppLocalizations.of(context)!.groupsFailedLoad;
         _isLoadingMore = false;
       });
     }
@@ -158,7 +155,6 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.myHouseholdsTitle,
-        showStandardActions: false,
       ),
       body: AppRefresh(
         onRefresh: _handleRefresh,
@@ -169,25 +165,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
 
   Widget _buildBody() {
     if (_isLoading && _groups.isEmpty) {
-      return ListView.builder(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        itemCount: 4,
-        itemBuilder: (_, __) => Padding(
-          padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: AppCard(
-            variant: AppCardVariant.outlined,
-            padding: AppCardPadding.md,
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppSkeleton(width: 160, height: 16),
-                SizedBox(height: MitlistSpacing.sm),
-                AppSkeleton(width: double.infinity, height: 40),
-              ],
-            ),
-          ),
-        ),
-      );
+      return const RowsSkeleton(count: 3);
     }
 
     if (_errorMessage != null && _groups.isEmpty) {
@@ -204,7 +182,6 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
   Widget _buildError(VoidCallback onRetry) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final l10n = AppLocalizations.of(context)!;
         final availableHeight = constraints.maxHeight;
         final contentHeight = availableHeight - (MitlistSpacing.md * 2);
         return ListView(
@@ -215,8 +192,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
             SizedBox(
               height: contentHeight.clamp(100.0, double.infinity),
               child: LoadErrorState(
-                title: l10n.commonSomethingWentWrong,
-                message: _errorMessage,
+                title: _errorMessage,
                 onRetry: onRetry,
               ),
             ),
@@ -261,6 +237,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
   }
 
   Widget _buildList(List<Group> groups) {
+    final l10n = AppLocalizations.of(context)!;
     final sorted = [...groups]..sort((a, b) {
         final aIsPersonal = a.isPersonal == true;
         final bIsPersonal = b.isPersonal == true;
@@ -268,170 +245,51 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
         return aIsPersonal ? -1 : 1;
       });
 
-    final footer = _isLoadingMore || _errorMessage != null ? 1 : 0;
-    return ListView.separated(
+    return ListView(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(MitlistSpacing.md),
-      itemCount: sorted.length + footer + 1,
-      separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.md),
-      itemBuilder: (context, index) {
-        if (index == sorted.length + footer) {
-          return _HouseholdActions(
-            onCreate: _openCreateSheet,
-            onJoin: _openJoinSheet,
-          );
-        }
-        if (index >= sorted.length) {
-          if (_errorMessage != null) {
-            return AppAlert(
-              type: AppAlertType.error,
-              message: _errorMessage!,
-            );
-          }
-
-          return Center(
+      children: [
+        RowGroup(
+          children: [
+            for (final group in sorted)
+              LinkRow(
+                icon: group.isPersonal == true ? 'userCircle' : 'home',
+                label: group.name,
+                value: switch (group.memberCount) {
+                  final count? => l10n.commonMember(count),
+                  null => null,
+                },
+                onTap: () => _navigateToHub(group.id),
+              ),
+          ],
+        ),
+        if (_errorMessage != null)
+          LoadMoreError(onRetry: _loadMoreGroups)
+        else if (_isLoadingMore)
+          const Center(
             child: Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
+              padding: EdgeInsets.all(MitlistSpacing.md),
               child: AppSpinner.page(),
             ),
-          );
-        }
-
-        final group = sorted[index];
-        return _GroupCard(
-          group: group,
-          onTap: () => _navigateToHub(group.id),
-        );
-      },
-    );
-  }
-}
-
-class _GroupCard extends StatelessWidget {
-  final Group group;
-  final VoidCallback? onTap;
-
-  const _GroupCard({
-    required this.group,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final isPersonal = group.isPersonal == true;
-    final memberCount = group.memberCount;
-    final content = Row(
-      children: [
-        AppIcon(
-          name: isPersonal ? 'userCircle' : 'home',
-          size: MitlistSpacing.space6,
-          color: isPersonal
-              ? MitlistTones.of(context).primaryText
-              : Theme.of(context).colorScheme.onSurface,
-        ),
-        const SizedBox(width: MitlistSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                group.name,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              if (memberCount != null) ...[
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  l10n.commonMember(memberCount),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ],
           ),
-        ),
-        AppIcon(
-          name: 'chevronRight',
-          size: MitlistSpacing.space5,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ],
-    );
-
-    if (isPersonal) {
-      return AppCard(
-        interactive: true,
-        variant: AppCardVariant.elevated,
-        padding: AppCardPadding.none,
-        onTap: onTap,
-        child: Container(
-          color: Theme.of(context).colorScheme.primaryContainer,
-          padding: const EdgeInsets.all(MitlistSpacing.md),
-          child: content,
-        ),
-      );
-    }
-
-    return AppCard(
-      interactive: true,
-      variant: AppCardVariant.elevated,
-      padding: AppCardPadding.md,
-      onTap: onTap,
-      child: content,
-    );
-  }
-}
-
-/// Create or join, as plain rows under the list: the page's two other jobs,
-/// where the eye already is.
-class _HouseholdActions extends StatelessWidget {
-  const _HouseholdActions({required this.onCreate, required this.onJoin});
-
-  final VoidCallback onCreate;
-  final VoidCallback onJoin;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    Widget row(String icon, String label, VoidCallback onTap) => AppTap(
-          ink: true,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(minHeight: MitlistSpacing.space12),
-            child: Row(
-              children: [
-                const SizedBox(width: MitlistSpacing.md),
-                AppIcon(
-                    name: icon,
-                    size: 22,
-                    color: MitlistTones.of(context).primaryText),
-                const SizedBox(width: MitlistSpacing.md),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
+        const SizedBox(height: MitlistSpacing.lg),
+        RowGroup(
+          children: [
+            LinkRow(
+              icon: 'plus',
+              label: l10n.groupsCreateHousehold,
+              chevron: false,
+              onTap: _openCreateSheet,
             ),
-          ),
-        );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        row('plus', l10n.groupsCreateHousehold, onCreate),
-        Divider(height: 1, color: scheme.outlineVariant),
-        row('keyOutline', l10n.groupsJoinWithCode, onJoin),
+            LinkRow(
+              icon: 'key',
+              label: l10n.groupsJoinWithCode,
+              chevron: false,
+              onTap: _openJoinSheet,
+            ),
+          ],
+        ),
       ],
     );
   }

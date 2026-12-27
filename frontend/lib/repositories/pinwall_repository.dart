@@ -116,6 +116,16 @@ class PinwallRepository {
         // The event body is untrusted, so refetch the canonical list — this
         // also carries the new positions so open boards reconcile a move.
         _sseRefreshes.schedule(event.groupId);
+      case 'expense:deleted':
+      case 'chore:deleted':
+      case 'list:deleted':
+        // A note's link lasts as long as what it points at: the server
+        // stops showing it from then on, and says nothing about the note.
+        for (final key in const ['expense_id', 'chore_id', 'list_id']) {
+          if (event.payload[key] case final String id) {
+            await _dropCachedLinksTo(event.groupId, id);
+          }
+        }
       case 'pinwall:post_deleted':
         final id = event.payload['post_id'] as String?;
         if (id != null) {
@@ -745,6 +755,39 @@ class PinwallRepository {
         }
       }
     });
+  }
+
+  /// The notes kept for [groupId] no longer link to [entityId], which a
+  /// housemate deleted.
+  Future<void> _dropCachedLinksTo(String groupId, String entityId) async {
+    var changed = false;
+    await _db.transaction(() async {
+      final raw = (await _db.getPinwallPostsOnce(groupId))?.postsJson;
+      if (raw == null || raw.isEmpty) return;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is! List) return;
+        for (final e in decoded) {
+          if (e is Map && e['linked_entity_id'] == entityId) {
+            e
+              ..remove('linked_entity_type')
+              ..remove('linked_entity_id');
+            changed = true;
+          }
+        }
+        if (changed) {
+          await _db.upsertPinwallPosts(
+              groupId: groupId, postsJson: jsonEncode(decoded));
+        }
+      } catch (_) {
+        // A kept copy that no longer reads is replaced by the next read.
+      }
+    });
+    // A read of the board on its way may still have the link.
+    if (changed && _refreshing > 0) {
+      _answers.overtake(answerKey(groupId));
+      _sseRefreshes.schedule(groupId);
+    }
   }
 
   Future<void> _removeCachedPost(String groupId, String postId) =>

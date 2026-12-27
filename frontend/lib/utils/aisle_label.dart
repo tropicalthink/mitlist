@@ -1,4 +1,5 @@
 import '../l10n/app_localizations.dart';
+import '../l10n/first/first_words_of_app.dart';
 import 'grocery_category_label.dart';
 
 /// The aisle names the shipped store layouts use
@@ -42,7 +43,8 @@ String aisleLabel(AppLocalizations l10n, String aisle) {
     'herbs' => l10n.aisleHerbs,
     'meat and fish' => l10n.aisleMeatAndFish,
     // Category codes are lower case; "Dairy" typed by a household is theirs.
-    _ when key == key.toLowerCase() => groceryCategoryLabel(l10n, key) ?? aisle,
+    _ when key == key.toLowerCase() =>
+      groceryCategoryLabel(FirstWordsOfApp(l10n), key) ?? aisle,
     _ => aisle,
   };
 }

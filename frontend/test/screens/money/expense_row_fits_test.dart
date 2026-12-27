@@ -9,19 +9,17 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/screens/money/expenses_controller.dart';
 import 'package:mitlist/screens/money/widgets/expense_timeline_body.dart';
 import 'package:mitlist/theme/theme.dart';
-import 'package:mitlist/utils/expense_categories.dart';
 import 'package:mitlist/widgets/intl_locale_scope.dart';
 
 // Money rows in every language, with the real fonts: the space a language
 // puts between a number and its currency ("18,20 €", "€ 18,20") stays a
 // narrow space, not a whole monospace cell; and in German on a 360 dp phone,
-// at 100 % and 200 % text, the category under a row is never cut.
+// from 100 % to 200 % text, nothing a row says is cut.
 
 Future<void> _loadFonts() async {
   for (final (family, file) in const [
     ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
     ('Inter', 'assets/fonts/InterVariable.ttf'),
-    ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
   ]) {
     final loader = FontLoader(family)
       ..addFont(File(file)
@@ -48,6 +46,33 @@ ExpenseDisplay _expense(String id, String category, {int? myNet = -1820}) =>
       createdAt: DateTime(2026, 1, 2),
       myNetMinor: myNet,
     );
+
+/// One whose share is worked out when somebody asks, as Money's own are.
+class _Asked extends ExpenseDisplay {
+  _Asked(this.net, this.by, {double base = 54.6})
+      : super(
+          id: 'asked',
+          description: 'Wocheneinkauf',
+          amount: 54.6,
+          baseAmount: base,
+          fxRate: 1,
+          baseCurrency: 'EUR',
+          payer: 'Jonas',
+          currency: 'EUR',
+          category: 'groceries',
+          date: DateTime(2026, 1, 2),
+          createdAt: DateTime(2026, 1, 2),
+        );
+
+  final int net;
+  final Set<_Asked> by;
+
+  @override
+  int? get myNetMinor {
+    by.add(this);
+    return net;
+  }
+}
 
 Future<void> _pumpRows(WidgetTester tester, String language,
     {double scale = 1, List<ExpenseDisplay>? expenses}) async {
@@ -83,6 +108,7 @@ Future<void> _pumpRows(WidgetTester tester, String language,
           controller: scroll,
           isLoadingMore: false,
           hasPageError: false,
+          onLoadMore: () {},
           onRefresh: () async {},
           onAddExpense: () {},
           onOpenExpense: (_) {},
@@ -118,26 +144,17 @@ void main() {
     });
   }
 
-  for (final scale in const [1.0, 2.0]) {
+  for (final scale in const [1.0, 1.3, 2.0]) {
     testWidgets(
-        'German, 360 dp, ${(scale * 100).round()} % text: every category reads whole',
+        'German, 360 dp, ${(scale * 100).round()} % text: no amount, day or share is cut',
         (tester) async {
-      await _pumpRows(tester, 'de', scale: scale);
-      final l10n = lookupAppLocalizations(const Locale('de'));
-      for (final c in _categories) {
-        final label = expenseCategoryLabel(l10n, c);
-        final shown = tester
-            .renderObjectList<RenderParagraph>(find.byType(RichText))
-            .where((p) => p.text.toPlainText().contains(label));
-        expect(shown, isNotEmpty, reason: '"$label" is not on screen');
-        for (final p in shown) {
-          expect(p.didExceedMaxLines, isFalse,
-              reason: '"${p.text.toPlainText()}" is cut');
-        }
-      }
-      // Nor what the reader owes beside it.
-      for (final p in tester.renderObjectList<RenderParagraph>(
-          find.byKey(const ValueKey('expense-row-share')))) {
+      await _pumpRows(tester, 'de', scale: scale, expenses: [
+        _expense('a', 'groceries'),
+        _expense('b', 'dining', myNet: 104478),
+        _expense('c', 'utilities', myNet: -104478),
+      ]);
+      for (final p
+          in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
         expect(p.didExceedMaxLines, isFalse,
             reason: '"${p.text.toPlainText()}" is cut');
       }
@@ -186,67 +203,27 @@ void main() {
     });
   }
 
-  // The timeline asks every expense whether its words fit beside its
-  // amounts. It measures a line once per shape, with zeros for the figures,
-  // which must be exactly as wide as the line itself.
-  for (final language in const ['en', 'de', 'fr', 'es', 'nl']) {
-    testWidgets('$language: a share line is as wide as its shape in zeros',
-        (tester) async {
-      await _pumpRows(tester, language);
-      final context = tester.element(find.byType(ExpenseTimelineBody));
-      for (final net in const [
-        -1,
-        7,
-        -19,
-        111,
-        -1820,
-        4747,
-        -98765,
-        123456,
-        -7111111,
-        99999999,
-      ]) {
-        for (final currency in const ['EUR', 'USD', 'CHF', 'JPY', 'SEK']) {
-          final widths = ExpenseTimelineBody.shareLineWidths(
-            context,
-            ExpenseDisplay(
-              id: 'e',
-              description: 'Wocheneinkauf',
-              amount: 54.6,
-              baseAmount: 54.6,
-              fxRate: 1,
-              baseCurrency: currency,
-              payer: 'Jonas',
-              currency: currency,
-              category: 'groceries',
-              date: DateTime(2026, 1, 2),
-              createdAt: DateTime(2026, 1, 2),
-              myNetMinor: net,
-            ),
-          )!;
-          expect(widths.asMeasured, widths.asWritten,
-              reason: '$net $currency in $language');
-        }
-      }
-    });
-  }
-
-  testWidgets('800 expenses are measured by shape, and once', (tester) async {
-    List<ExpenseDisplay> history() => [
-          for (var i = 0; i < 800; i++)
-            _expense('e$i', _categories[i % _categories.length],
-                myNet: (i.isEven ? -1 : 1) * (137 + i * 53)),
-        ];
-    final before = ExpenseTimelineBody.rowsMeasured;
-    await _pumpRows(tester, 'de', expenses: history());
-    final first = ExpenseTimelineBody.rowsMeasured - before;
-    // Four categories and a handful of amount lengths, each way. The limit
+  testWidgets('of 800 expenses only the ones that show work out their share',
+      (tester) async {
+    final asked = <_Asked>{};
+    await _pumpRows(tester, 'en', expenses: [
+      for (var i = 0; i < 800; i++) _Asked((i.isEven ? -1 : 1) * 1820, asked),
+    ]);
+    final shown = find.byKey(const ValueKey('expense-row-share')).evaluate();
+    expect(shown, isNotEmpty);
+    // The rows on the screen and the few a list builds beyond it. The limit
     // only goes down.
-    expect(first, lessThanOrEqualTo(16),
-        reason: 'the timeline laid out $first lines to measure 800 rows');
-    // The same history read again (a refresh, a tab switch, a tick elsewhere).
-    await _pumpRows(tester, 'de', expenses: history());
-    expect(ExpenseTimelineBody.rowsMeasured - before, first,
-        reason: 'a rebuild measured the rows again');
+    expect(asked.length, lessThanOrEqualTo(24),
+        reason: '${asked.length} of 800 were asked, ${shown.length} show');
+  });
+
+  testWidgets('a huge sum shrinks and keeps the row', (tester) async {
+    await _pumpRows(tester, 'en',
+        expenses: [_Asked(-987654321012, {}, base: 9876543210.12)]);
+    final share =
+        tester.getRect(find.byKey(const ValueKey('expense-row-share')));
+    final words = tester.getRect(find.text('Wocheneinkauf'));
+    expect(share.left, greaterThan(words.left));
+    expect(tester.takeException(), isNull);
   });
 }

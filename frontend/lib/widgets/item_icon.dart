@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter/material.dart' show Theme;
+import 'package:flutter/material.dart' show Colors, Theme;
 
+import '../services/words/known_words.dart' show itemPictures;
 import '../utils/item_glyph.dart';
+import '../utils/when_quiet.dart';
 
 /// An item's picture at the start of its line: what it is ("milk" shows a
 /// glass of milk) the moment its words or catalog link say so, else its
@@ -56,12 +57,7 @@ class ItemIcon extends StatelessWidget {
         await rootBundle.loadString('assets/fonts/NotoEmoji-OFL.txt'),
       );
     });
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      SchedulerBinding.instance.scheduleTask(
-        warmItemGlyphs,
-        Priority.idle,
-      );
-    });
+    WhenQuiet(warmItemGlyphs);
   }
 
   @override
@@ -78,8 +74,11 @@ class ItemIcon extends StatelessWidget {
       key: found == null ? null : keyFor(found.glyph.emoji),
       glyph: found?.glyph.emoji,
       fontSize: scaled,
+      // Nothing while a browser has yet to hear what things look like.
       color: found == null
-          ? scheme.outlineVariant
+          ? itemPictures == null
+              ? Colors.transparent
+              : scheme.outlineVariant
           : dimmed
               ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
               : scheme.onSurfaceVariant,
