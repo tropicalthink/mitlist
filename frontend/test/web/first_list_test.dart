@@ -7,22 +7,16 @@ import 'package:mitlist/l10n/app_language.dart';
 import 'package:mitlist/l10n/first/first_words_of_app.dart';
 import 'package:mitlist/moments/ink.dart';
 import 'package:mitlist/moments/pen.dart';
-import 'package:mitlist/services/first_home.dart';
-import 'package:mitlist/services/first_list_words.dart';
-import 'package:mitlist/services/scan/everyday_groceries.dart';
-import 'package:mitlist/services/scan/household_suggestion_engine.dart';
-import 'package:mitlist/services/words/display_lang.dart';
+import 'package:mitlist/services/first_lines.dart';
 import 'package:mitlist/utils/item_glyph.dart';
-import 'package:mitlist/utils/list_composer_parser.dart';
-import 'package:mitlist/utils/list_line_match.dart';
-import 'package:mitlist/widgets/list/list_item_line.dart';
 import 'package:mitlist/widgets/list/staple_chips.dart';
 
 /// web/first_list.js draws the first list before the app is there, so it
-/// carries its own copy of the screen's words, pictures and tick; what it
-/// knows of groceries is the app's own code ([firstListWords]). Whether it
-/// stands where the app's screen does is for tool/first_visit_journey.mjs,
-/// which compares the pixels.
+/// carries its own copy of the screen's words, the staples' pictures and the
+/// tick. It knows nothing of groceries: a line stands as it was written until
+/// the app reads it (test/screens/auth/cold_start_test.dart). Whether it stands
+/// where the app's screen does is for tool/first_visit_journey.mjs, which
+/// compares the pixels.
 void main() {
   final script = File('web/first_list.js').readAsStringSync();
   const languages = ['en', 'de', 'fr', 'es', 'nl'];
@@ -43,8 +37,6 @@ void main() {
     'already': 'listDetailItemAlreadyOnList',
     'count': 'listDetailProgressShort',
     'progress': 'listDetailProgress',
-    'here': 'composerSuggestionOnList',
-    'ticked': 'composerSuggestionCheckedOff',
   };
 
   for (final language in languages) {
@@ -88,108 +80,6 @@ void main() {
 
   test('it keeps the lines where the app looks for them', () {
     expect(script, contains("'flutter.${ColdStartLines.key}'"));
-  });
-
-  Map<String, Object?> ask(Map<String, Object?> asked) =>
-      jsonDecode(jsonEncode(firstListWords({
-        'lang': 'en',
-        'lines': <String>[],
-        'ticked': <int>[],
-        'text': '',
-        ...asked,
-      }))) as Map<String, Object?>;
-
-  test('a line reads as it will on the list', () {
-    const lines = [
-      'Milk',
-      '2 kg potatoes',
-      '3 lemons',
-      '1,5 l water',
-      '1 onion, finely chopped',
-      'xyzzy',
-    ];
-    final rows = (ask({'lines': lines})['rows']! as List).cast<Map>();
-    for (final (i, row) in rows.indexed) {
-      final item = firstListItem(lines, const {}, i);
-      final line = ListItemLine(item: item, onToggle: (_) {}, onEdit: () {});
-      final amount = row['amount'] as String, unit = row['unit'] as String;
-      // As row() in the page puts them together.
-      final facts = unit.isNotEmpty
-          ? '$amount $unit'
-          : num.parse(amount) > 1
-              ? '$amount×'
-              : null;
-      expect(row['name'], item.name);
-      expect(facts, line.facts(locale: 'en'), reason: lines[i]);
-      expect(row['note'], item.note);
-      expect(row['picture'], _picture(item.name));
-    }
-  });
-
-  test('what is typed is offered the lines the app offers', () {
-    const lines = ['Milk', '2 Tomatoes', 'Bread'];
-    const ticked = {2};
-    for (final (lang, text) in [
-      ('en', 'mil'),
-      ('en', 'tom'),
-      ('en', '2 br'),
-      ('en', 'chees'),
-      ('de', 'kart'),
-      ('fr', 'pom'),
-      ('es', 'le'),
-      ('nl', 'kaa'),
-      ('en', 'zzzz'),
-    ]) {
-      setGroceryDisplayLang(lang);
-      final query = composerQuery(text);
-      final app = (HouseholdSuggestionEngine()
-            ..beginQuery(query)
-            ..setListItemSuggestions(
-                linesLike(firstListItems(lines, ticked), query))
-            ..setEveryday(everydayGroceries(query, lang: lang)))
-          .suggestions
-          .take(4);
-      final page = ask({
-        'lang': lang,
-        'lines': lines,
-        'ticked': [...ticked],
-        'text': text,
-      })['offers']! as List;
-      expect([
-        for (final offer in page)
-          (offer['name'], offer['here'], offer['ticked'])
-      ], [
-        for (final s in app) (s.name, s.isOnList, s.onListChecked)
-      ], reason: '$lang $text');
-    }
-  });
-
-  test('the same thing twice is one line, and a pasted list several', () {
-    final twice = ask({
-      'lines': ['Milk'],
-      'add': 'milk',
-    });
-    expect(twice['lines'], ['Milk']);
-    expect(twice['already'], 'Milk');
-    // A ticked one comes back.
-    final back = ask({
-      'lines': ['Milk', 'Bread'],
-      'ticked': [0, 1],
-      'add': 'Milk',
-    });
-    expect(back['ticked'], [1]);
-    expect(back['already'], isNull);
-    expect(
-        ask({
-          'lines': ['Milk'],
-          'add': 'Eggs\nmilk\n2 kg rice',
-        })['lines'],
-        ['Milk', 'Eggs', '2 kg rice']);
-  });
-
-  test('picking an offer keeps the amount typed', () {
-    expect(ask({'text': '2 mil', 'pick': 'Milk'})['text'], '2 Milk');
-    expect(ask({'text': 'mil', 'pick': 'Milk', 'here': true})['text'], 'Milk');
   });
 }
 

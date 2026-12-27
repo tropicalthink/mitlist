@@ -146,7 +146,8 @@
     (PARTS[of] || []).splice(0).forEach(function (file) {
       var link = el('link');
       link.rel = 'preload';
-      link.as = 'script';
+      link.as = /\.js$/.test(file) ? 'script' : 'fetch';
+      if (link.as === 'fetch') link.crossOrigin = 'anonymous';
       link.href = '/js/' + file;
       document.head.appendChild(link);
     });

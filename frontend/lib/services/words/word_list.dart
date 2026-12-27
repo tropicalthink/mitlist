@@ -5,7 +5,7 @@
 import 'dart:math' as math;
 
 import '../../utils/item_glyph.dart' show foldItemWords;
-import 'word_names.dart';
+import 'names.dart';
 
 const kWordLanguages = ['en', 'de', 'fr', 'es', 'nl'];
 
@@ -53,8 +53,16 @@ class WordList {
     }
   }
 
-  /// The app's own, read once.
-  static final shipped = WordList.parse(kWordNames);
+  /// The app's own, read once. Empty until its names are there
+  /// ([loadWordNames]), which only a browser's first list is drawn without.
+  static WordList get shipped =>
+      _shipped ??
+      switch (wordNames) {
+        null => _empty,
+        final names => _shipped = WordList.parse(names),
+      };
+  static WordList? _shipped;
+  static final _empty = WordList.parse('');
 
   /// [text]: "id, category, en, de, fr, es, nl" with tabs between and
   /// "/" between a language's names; lines "@id, names, language" are brands.

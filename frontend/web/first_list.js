@@ -25,8 +25,7 @@
       addStaple: "Add {name}", tick: "Mark {name} as checked",
       untick: "Mark {name} as unchecked",
       already: "{name} is already on the list", count: "{done} of {total}",
-      progress: "{done} of {total} done", here: "On the list",
-      ticked: "Checked off",
+      progress: "{done} of {total} done",
     },
     de: {
       list: "Einkäufe", household: "Zuhause", hint: "Was brauchst du?",
@@ -36,8 +35,7 @@
       addStaple: "{name} hinzufügen", tick: "{name} als erledigt markieren",
       untick: "{name} als unerledigt markieren",
       already: "{name} steht schon auf der Liste", count: "{done} von {total}",
-      progress: "{done} von {total} erledigt", here: "Auf der Liste",
-      ticked: "Abgehakt",
+      progress: "{done} von {total} erledigt",
     },
     fr: {
       list: "Courses", household: "Maison", hint: "De quoi as-tu besoin ?",
@@ -48,8 +46,7 @@
       addStaple: "Ajouter {name}", tick: "Marquer {name} comme coché",
       untick: "Marquer {name} comme non coché",
       already: "{name} est déjà dans la liste", count: "{done} sur {total}",
-      progress: "{done} sur {total} faits", here: "Dans la liste",
-      ticked: "Coché",
+      progress: "{done} sur {total} faits",
     },
     es: {
       list: "Compra", household: "Casa", hint: "¿Qué necesitas?",
@@ -60,8 +57,7 @@
       addStaple: "Añadir {name}", tick: "Marcar {name}",
       untick: "Desmarcar {name}",
       already: "{name} ya está en la lista", count: "{done} de {total}",
-      progress: "{done} de {total} hechos", here: "En la lista",
-      ticked: "Marcado",
+      progress: "{done} de {total} hechos",
     },
     nl: {
       list: "Boodschappen", household: "Thuis", hint: "Wat heb je nodig?",
@@ -71,19 +67,17 @@
       addStaple: "{name} toevoegen", tick: "{name} als afgevinkt markeren",
       untick: "{name} als niet-afgevinkt markeren",
       already: "{name} staat al op de lijst", count: "{done} van {total}",
-      progress: "{done} van {total} klaar", here: "Op de lijst",
-      ticked: "Afgevinkt",
+      progress: "{done} van {total} klaar",
     },
   };
   var words = WORDS[page.language];
   // The staples' pictures (utils/item_glyph.dart), in the order above.
   var STAPLES = ["🥛", "🍞", "🥚", "🧈", "🍌", "☕"];
-  // The app's faces and the page's word reader; tool/finish_web_build.dart
-  // puts the build's own addresses here.
+  // The app's faces; tool/finish_web_build.dart puts the build's own
+  // addresses here.
   var FACES = {text: 'assets/assets/fonts/InterVariable.ttf',
     title: 'assets/assets/fonts/SpaceGrotesk.ttf',
     picture: 'assets/assets/fonts/NotoEmoji-ItemIcons.ttf'};
-  var READER = 'first_list_words.dart.js';
 
   var query = new URLSearchParams(location.search);
   if (!/^\/(home|welcome)?$/.test(location.pathname) || location.hash.length > 1 ||
@@ -118,32 +112,9 @@
     } catch (_) {}
   }
 
-  // The app's own reader of lines, once it is here: what is typed before
-  // stands as written until then.
-  var reading = false;
-  function fetchReader() {
-    if (reading) return;
-    reading = true;
-    var script = el('script');
-    script.src = READER;
-    script.onload = function () { if (list) draw(); };
-    document.head.appendChild(script);
-  }
-  function read(more) {
-    if (!window.mitlistWords) return null;
-    var asked = {lang: page.language, lines: state.lines, ticked: state.ticked, text: state.text};
-    for (var key in more) asked[key] = more[key];
-    try {
-      return JSON.parse(window.mitlistWords(JSON.stringify(asked)));
-    } catch (_) {
-      return null;
-    }
-  }
-
   // ---- The screen ----------------------------------------------------------
 
-  var list = null, input, rows, offers, chips, count, plus, back, doors, menu,
-    more, bar, note, at = -1, offered = [];
+  var list = null, input, rows, chips, count, back, doors, menu, more, bar, note;
 
   function say(text, values) {
     return text.replace(/\{(\w+)\}/g, function (_, key) { return values[key]; });
@@ -153,8 +124,6 @@
     back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
     plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
     more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
-    check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
-    again: 'M1.79 12l5.58 5.59L5.96 19 .37 13.41 1.79 12zm.45-7.78L12.9 14.89l-1.28 1.28L7.44 12l-1.41 1.41L11.62 19l2.69-2.69 4.89 4.89 1.41-1.41L3.65 2.81 2.24 4.22zm14.9 9.27L23.62 7 22.2 5.59l-6.48 6.48 1.42 1.42zM17.96 7l-1.41-1.41-3.65 3.66 1.41 1.41L17.96 7z',
   };
   function svg(path, size, box) {
     var s = el('span', 'svg');
@@ -172,9 +141,7 @@
   function picture(of, className) {
     var p = el('span', 'pic ' + (className || ''));
     p.setAttribute('aria-hidden', 'true');
-    // Null: nothing fits, which draws a dot. Undefined: not read yet.
-    if (of === null) p.appendChild(el('i'));
-    else if (of) p.appendChild(el('b', '', of));
+    if (of) p.appendChild(el('b', '', of));
     return p;
   }
 
@@ -224,7 +191,8 @@
     head.append(back, title, count, doors[0], doors[1], menu);
 
     bar = el('div', 'add');
-    plus = el('span', 'plus');
+    var plus = el('span', 'plus');
+    plus.appendChild(svg(ICONS.plus, 22));
     var field = el('div', 'field');
     note = el('span', 'hint', words.hint);
     note.setAttribute('aria-hidden', 'true');
@@ -241,11 +209,9 @@
 
     var under = el('div', 'under');
     rows = el('ul', 'rows');
-    offers = el('div', 'offers');
-    // A finger on an offer does not close the keyboard.
-    offers.addEventListener('mousedown', function (event) { event.preventDefault(); });
+    // A finger on a chip does not close the keyboard.
     chips.addEventListener('mousedown', function (event) { event.preventDefault(); });
-    under.append(rows, offers);
+    under.append(rows);
     main.append(head, bar, chips, el('hr'), under);
     list.appendChild(main);
     var said = el('div', 'toast');
@@ -262,7 +228,6 @@
     addEventListener('resize', resized);
     if (window.visualViewport) visualViewport.addEventListener('resize', resized);
     input.focus({preventScroll: true});
-    if (state.lines.length) fetchReader();
     page.sayStuck = stuck;
     if (page.stuck) stuck(page.stuck);
   }
@@ -296,8 +261,7 @@
     // on the line of what is typed.
     var texts = {title: [22 * bar, 28 / 22, GROTESK], under: [12 * bar, 4 / 3, INTER],
       door: [14 * size, 10 / 7, INTER], name: [16 * size, 1.3, INTER],
-      hint: [14 * size, 1.3 * 16 / 14, INTER], small: [12 * size, 4 / 3, INTER],
-      facts: [12 * size, 1.3, INTER]};
+      hint: [14 * size, 1.3 * 16 / 14, INTER], small: [12 * size, 4 / 3, INTER]};
     var probe = el('div'), marks = {}, stands = {}, of;
     probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;text-rendering:geometricPrecision';
     for (of in texts) {
@@ -376,25 +340,18 @@
   }
 
   function typed() {
-    fetchReader();
     state.text = input.value;
-    at = -1;
     draw();
     tell();
   }
 
   function draw() {
-    var known = read();
     if (input.value !== state.text) input.value = state.text;
     note.hidden = !!state.text;
     grow();
     back.classList.toggle('busy', state.back);
     doors[0].classList.toggle('busy', state.act === 'invite');
     doors[1].classList.toggle('busy', state.act === 'signin');
-
-    plus.textContent = '';
-    if (known && known.picture) plus.appendChild(picture(known.picture));
-    else plus.appendChild(svg(ICONS.plus, 22));
 
     var open = state.lines.length - state.ticked.length;
     var there = state.lines.map(function (l) { return l.toLowerCase(); });
@@ -415,28 +372,16 @@
 
     rows.textContent = '';
     state.lines.forEach(function (line, i) {
-      rows.appendChild(row(line, i, known && known.rows[i]));
+      rows.appendChild(row(line, i));
     });
-    offered = known && typing() ? known.offers : [];
-    offers.textContent = '';
-    offered.forEach(function (offer, i) {
-      var b = button('offer' + (i === at ? ' on' : ''));
-      b.tabIndex = -1;
-      b.appendChild(svg(!offer.here ? ICONS.plus : offer.ticked ? ICONS.again : ICONS.check, 20));
-      b.appendChild(picture(offer.picture));
-      b.appendChild(el('span', 'name', offer.name));
-      if (offer.here) b.appendChild(el('span', 'facts', offer.ticked ? words.ticked : words.here));
-      b.onclick = function () { pick(offer); };
-      offers.appendChild(b);
-    });
-    offers.hidden = !offered.length;
     strikes();
     if (list.isConnected) fit();
   }
 
-  function row(line, i, known) {
+  // A line as it was written, with the picture of a staple: the app reads the
+  // amounts and pictures the rest as it takes over.
+  function row(name, i) {
     var done = state.ticked.indexOf(i) >= 0;
-    var name = known ? known.name : line;
     var r = el('li', done ? 'done' : '');
     var box = button('box');
     box.setAttribute('role', 'checkbox');
@@ -465,14 +410,8 @@
     var named = el('span', 'name');
     named.appendChild(el('span', '', name));
     first.appendChild(named);
-    if (known) {
-      var amount = page.language === 'en' ? known.amount : known.amount.replace('.', ',');
-      if (known.unit) first.appendChild(el('span', 'facts', amount + ' ' + known.unit));
-      else if (+known.amount > 1) first.appendChild(el('span', 'facts', amount + '×'));
-    }
     body.appendChild(first);
-    if (known && known.note) body.appendChild(el('p', 'facts', known.note));
-    r.append(box, picture(known ? known.picture : undefined), body);
+    r.append(box, picture(STAPLES[words.staples.indexOf(name)]), body);
     r.onclick = function () { input.blur(); state.edit = i; tell(); };
     return r;
   }
@@ -504,17 +443,18 @@
 
   function add(text) {
     if (!text.trim()) return;
-    fetchReader();
-    var answer = read({add: text}), before = state.lines.length;
-    if (answer) {
-      state.lines = answer.lines;
-      state.ticked = answer.ticked;
-      if (answer.already) toast(say(words.already, {name: answer.already}));
-    } else {
-      text.split('\n').forEach(function (line) {
-        if (line.trim()) state.lines.push(line.trim());
-      });
-    }
+    var before = state.lines.length;
+    text.split('\n').forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      // The same words are the line that is there, ticked or not.
+      var there = state.lines.map(function (l) { return l.toLowerCase(); })
+        .indexOf(line.toLowerCase());
+      var done = state.ticked.indexOf(there);
+      if (there < 0) state.lines.push(line);
+      else if (done >= 0) state.ticked.splice(done, 1);
+      else toast(say(words.already, {name: state.lines[there]}));
+    });
     state.edit = null;
     keep();
     changedNow();
@@ -522,19 +462,10 @@
     if (state.lines.length > before) under.scrollTop = Math.max(0, under.scrollHeight - under.clientHeight - 48);
   }
   function submit() {
-    if (at >= 0 && offered[at]) return pick(offered[at]);
     var text = state.text;
     state.text = '';
     if (text.trim()) add(text); else changedNow();
   }
-  function pick(offer) {
-    var answer = read({pick: offer.name, here: offer.here});
-    state.text = '';
-    at = -1;
-    add(answer ? answer.text : offer.name);
-    input.focus({preventScroll: true});
-  }
-
   var spoken;
   function toast(text) {
     var t = list.querySelector('.toast');
@@ -600,30 +531,23 @@
     }
     if (event.target !== input || event.isComposing || event.keyCode === 229) return;
     if (key === 'Enter' && !event.shiftKey) { event.preventDefault(); submit(); return; }
-    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-    if (key === 'Escape' && at >= 0) { event.preventDefault(); at = -1; draw(); }
-    if (offered.length && (key === 'ArrowDown' || key === 'ArrowUp')) {
-      event.preventDefault();
-      at += key === 'ArrowDown' ? 1 : -1;
-      if (at < -1) at = offered.length - 1;
-      if (at >= offered.length) at = -1;
-      draw();
-    }
   }
 
   // ---- The app -------------------------------------------------------------
 
-  var app = null, ready = false, taken = false, handed = '', touched = 0, waiting;
+  var app = null, ready = false, taken = false, touched = 0, waiting;
   function snapshot(last) {
     return JSON.stringify({lines: state.lines, ticked: state.ticked, text: state.text,
       from: input.selectionStart, to: input.selectionEnd,
       focused: document.activeElement === input,
       back: state.back, edit: state.edit, act: state.act, last: !!last});
   }
-  // The app draws the same behind this page as it changes.
+  // The app draws the same behind this page as it changes, also after it was
+  // told to take over: until its own field has the keyboard, what is pressed
+  // still lands here, and the next letter falls into a field that must know.
   function tell() {
     touched = Date.now();
-    if (app && !taken) app(snapshot());
+    if (app) app(snapshot(taken));
     settle();
   }
   // It takes over in a pause: nobody is in the middle of a word, a tap or a
@@ -637,7 +561,6 @@
       return;
     }
     taken = true;
-    handed = input.value;
     page.keepBehind(false);
     // The app hears that its view has the focus while this field still has
     // it: hearing it as its own field takes over, it would go on to the first
@@ -665,12 +588,11 @@
     done = true;
     if (!list) return gone();
     clearTimeout(waiting);
-    var last = taken, tries = 0;
+    var tries = 0;
     (function go() {
-      if (document.activeElement === input && last && tries++ < 30) {
+      if (document.activeElement === input && taken && tries++ < 30) {
         return setTimeout(go, 16);
       }
-      if (last && input.value !== handed) app(snapshot(true));
       var over = list;
       list = null;
       removeEventListener('resize', resized);
@@ -782,7 +704,6 @@
     '@media(max-height:205px){#first-list .chips{display:none}}',
     '#first-list .pic{flex:none;--p:calc(20px*min(var(--s),1.4));width:calc(var(--p)*1.7);height:calc(var(--p)*1.2);display:flex;align-items:center;justify-content:center;color:var(--muted)}',
     "#first-list .pic b{font:400 var(--p)/1.2 'mitlist picture';white-space:nowrap;position:relative;top:.015em}",
-    '#first-list .pic i{width:6px;height:6px;border-radius:50%;background:var(--line)}',
     '#first-list .pic.small{--p:calc(16px*min(var(--s),1.4));width:16px;height:16px}',
     '#first-list .under{flex:1;min-height:0;position:relative}',
     '#first-list .rows{position:absolute;inset:0;overflow-y:auto;list-style:none;padding-bottom:48px}',
@@ -800,16 +721,7 @@
     '#first-list .done .name{color:var(--muted)}',
     '#first-list .strike{position:absolute;left:0;overflow:visible;color:var(--control);opacity:.55}',
     '#first-list .cut{clip-path:inset(-9px -999px -99px 0)}',
-    '#first-list .facts{flex:none;max-width:40vw;margin-inline-start:8px;font-size:calc(12px*var(--s));line-height:var(--facts);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;top:var(--facts-down)}',
-    '#first-list p.facts{max-width:none;margin:2px 0 0;white-space:normal;overflow-wrap:anywhere}',
     '#first-list .done .pic b{opacity:.45}',
-    '#first-list .offers{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;background:var(--surface);box-shadow:inset 0 -1px var(--line)}',
-    '#first-list .offer{display:flex;align-items:center;width:100%;min-height:44px;padding:0 8px;text-align:start}',
-    '#first-list .offer.on{background:var(--off)}',
-    '#first-list .offer svg{flex:none;width:44px;padding:0 12px;box-sizing:border-box;color:var(--accentText)}',
-    '#first-list .offer .name{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '#first-list .offer.on .name{color:var(--ink)}',
-    '#first-list .offer .facts{max-width:160px;margin-inline-end:8px;line-height:var(--small);top:var(--small-down)}',
     '#first-list .veil{position:fixed;inset:0}',
     '#first-list .more{position:absolute;top:8px;inset-inline-end:max(8px,calc(50% - 412px));min-width:160px;padding:8px 0;background:var(--raised);border:1px solid var(--line)}',
     '#first-list .more button{display:block;width:100%;min-height:48px;padding:0 16px;font-size:calc(14px*var(--s));text-align:start}',

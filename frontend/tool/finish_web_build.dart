@@ -125,16 +125,21 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   }
   parts[database] =
       _replaceOnce(parts[database]!, '"/sqlite3.wasm"', '"/$sqlite"');
+  // The names of things, which the app and the scanner's worker read
+  // (lib/services/words/names_web.dart).
+  final names = 'names.${_hash([at('word_names.txt')])}.txt';
+  at('word_names.txt').renameSync('$root/js/$names');
+  String named(String code) =>
+      _replaceOnce(code, '"/word_names.txt"', '"/js/$names"');
+  main = named(main);
+  final scanner = at('scan_worker.dart.js');
+  scanner.writeAsStringSync(named(scanner.readAsStringSync()));
   main = _joinParts(main, parts, (name, code) {
     final hashed = '$name.${_text(code)}.js';
     at('js/$hashed').writeAsStringSync(code);
     return hashed;
   });
   at('main.dart.js').writeAsStringSync(main);
-  // What the first list's page reads lines with, for whoever types before the
-  // app is there.
-  final reader = 'js/words.${_hash([at('first_list_words.dart.js')])}.js';
-  at('first_list_words.dart.js').renameSync('$root/$reader');
   // What draws the app (web_engine/README.md).
   final engine = 'js/engine.${_hash([at('engine.js')])}.js';
   at('engine.js').renameSync('$root/$engine');
@@ -143,6 +148,7 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
     'rest',
     'lists',
   ]);
+  early['rest']!.add(names);
   final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
   at('main.dart.js').renameSync('$root/$mainJs');
 
@@ -239,8 +245,6 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   html = _replaceOnce(html, '<script src="invite_page.js"></script>',
       '<script>${_inline(invitePage)}</script>');
   var firstList = at('first_list.js').readAsStringSync();
-  firstList =
-      _replaceOnce(firstList, "'first_list_words.dart.js'", "'/$reader'");
   if (!firstList.contains("'assets/assets/fonts/")) {
     throw StateError('first_list.js names no fonts');
   }
@@ -301,7 +305,7 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
 
 /// [address, size, hash] of each file kept on a device that has opened the app
 /// once. The licences (1.5 MB, one page about the app) stay with the server,
-/// as do the words of the first list's page (it never opens offline), and so do the scanner's models and runtime (21 MB): its worker keeps those
+/// and so do the scanner's models and runtime (21 MB): its worker keeps those
 /// itself from the first scan on.
 List<List<Object>> _filesToSave(Directory web) {
   final files = [
@@ -322,7 +326,6 @@ List<List<Object>> _filesToSave(Directory web) {
   return [
     for (final file in files)
       if (!file.path.endsWith('/NOTICES') &&
-          !file.path.contains('/js/words.') &&
           !file.path.contains('/assets/models/scan/'))
         [
           Uri.encodeFull(file.path.substring(web.path.length)),

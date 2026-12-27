@@ -9,7 +9,7 @@ class WordReference implements GroceryReference {
   WordReference(this._read);
 
   final WordList Function() _read;
-  late final WordList _list = _read();
+  WordList get _list => _read();
   final Map<String, CanonicalItemsTableData> _rows = {};
   List<StoreAislesTableData> _aisles = const [];
 

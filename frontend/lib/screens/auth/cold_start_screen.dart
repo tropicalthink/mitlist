@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,12 +14,14 @@ import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
 import '../../services/first_lines.dart';
 import '../../services/first_list_page.dart';
-import '../../services/first_list_words.dart';
+import '../../services/first_list_items.dart';
 import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../services/words/display_lang.dart';
+import '../../services/words/names.dart' show loadWordNames;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../utils/app_update.dart' show reloadIfAppUpdated;
 import '../../utils/keeps_typing.dart' show movedFieldLosesTyping;
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_line_match.dart';
@@ -109,13 +111,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       if (_typingAWord) _suggestFor(composerQuery(_composer.text));
       page.listen(_onPage);
     } else if (kept != null) {
-      _lines.addAll(kept);
+      _put(kept);
     } else if (loadedPrefs == null) {
       unawaited(_restoreLines());
     }
     _composer.addListener(_onComposerText);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      loadWordNames().then((_) => _namesHere(), onError: (_) {
+        // They come with the rest of the app (_bringRest).
+      });
       if (_page case final page?) return page.ready();
       _composerFocus.requestFocus();
       _beginIfWanted();
@@ -131,6 +136,41 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
 
   void _drawAgain() {
     if (mounted) setState(() {});
+  }
+
+  /// In a browser the names of things come once the list is drawn; what is
+  /// being typed then gets its suggestions.
+  void _namesHere() {
+    if (!mounted) return;
+    setState(() {
+      // The household's list, once there, has the lines as they are.
+      if (_work == null) _put([..._lines], {..._ticked}, _draft.editWanted);
+      if (_typingAWord) _suggestFor(composerQuery(_composer.text));
+    });
+  }
+
+  /// Puts [lines] on the list, each as the add line would have: the page
+  /// drawn before the app keeps what was typed as it is, so "milk, eggs" is
+  /// one line there and two here, and the same thing in other words one.
+  void _put(List<String> lines, [Set<int> ticked = const {}, int? edit]) {
+    _lines.clear();
+    _ticked.clear();
+    _draft.editWanted = null;
+    for (final (i, line) in lines.indexed) {
+      for (final part in splitComposerItems(line)) {
+        final item = parseAddLine(part);
+        final there =
+            isBareItem(item) ? matchingThing(_items, item.name) : null;
+        final at = there?.position ?? _lines.length;
+        if (there == null) {
+          _lines.add(part);
+          if (ticked.contains(i)) _ticked.add(at);
+        } else if (!ticked.contains(i)) {
+          _ticked.remove(at);
+        }
+        if (edit == i) _draft.editWanted ??= at;
+      }
+    }
   }
 
   void _startWork(RestOfApp rest) {
@@ -151,6 +191,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       try {
         final rest = await loadRest(_draft.locale);
         if (!mounted) return;
+        _namesHere();
         unawaited(rest.start());
         ref.read(restProvider.notifier).state = rest;
         _startWork(rest);
@@ -158,7 +199,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         if (!mounted) return;
         break;
       } catch (_) {
-        if (!mounted) return;
+        // A deploy replaced the files: the page comes again with the new ones,
+        // and the lines are kept.
+        if (!mounted || await reloadIfAppUpdated() || !mounted) return;
         _draft.update(() => _draft.offline = true);
       }
       await Future<void>.delayed(wait);
@@ -188,17 +231,20 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
 
   /// The HTML page this screen takes over from, while it is still in front.
   FirstListPage? _page;
+  FirstListState? _shown;
 
   void _show(FirstListState there) {
-    _lines
-      ..clear()
-      ..addAll(there.lines);
-    _ticked
-      ..clear()
-      ..addAll(there.ticked);
-    _draft
-      ..backWanted = there.back
-      ..editWanted = there.edit;
+    final before = _shown;
+    _shown = there;
+    if (before == null ||
+        !listEquals(before.lines, there.lines) ||
+        !setEquals(before.ticked, there.ticked) ||
+        before.edit != there.edit) {
+      _put(there.lines, there.ticked, there.edit);
+    }
+    _draft.backWanted = there.back;
+    // Once told to take over, this field may have letters of its own.
+    if (there.last && !there.focused) return;
     _composer.value =
         TextEditingValue(text: there.text, selection: there.selection);
   }

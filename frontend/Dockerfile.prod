@@ -29,8 +29,6 @@ COPY . .
 # browser fetches them, and the models, the first time someone scans.
 RUN dart run tool/fetch_scan_runtime.dart \
     && dart compile js -O4 web/scan_worker.dart -o web/scan_worker.dart.js
-# How the app reads a line, for the first list's page (web/first_list.js).
-RUN dart compile js -O4 web/first_list_words.dart -o web/first_list_words.dart.js
 ARG API_BASE_URL=
 ARG GLITCHTIP_DSN=
 ARG ENVIRONMENT=production

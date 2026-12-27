@@ -1,7 +1,8 @@
 #!/bin/bash
 # Rebuilds what the app knows about words, from nothing: the sources, the
 # corpus, the model (8 minutes on four cores, no graphics card), and the files
-# the app ships (assets/words/, lib/services/words/word_names.dart).
+# the app ships (assets/words/, lib/services/words/word_names.dart and, for
+# browsers, web/word_names.txt).
 #
 #   intelligence/words/build.sh [WORK_DIR]        everything
 #   intelligence/words/build.sh --names [WORK_DIR]  names/ changed: export only

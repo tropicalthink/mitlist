@@ -541,6 +541,52 @@ void main() {
       await _end(tester);
     });
 
+    testWidgets('reads what the page only kept', (tester) async {
+      final page = _Page(const FirstListState(
+        lines: ['milk, 2 eggs and bread', 'Tomato', '1 onion, chopped'],
+        ticked: {1},
+        edit: 1,
+      ));
+      await _pump(tester, server: server, inBrowser: true, page: page);
+      List<String> names() => [
+            for (final line in tester.widgetList<ListLine>(
+                find.byType(ListLine, skipOffstage: false)))
+              line.item.name,
+          ];
+      expect(names(), ['milk', 'eggs', 'bread', 'Tomato', 'onion']);
+      expect(ticks(tester), [false, false, false, true, false]);
+
+      // The same thing in other words is the line that is there.
+      page.say(const FirstListState(
+        lines: ['milk, 2 eggs and bread', 'Tomato', '1 onion, chopped', 'eggs'],
+        ticked: {1},
+        focused: true,
+        last: true,
+      ));
+      await tester.pump();
+      expect(names(), ['milk', 'eggs', 'bread', 'Tomato', 'onion']);
+      await _end(tester);
+    });
+
+    testWidgets('a last word from the page takes no letter typed here',
+        (tester) async {
+      final page = _Page(const FirstListState(text: 'Hon', focused: true));
+      await _pump(tester, server: server, inBrowser: true, page: page);
+      page.say(
+          const FirstListState(lines: ['Honey'], focused: true, last: true));
+      expect(typed(tester).text, isEmpty);
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText).first, 'S');
+      // A tap on the page's list, still on top.
+      page.late =
+          const FirstListState(lines: ['Honey'], ticked: {0}, last: true);
+      await page.leave();
+      await tester.pump();
+      expect(typed(tester).text, 'S');
+      expect(ticks(tester), [true]);
+      await _end(tester);
+    });
+
     testWidgets('a look alone still makes nothing', (tester) async {
       final page = _Page(const FirstListState(focused: true));
       final setup =
