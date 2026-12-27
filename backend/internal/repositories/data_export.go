@@ -111,6 +111,9 @@ var householdSections = []exportSection{
 		"chores c WHERE c.group_id = $1", "c.created_at, c.id")},
 	{"chore_completions", arrayOf("to_jsonb(c)", "chore_completions c WHERE c.group_id = $1", "c.completed_at, c.id")},
 	{"chore_thanks", arrayOf("to_jsonb(t) - 'group_id'", "chore_thanks t WHERE t.group_id = $1", "t.created_at, t.assignment_id, t.user_id")},
+	{"cleaning_plans", arrayOf("to_jsonb(p) - 'group_id' || jsonb_build_object('swaps', "+
+		nested("to_jsonb(s) - 'plan_id'", "cleaning_swaps s WHERE s.plan_id = p.id", "s.created_at, s.id")+")",
+		"cleaning_plans p WHERE p.group_id = $1", "p.created_at, p.id")},
 	{"meal_plans", arrayOf("to_jsonb(m)", "meal_plans m WHERE m.group_id = $1", "m.date, m.slot, m.id")},
 	{"recipes", arrayOf(recipeWithParts,
 		"recipes r WHERE "+recipeSharedWithGroup("r", "$1")+" AND r.user_id <> $2", "r.created_at, r.id")},

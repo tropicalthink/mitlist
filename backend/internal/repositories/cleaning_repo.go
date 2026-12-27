@@ -55,6 +55,7 @@ type Cleaning struct {
 // cleaningArea is an area and its turn in the open week.
 type cleaningArea struct {
 	id      uuid.UUID
+	name    string
 	since   time.Time
 	turn    uuid.UUID // uuid.Nil: none, it came into the plan this week
 	status  string
@@ -127,7 +128,7 @@ func readCleaning(ctx context.Context, db DBTX, group string, id, named uuid.UUI
 		},
 		func(ctx context.Context) error {
 			rows, err := db.Query(ctx, `
-				SELECT c.id, c.created_at, `+areaOfPlan+`, t.id, t.status, t.user_id, t.shared_with, t.handed_reason,
+				SELECT c.id, c.name, c.created_at, `+areaOfPlan+`, t.id, t.status, t.user_id, t.shared_with, t.handed_reason,
 					prev.status IS NOT DISTINCT FROM 'skipped', prev.ticks
 				FROM (SELECT * `+plan+`) p
 				JOIN chores c ON c.plan_id = p.id
@@ -148,7 +149,7 @@ func readCleaning(ctx context.Context, db DBTX, group string, id, named uuid.UUI
 				var turn, holder *uuid.UUID
 				var status, reason *string
 				var shared []uuid.UUID
-				if err := rows.Scan(&a.id, &a.since, &in, &turn, &status, &holder, &shared, &reason, &a.left, &a.ticks); err != nil {
+				if err := rows.Scan(&a.id, &a.name, &a.since, &in, &turn, &status, &holder, &shared, &reason, &a.left, &a.ticks); err != nil {
 					return fmt.Errorf("read area: %w", err)
 				}
 				if !in {
@@ -254,6 +255,54 @@ func (c *Cleaning) Tell(parts []models.ChoreSubtask) *models.CleaningPlan {
 		return slices.Compare(a.UserID[:], b.UserID[:])
 	})
 	return &p
+}
+
+// OwnWeek is what somebody has of the plan in one of its weeks: their areas,
+// and the turn at the first of them.
+type OwnWeek struct {
+	Starts     time.Time // midnight in the household's zone
+	Area, Turn uuid.UUID
+	Names      []string
+	Done       bool
+}
+
+// WeeksOf are the weeks that begin in [from, end) in which id has an area,
+// the open one as it was handed out and later ones as they are to be.
+func (c *Cleaning) WeeksOf(id uuid.UUID, from, end time.Time) (weeks []OwnWeek) {
+	if c.Plan == nil || c.stopped {
+		return nil
+	}
+	add := func(on time.Time, holds func(i int) (bool, bool)) {
+		w := OwnWeek{Starts: c.midnight(on), Done: true}
+		if w.Starts.Before(from) || !w.Starts.Before(end) {
+			return
+		}
+		for i, a := range c.areas {
+			mine, done := holds(i)
+			if !mine {
+				continue
+			}
+			if len(w.Names) == 0 {
+				w.Area, w.Turn = a.id, choreschedule.WeekTurn(a.id, on)
+			}
+			w.Names, w.Done = append(w.Names, a.name), w.Done && done
+		}
+		if len(w.Names) > 0 {
+			weeks = append(weeks, w)
+		}
+	}
+	add(c.on, func(i int) (bool, bool) {
+		return slices.Contains(c.areas[i].holders, id), c.areas[i].status == "completed"
+	})
+	s, living, away := c.Schedule(), c.Household.Living(), c.Household.Aways()
+	for ahead := 1; ahead <= 60; ahead++ {
+		week := s.Week(ahead, living, away)
+		if !c.midnight(week.On).Before(end) {
+			break
+		}
+		add(week.On, func(i int) (bool, bool) { return slices.Contains(week.Holders[i], id), false })
+	}
+	return weeks
 }
 
 func cmpString(a, b string) int {

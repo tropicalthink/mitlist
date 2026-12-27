@@ -13,6 +13,9 @@ type messages struct {
 	notificationChoreOverdueBody                 string
 	notificationChoresTodayTitle                 string
 	notificationChoresTodayBody                  string
+	notificationAreaTodayTitle                   string
+	notificationAreaTodayBody                    string
+	notificationChoresAndAreaTodayBody           string
 	notificationListAddedTitle                   string
 	notificationListAddedSeveralTitle            string
 	notificationListUpdatedTitle                 string
@@ -103,6 +106,9 @@ var catalog = map[string]messages{
 		notificationChoreOverdueBody:                 "{choreName} ist überfällig",
 		notificationChoresTodayTitle:                 "Deine Aufgaben heute",
 		notificationChoresTodayBody:                  "{chores}",
+		notificationAreaTodayTitle:                   "Putzplan",
+		notificationAreaTodayBody:                    "Ab heute bei dir: {area}",
+		notificationChoresAndAreaTodayBody:           "{chores}. Ab heute bei dir: {area}",
 		notificationListAddedTitle:                   "{actorName} hat {listName} ergänzt",
 		notificationListAddedSeveralTitle:            "{actorName} und {others, plural, =1{eine weitere Person} other{{others} weitere}} haben {listName} ergänzt",
 		notificationListUpdatedTitle:                 "{listName} aktualisiert",
@@ -191,6 +197,9 @@ var catalog = map[string]messages{
 		notificationChoreOverdueBody:                 "{choreName} is overdue",
 		notificationChoresTodayTitle:                 "Your chores today",
 		notificationChoresTodayBody:                  "{chores}",
+		notificationAreaTodayTitle:                   "Cleaning plan",
+		notificationAreaTodayBody:                    "Yours from today: {area}",
+		notificationChoresAndAreaTodayBody:           "{chores}. Yours from today: {area}",
 		notificationListAddedTitle:                   "{actorName} added to {listName}",
 		notificationListAddedSeveralTitle:            "{actorName} and {others, plural, =1{1 other} other{{others} others}} added to {listName}",
 		notificationListUpdatedTitle:                 "{listName} updated",
@@ -279,6 +288,9 @@ var catalog = map[string]messages{
 		notificationChoreOverdueBody:                 "{choreName} va con retraso",
 		notificationChoresTodayTitle:                 "Tus tareas de hoy",
 		notificationChoresTodayBody:                  "{chores}",
+		notificationAreaTodayTitle:                   "Plan de limpieza",
+		notificationAreaTodayBody:                    "Desde hoy te toca: {area}",
+		notificationChoresAndAreaTodayBody:           "{chores}. Desde hoy te toca: {area}",
 		notificationListAddedTitle:                   "Nuevo en {listName}, de {actorName}",
 		notificationListAddedSeveralTitle:            "Nuevo en {listName}, de {actorName} y {others, plural, =1{otra persona} other{{others} personas más}}",
 		notificationListUpdatedTitle:                 "{listName} actualizada",
@@ -367,6 +379,9 @@ var catalog = map[string]messages{
 		notificationChoreOverdueBody:                 "{choreName} est en retard",
 		notificationChoresTodayTitle:                 "Tes tâches du jour",
 		notificationChoresTodayBody:                  "{chores}",
+		notificationAreaTodayTitle:                   "Planning de ménage",
+		notificationAreaTodayBody:                    "À partir d’aujourd’hui, pour toi : {area}",
+		notificationChoresAndAreaTodayBody:           "{chores}. À partir d’aujourd’hui, pour toi : {area}",
 		notificationListAddedTitle:                   "Nouveau dans {listName}, par {actorName}",
 		notificationListAddedSeveralTitle:            "Nouveau dans {listName}, par {actorName} et {others, plural, =1{une autre personne} other{{others} autres personnes}}",
 		notificationListUpdatedTitle:                 "{listName} mise à jour",
@@ -455,6 +470,9 @@ var catalog = map[string]messages{
 		notificationChoreOverdueBody:                 "{choreName} is te laat",
 		notificationChoresTodayTitle:                 "Je klusjes voor vandaag",
 		notificationChoresTodayBody:                  "{chores}",
+		notificationAreaTodayTitle:                   "Schoonmaakrooster",
+		notificationAreaTodayBody:                    "Vanaf vandaag voor jou: {area}",
+		notificationChoresAndAreaTodayBody:           "{chores}. Vanaf vandaag voor jou: {area}",
 		notificationListAddedTitle:                   "{actorName} vulde {listName} aan",
 		notificationListAddedSeveralTitle:            "{actorName} en {others, plural, =1{nog iemand} other{{others} anderen}} vulden {listName} aan",
 		notificationListUpdatedTitle:                 "{listName} bijgewerkt",

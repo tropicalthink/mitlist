@@ -98,6 +98,24 @@ NotificationText? _textOf(
         );
       }
       break;
+    case 'area_today':
+      final area = value('area_names');
+      if (area != null) {
+        return NotificationText(
+          title: l10n.notificationAreaTodayTitle,
+          body: l10n.notificationAreaTodayBody(area),
+        );
+      }
+      break;
+    case 'chores_today_area':
+      final chores = value('chore_names'), area = value('area_names');
+      if (chores != null && area != null) {
+        return NotificationText(
+          title: l10n.notificationChoresTodayTitle,
+          body: l10n.notificationChoresAndAreaTodayBody(chores, area),
+        );
+      }
+      break;
     case 'chore_overdue':
       final chore = value('chore_name');
       if (chore != null) {

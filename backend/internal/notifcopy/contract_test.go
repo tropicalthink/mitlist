@@ -83,6 +83,7 @@ func TestContractVectors(t *testing.T) {
 var everyTemplate = []string{
 	models.NotificationTemplateChoreDueSoon, models.NotificationTemplateChoreDueToday,
 	models.NotificationTemplateChoreOverdue, models.NotificationTemplateChoresToday,
+	models.NotificationTemplateAreaToday, models.NotificationTemplateChoresAndAreaToday,
 	models.NotificationTemplateListItemsAdded, models.NotificationTemplateExpenseCreated, models.NotificationTemplateRecurringExpenseCreated,
 	models.NotificationTemplateRecurringExpensePaused, models.NotificationTemplateSettlementPaidYou,
 	models.NotificationTemplateSettlementYouPaid, models.NotificationTemplateSettlementConfirmed,

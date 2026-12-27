@@ -4,6 +4,8 @@
 // service_worker.js.
 self.notificationCatalog = {
   "de": {
+    "notificationAreaTodayBody": "Ab heute bei dir: {area}",
+    "notificationAreaTodayTitle": "Putzplan",
     "notificationBillShareBody": "{payerName} zahlt {amount}. Dein Anteil von {share} ist schon im Saldo.",
     "notificationBillTitle": "{expenseName} ist heute fällig",
     "notificationBillYouPayBody": "Du zahlst {amount}. Die {owed} der anderen sind schon im Saldo.",
@@ -13,6 +15,7 @@ self.notificationCatalog = {
     "notificationChoreDueTodayTitle": "Deine Aufgabe heute",
     "notificationChoreOverdueBody": "{choreName} ist überfällig",
     "notificationChoreOverdueTitle": "Aufgabe überfällig",
+    "notificationChoresAndAreaTodayBody": "{chores}. Ab heute bei dir: {area}",
     "notificationChoresTodayBody": "{chores}",
     "notificationChoresTodayTitle": "Deine Aufgaben heute",
     "notificationExpenseCreatedBody": "{actorName} hat {expenseName} in {groupName} hinzugefügt.",
@@ -80,6 +83,8 @@ self.notificationCatalog = {
     "weekStoryTitle": "Deine Woche zu Hause"
   },
   "en": {
+    "notificationAreaTodayBody": "Yours from today: {area}",
+    "notificationAreaTodayTitle": "Cleaning plan",
     "notificationBillShareBody": "{payerName} pays {amount}. Your share of {share} is in the balance.",
     "notificationBillTitle": "{expenseName} is due today",
     "notificationBillYouPayBody": "You pay {amount}. The {owed} from the others is in the balance.",
@@ -89,6 +94,7 @@ self.notificationCatalog = {
     "notificationChoreDueTodayTitle": "Your chore today",
     "notificationChoreOverdueBody": "{choreName} is overdue",
     "notificationChoreOverdueTitle": "Chore overdue",
+    "notificationChoresAndAreaTodayBody": "{chores}. Yours from today: {area}",
     "notificationChoresTodayBody": "{chores}",
     "notificationChoresTodayTitle": "Your chores today",
     "notificationExpenseCreatedBody": "{actorName} added {expenseName} in {groupName}.",
@@ -156,6 +162,8 @@ self.notificationCatalog = {
     "weekStoryTitle": "Your week at home"
   },
   "es": {
+    "notificationAreaTodayBody": "Desde hoy te toca: {area}",
+    "notificationAreaTodayTitle": "Plan de limpieza",
     "notificationBillShareBody": "{payerName} paga {amount}. Tu parte de {share} ya está en el saldo.",
     "notificationBillTitle": "{expenseName} vence hoy",
     "notificationBillYouPayBody": "Tú pagas {amount}. Los {owed} de los demás ya están en el saldo.",
@@ -165,6 +173,7 @@ self.notificationCatalog = {
     "notificationChoreDueTodayTitle": "Tu tarea de hoy",
     "notificationChoreOverdueBody": "{choreName} va con retraso",
     "notificationChoreOverdueTitle": "Tarea atrasada",
+    "notificationChoresAndAreaTodayBody": "{chores}. Desde hoy te toca: {area}",
     "notificationChoresTodayBody": "{chores}",
     "notificationChoresTodayTitle": "Tus tareas de hoy",
     "notificationExpenseCreatedBody": "{actorName} añadió {expenseName} en {groupName}.",
@@ -232,6 +241,8 @@ self.notificationCatalog = {
     "weekStoryTitle": "Tu semana en casa"
   },
   "fr": {
+    "notificationAreaTodayBody": "À partir d’aujourd’hui, pour toi : {area}",
+    "notificationAreaTodayTitle": "Planning de ménage",
     "notificationBillShareBody": "{payerName} paie {amount}. Ta part de {share} est déjà dans le solde.",
     "notificationBillTitle": "À payer aujourd’hui : {expenseName}",
     "notificationBillYouPayBody": "Tu paies {amount}. Les {owed} des autres sont déjà dans le solde.",
@@ -241,6 +252,7 @@ self.notificationCatalog = {
     "notificationChoreDueTodayTitle": "Ta tâche du jour",
     "notificationChoreOverdueBody": "{choreName} est en retard",
     "notificationChoreOverdueTitle": "Tâche en retard",
+    "notificationChoresAndAreaTodayBody": "{chores}. À partir d’aujourd’hui, pour toi : {area}",
     "notificationChoresTodayBody": "{chores}",
     "notificationChoresTodayTitle": "Tes tâches du jour",
     "notificationExpenseCreatedBody": "{actorName} a ajouté {expenseName} dans {groupName}.",
@@ -308,6 +320,8 @@ self.notificationCatalog = {
     "weekStoryTitle": "Ta semaine à la maison"
   },
   "nl": {
+    "notificationAreaTodayBody": "Vanaf vandaag voor jou: {area}",
+    "notificationAreaTodayTitle": "Schoonmaakrooster",
     "notificationBillShareBody": "{payerName} betaalt {amount}. Jouw deel van {share} staat al in het saldo.",
     "notificationBillTitle": "{expenseName} moet vandaag betaald worden",
     "notificationBillYouPayBody": "Jij betaalt {amount}. De {owed} van de anderen staat al in het saldo.",
@@ -317,6 +331,7 @@ self.notificationCatalog = {
     "notificationChoreDueTodayTitle": "Je klusje voor vandaag",
     "notificationChoreOverdueBody": "{choreName} is te laat",
     "notificationChoreOverdueTitle": "Klusje te laat",
+    "notificationChoresAndAreaTodayBody": "{chores}. Vanaf vandaag voor jou: {area}",
     "notificationChoresTodayBody": "{chores}",
     "notificationChoresTodayTitle": "Je klusjes voor vandaag",
     "notificationExpenseCreatedBody": "{actorName} voegde {expenseName} toe in {groupName}.",

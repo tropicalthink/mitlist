@@ -131,6 +131,71 @@
       }
     },
     {
+      "name": "area today",
+      "copy": {
+        "version": 1,
+        "template": "area_today",
+        "params": {
+          "area_names": "Kitchen"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Putzplan",
+          "body": "Ab heute bei dir: Kitchen"
+        },
+        "en": {
+          "title": "Cleaning plan",
+          "body": "Yours from today: Kitchen"
+        },
+        "es": {
+          "title": "Plan de limpieza",
+          "body": "Desde hoy te toca: Kitchen"
+        },
+        "fr": {
+          "title": "Planning de ménage",
+          "body": "À partir d’aujourd’hui, pour toi : Kitchen"
+        },
+        "nl": {
+          "title": "Schoonmaakrooster",
+          "body": "Vanaf vandaag voor jou: Kitchen"
+        }
+      }
+    },
+    {
+      "name": "chores and area today",
+      "copy": {
+        "version": 1,
+        "template": "chores_today_area",
+        "params": {
+          "area_names": "Kitchen, Hall",
+          "chore_names": "Bins, Dishes"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Deine Aufgaben heute",
+          "body": "Bins, Dishes. Ab heute bei dir: Kitchen, Hall"
+        },
+        "en": {
+          "title": "Your chores today",
+          "body": "Bins, Dishes. Yours from today: Kitchen, Hall"
+        },
+        "es": {
+          "title": "Tus tareas de hoy",
+          "body": "Bins, Dishes. Desde hoy te toca: Kitchen, Hall"
+        },
+        "fr": {
+          "title": "Tes tâches du jour",
+          "body": "Bins, Dishes. À partir d’aujourd’hui, pour toi : Kitchen, Hall"
+        },
+        "nl": {
+          "title": "Je klusjes voor vandaag",
+          "body": "Bins, Dishes. Vanaf vandaag voor jou: Kitchen, Hall"
+        }
+      }
+    },
+    {
       "name": "one item added",
       "copy": {
         "version": 1,

@@ -133,6 +133,17 @@ function messagesFor(m, copy, language) {
       if (!chores) return null;
       return [m.notificationChoresTodayTitle, m.notificationChoresTodayBody, { chores }];
     }
+    case 'area_today': {
+      const area = value('area_names');
+      if (!area) return null;
+      return [m.notificationAreaTodayTitle, m.notificationAreaTodayBody, { area }];
+    }
+    case 'chores_today_area': {
+      const chores = value('chore_names');
+      const area = value('area_names');
+      if (!chores || !area) return null;
+      return [m.notificationChoresTodayTitle, m.notificationChoresAndAreaTodayBody, { chores, area }];
+    }
     case 'list_items_added': {
       const list = value('list_name');
       const item = value('last_item_name');

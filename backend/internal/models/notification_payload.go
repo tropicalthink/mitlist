@@ -50,10 +50,15 @@ type NotificationCopy struct {
 }
 
 const (
-	NotificationTemplateChoreDueSoon            = "chore_due_soon"
-	NotificationTemplateChoreDueToday           = "chore_due_today"
-	NotificationTemplateChoresToday             = "chores_today"
-	NotificationTemplateChoreOverdue            = "chore_overdue"
+	NotificationTemplateChoreDueSoon  = "chore_due_soon"
+	NotificationTemplateChoreDueToday = "chore_due_today"
+	NotificationTemplateChoresToday   = "chores_today"
+	NotificationTemplateChoreOverdue  = "chore_overdue"
+	// The morning a cleaning plan swaps (plans/076): the area that is somebody's
+	// from today, alone or with the chores of that day. The latter's name begins
+	// like chores_today, which apps that do not know it open as such.
+	NotificationTemplateAreaToday               = "area_today"
+	NotificationTemplateChoresAndAreaToday      = "chores_today_area"
 	NotificationTemplateListItemsAdded          = "list_items_added"
 	NotificationTemplateExpenseCreated          = "expense_created"
 	NotificationTemplateRecurringExpenseCreated = "recurring_expense_created"

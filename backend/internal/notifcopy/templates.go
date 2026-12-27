@@ -36,6 +36,14 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		if chores := value("chore_names"); chores != "" {
 			return m.notificationChoresTodayTitle, m.notificationChoresTodayBody, map[string]string{"chores": chores}, true
 		}
+	case models.NotificationTemplateAreaToday:
+		if area := value("area_names"); area != "" {
+			return m.notificationAreaTodayTitle, m.notificationAreaTodayBody, map[string]string{"area": area}, true
+		}
+	case models.NotificationTemplateChoresAndAreaToday:
+		if chores, area := value("chore_names"), value("area_names"); chores != "" && area != "" {
+			return m.notificationChoresTodayTitle, m.notificationChoresAndAreaTodayBody, map[string]string{"chores": chores, "area": area}, true
+		}
 	case models.NotificationTemplateListItemsAdded:
 		list, item, itemNames := value("list_name"), value("last_item_name"), value("item_names")
 		n, isCount := count("item_count")

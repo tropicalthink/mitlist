@@ -10070,6 +10070,31 @@
       }
     }
   },
+  "notificationAreaTodayTitle": "Cleaning plan",
+  "@notificationAreaTodayTitle": {
+    "description": "Title of the notification on the morning a cleaning plan swaps"
+  },
+  "notificationAreaTodayBody": "Yours from today: {area}",
+  "@notificationAreaTodayBody": {
+    "description": "Which area of the cleaning plan is the reader’s from today; several are joined by commas",
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationChoresAndAreaTodayBody": "{chores}. Yours from today: {area}",
+  "@notificationChoresAndAreaTodayBody": {
+    "description": "The reader’s chores of today, and which area of the cleaning plan is theirs from today",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
   "aisleVegetables": "Vegetables",
   "@aisleVegetables": {
     "description": "A store aisle with vegetables (shopping trip heading)"

@@ -96,6 +96,13 @@ const (
 	// in Context (YYYY-MM-DD) to DueAt, both included (plans/072 ripples).
 	// Only with include=member_away.
 	ActivityTypeMemberAway ActivityType = "member_away"
+	// The household's cleaning plan (plans/076) [cleaning_plan]: UserID made it,
+	// changed it, stopped it, or had two people change places for a week
+	// (DueAt its first day, TargetUserID the other one). Only with include=cleaning_plan.
+	ActivityTypeCleaningStarted ActivityType = "cleaning_plan_started"
+	ActivityTypeCleaningChanged ActivityType = "cleaning_plan_changed"
+	ActivityTypeCleaningStopped ActivityType = "cleaning_plan_stopped"
+	ActivityTypeCleaningSwapped ActivityType = "cleaning_plan_swapped"
 )
 
 // IsMoney reports whether the line is about the household's money, which a
@@ -125,6 +132,8 @@ const (
 	ActivityIncludeMemberMerge    = "member_merge"
 	// ActivityIncludeAway adds member_away to Household's (plans/072).
 	ActivityIncludeAway = "member_away"
+	// ActivityIncludeCleaning adds the cleaning plan's news (plans/076).
+	ActivityIncludeCleaning = "cleaning_plan"
 	// ActivityIncludeHouseholdOnly keeps the feed to the household's own
 	// news: joins, and what member_left and household ask for. The app's
 	// ripples (plans/072) read it without paging past every list add.
@@ -144,6 +153,8 @@ type ActivityKinds struct {
 	MemberMerge bool
 	// Away adds member_away to Household's.
 	Away bool
+	// Cleaning adds the cleaning plan's news.
+	Cleaning bool
 	// HouseholdOnly leaves out every source but joins, member_left and
 	// household.
 	HouseholdOnly bool
@@ -223,6 +234,8 @@ func ParseActivityIncludes(include string) ActivityIncludes {
 			in.Kinds.MemberMerge = true
 		case ActivityIncludeAway:
 			in.Kinds.Away = true
+		case ActivityIncludeCleaning:
+			in.Kinds.Cleaning = true
 		case ActivityIncludeHouseholdOnly:
 			in.Kinds.HouseholdOnly = true
 		case ActivityIncludeGrouped:
@@ -235,6 +248,7 @@ func ParseActivityIncludes(include string) ActivityIncludes {
 		in.Kinds.ListChecks = false
 		in.Kinds.ChoreTurns = false
 		in.Kinds.Pinwall = false
+		in.Kinds.Cleaning = false
 	}
 	return in
 }

@@ -26,7 +26,9 @@ const choreReminderWindow = 3
 
 // ChoreReminder tells each person, once, on the morning a chore turn of theirs
 // is due, which chores are theirs that day: one push per person and
-// household at the household's MorningHour, listing them all. Runs hourly.
+// household at the household's MorningHour, listing them all. The morning a
+// cleaning plan swaps (plans/076) it says which area is theirs from then on,
+// in the same push. Runs hourly.
 type ChoreReminder struct {
 	repo       choreReminderRepo
 	push       Pusher
@@ -67,6 +69,9 @@ type choreTurn struct {
 	// DayOnly marks a "log when done" turn (track_date_only), due on a day,
 	// stored as that day's household midnight.
 	DayOnly bool
+	// Area marks a turn at an area of a cleaning plan, whose week begins today.
+	// Two may share it: a choreTurn each.
+	Area bool
 }
 
 // choreMorning is one person's reminder in one household: their turns due
@@ -93,8 +98,9 @@ func (r *ChoreReminder) RunAt(now time.Time) {
 		r.log.Error().Err(err).Msg("failed to list pending chore turns")
 		return
 	}
+	claimed := map[uuid.UUID]bool{}
 	for _, m := range choreMornings(turns, now) {
-		if err := r.remind(ctx, m, now); err != nil {
+		if err := r.remind(ctx, m, now, claimed); err != nil {
 			r.log.Error().Err(err).Str("user_id", m.UserID.String()).Msg("failed to send chore reminder")
 		}
 	}
@@ -113,7 +119,7 @@ func choreMornings(turns []choreTurn, now time.Time) []choreMorning {
 		if h < householdtime.MorningHour || h >= householdtime.MorningHour+choreReminderWindow {
 			continue
 		}
-		if !dueBeforeTomorrow(t.DueDate, local) {
+		if !t.Area && !dueBeforeTomorrow(t.DueDate, local) {
 			continue
 		}
 		k := key{t.UserID, t.GroupID}
@@ -137,23 +143,40 @@ func choreMornings(turns []choreTurn, now time.Time) []choreMorning {
 	out := make([]choreMorning, 0, len(order))
 	for _, k := range order {
 		m := byKey[k]
-		sort.SliceStable(m.Turns, func(i, j int) bool { return m.Turns[i].DueDate.Before(m.Turns[j].DueDate) })
+		sort.SliceStable(m.Turns, func(i, j int) bool {
+			a, b := m.Turns[i], m.Turns[j]
+			if a.Area != b.Area {
+				return b.Area
+			}
+			return !a.Area && a.DueDate.Before(b.DueDate)
+		})
 		out = append(out, *m)
 	}
 	return out
 }
 
-func (r *ChoreReminder) remind(ctx context.Context, m choreMorning, now time.Time) error {
-	ids := make([]uuid.UUID, len(m.Turns))
-	for i, t := range m.Turns {
-		ids[i] = t.AssignmentID
+// claimed are the areas this run already told one of the two who share them of.
+func (r *ChoreReminder) remind(ctx context.Context, m choreMorning, now time.Time, claimed map[uuid.UUID]bool) error {
+	ids, won := make([]uuid.UUID, 0, len(m.Turns)), []uuid.UUID(nil)
+	for _, t := range m.Turns {
+		if claimed[t.AssignmentID] {
+			won = append(won, t.AssignmentID)
+		} else {
+			ids = append(ids, t.AssignmentID)
+		}
 	}
-	// Another replica (or an earlier run) may hold some of them.
-	won, err := r.repo.ClaimTurns(ctx, ids)
-	if err != nil {
-		return fmt.Errorf("claim chore turns: %w", err)
+	if len(ids) > 0 {
+		// Another replica (or an earlier run) may hold some of them.
+		mine, err := r.repo.ClaimTurns(ctx, ids)
+		if err != nil {
+			return fmt.Errorf("claim chore turns: %w", err)
+		}
+		won = append(won, mine...)
 	}
 	m.Turns = keepTurns(m.Turns, won)
+	for _, t := range m.Turns {
+		claimed[t.AssignmentID] = claimed[t.AssignmentID] || t.Area
+	}
 	if len(m.Turns) == 0 {
 		return nil
 	}
@@ -232,6 +255,25 @@ func choreMorningCopy(m choreMorning) (string, string, models.NotificationPayloa
 		// A turn moved to another time is reminded again, as a new notification.
 		DedupeKey: "chore-reminder:" + first.AssignmentID.String() + ":" + strconv.FormatInt(first.DueDate.Unix(), 10),
 	}
+	var names, areas []string
+	for _, t := range m.Turns {
+		if t.Area {
+			areas = append(areas, t.ChoreName)
+		} else {
+			names = append(names, t.ChoreName)
+		}
+	}
+	if area := strings.Join(areas, ", "); area != "" {
+		params := map[string]string{"area_names": area}
+		if len(names) == 0 {
+			payload.Copy = models.NewNotificationCopy(models.NotificationTemplateAreaToday, params)
+			return "Cleaning plan", "Yours from today: " + area, payload
+		}
+		chores := strings.Join(names, ", ")
+		params["chore_names"], params["chore_count"] = chores, strconv.Itoa(len(names))
+		payload.Copy = models.NewNotificationCopy(models.NotificationTemplateChoresAndAreaToday, params)
+		return "Your chores today", chores + ". Yours from today: " + area, payload
+	}
 	if len(m.Turns) == 1 {
 		params := map[string]string{"chore_name": first.ChoreName}
 		if m.Late {
@@ -240,10 +282,6 @@ func choreMorningCopy(m choreMorning) (string, string, models.NotificationPayloa
 		}
 		payload.Copy = models.NewNotificationCopy(models.NotificationTemplateChoreDueToday, params)
 		return "Chore due today", first.ChoreName + " is due today", payload
-	}
-	names := make([]string, len(m.Turns))
-	for i, t := range m.Turns {
-		names[i] = t.ChoreName
 	}
 	payload.Copy = models.NewNotificationCopy(models.NotificationTemplateChoresToday, map[string]string{
 		"chore_names": strings.Join(names, ", "),
@@ -258,14 +296,17 @@ type choreReminderRepoImpl struct {
 
 func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]choreTurn, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.id, a.chore_id, a.user_id, c.group_id, c.name, a.due_date, household_time_zone(c.group_id), c.track_date_only
+		SELECT a.id, a.chore_id, who.id, c.group_id, c.name, a.due_date, household_time_zone(c.group_id), c.track_date_only, c.plan_id IS NOT NULL
 		FROM chore_assignments a
 		JOIN chores c ON c.id = a.chore_id
+		CROSS JOIN LATERAL unnest(ARRAY[a.user_id] || a.shared_with) who(id)
 		WHERE a.status = 'pending'
 		  -- A paused chore keeps its turn, but nobody is reminded of it.
 		  AND c.is_active
 		  AND a.due_date IS NOT NULL
-		  AND a.due_date <= $1
+		  -- An area is told of on the day its week begins, not on its last.
+		  AND CASE WHEN c.plan_id IS NULL THEN a.due_date <= $1
+			ELSE a.week_on = (NOW() AT TIME ZONE household_time_zone(c.group_id))::date END
 		  AND a.reminder_sent_at IS NULL
 		  AND (a.reminder_claimed_at IS NULL OR a.reminder_claimed_at < NOW() - INTERVAL '5 minutes')
 		  -- Someone away hears nothing about chores until they are back.
@@ -273,7 +314,7 @@ func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff 
 			SELECT 1
 			FROM member_away ma
 			WHERE ma.group_id = c.group_id
-			  AND ma.user_id = a.user_id
+			  AND ma.user_id = who.id
 			  AND (NOW() AT TIME ZONE household_time_zone(c.group_id))::date BETWEEN ma.starts_on AND ma.ends_on
 		  )
 		ORDER BY a.due_date ASC
@@ -285,7 +326,7 @@ func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff 
 	var turns []choreTurn
 	for rows.Next() {
 		var t choreTurn
-		if err := rows.Scan(&t.AssignmentID, &t.ChoreID, &t.UserID, &t.GroupID, &t.ChoreName, &t.DueDate, &t.TimeZone, &t.DayOnly); err != nil {
+		if err := rows.Scan(&t.AssignmentID, &t.ChoreID, &t.UserID, &t.GroupID, &t.ChoreName, &t.DueDate, &t.TimeZone, &t.DayOnly, &t.Area); err != nil {
 			return nil, fmt.Errorf("scan chore turn: %w", err)
 		}
 		turns = append(turns, t)

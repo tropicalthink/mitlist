@@ -86,7 +86,7 @@ func notificationPath(p models.NotificationPayload) string {
 	case "choreDetail":
 		path = "/chores"
 		// One chore opens its turn; several, the tab that says them all.
-		if p.ID != "" && (p.Copy == nil || p.Copy.Template != models.NotificationTemplateChoresToday) {
+		if p.ID != "" && (p.Copy == nil || !strings.HasPrefix(p.Copy.Template, models.NotificationTemplateChoresToday)) {
 			query.Set("item", p.ID)
 		}
 	case "expenseDetail":

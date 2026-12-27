@@ -309,6 +309,8 @@ func (s *NotificationService) deliver(ctx context.Context, userIDs []uuid.UUID, 
 var whereTemplates = map[string]bool{
 	models.NotificationTemplateChoreDueToday:           true,
 	models.NotificationTemplateChoresToday:             true,
+	models.NotificationTemplateAreaToday:               true,
+	models.NotificationTemplateChoresAndAreaToday:      true,
 	models.NotificationTemplateListItemsAdded:          true,
 	models.NotificationTemplateExpenseCreated:          true,
 	models.NotificationTemplateExpensesCreatedDigest:   true,

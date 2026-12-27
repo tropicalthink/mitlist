@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -404,6 +406,113 @@ func TestCleaning_Changed(t *testing.T) {
 	w.send(t, http.MethodDelete, hall.String(), nil, http.StatusNoContent)
 	w.send(t, http.MethodPatch, w.bathroom.String(), map[string]any{"is_active": false}, http.StatusOK)
 	assert.Len(t, w.read(t).Plan.Areas, 1)
+}
+
+// The morning the plan swaps, everyone hears once what is theirs from then on,
+// both of two who share an area, together with the chores of that day.
+func TestCleaning_TheMorningOfTheSwap(t *testing.T) {
+	w := cleaningWorld{choreTurnsWorld: newChoreTurnsWorld(t), id: uuid.New(), kitchen: uuid.New(), bathroom: uuid.New(), floors: uuid.New(), counters: uuid.New(), stove: uuid.New()}
+	householdAtNine(t, w.group.ID)
+	dishes := w.createChore(t, map[string]any{"name": "Dishes", "frequency": "daily", "assignment_type": "round-robin"})
+	_, err := testDB.Exec(context.Background(), `UPDATE chore_assignments SET due_date = now() WHERE status = 'pending'`)
+	require.NoError(t, err)
+	var today time.Time
+	require.NoError(t, testDB.QueryRow(context.Background(), `SELECT (now() AT TIME ZONE time_zone)::date FROM groups WHERE id = $1`, w.group.ID).Scan(&today))
+	body := w.whole()
+	body["share"], body["areas"] = true, body["areas"].([]map[string]any)[:2]
+	body["week_on"], body["swaps_on"] = today.Format(time.DateOnly), today.AddDate(0, 0, 7).Format(time.DateOnly)
+	w.save(t, body, http.StatusNoContent)
+	got := w.read(t)
+	require.Len(t, append(got.chore(t, w.kitchen).PendingAssignment.SharedWith, got.chore(t, w.bathroom).PendingAssignment.SharedWith...), 1)
+	doer := w.holder(t, dishes)
+
+	said := map[uuid.UUID][]models.NotificationPayload{}
+	for range 2 {
+		jobs.NewChoreReminderWithDispatcher(testDB, dispatchTo(func(user uuid.UUID, p models.NotificationPayload) { said[user] = append(said[user], p) }), logger.New("test")).Run()
+	}
+	for _, user := range []*models.User{w.alice, w.bob, w.carol} {
+		require.Len(t, said[user.ID], 1, user.Email)
+		words := said[user.ID][0].Copy
+		if user.ID == doer {
+			assert.Equal(t, models.NotificationTemplateChoresAndAreaToday, words.Template)
+			assert.Equal(t, "Dishes", words.Params["chore_names"])
+		} else {
+			assert.Equal(t, models.NotificationTemplateAreaToday, words.Template)
+		}
+		assert.NotEmpty(t, words.Params["area_names"])
+	}
+}
+
+type dispatchTo func(uuid.UUID, models.NotificationPayload)
+
+func (d dispatchTo) DispatchToGroup(context.Context, uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	return nil
+}
+
+func (d dispatchTo) DispatchToUsers(_ context.Context, users []uuid.UUID, _ uuid.UUID, _, _, _ string, p models.NotificationPayload) error {
+	for _, id := range users {
+		d(id, p)
+	}
+	return nil
+}
+
+// The calendar has one's own area where its week begins and nobody else's; the
+// feed says who made and changed the plan to an app that asks.
+func TestCleaning_CalendarAndFeed(t *testing.T) {
+	w := newCleaningWorld(t)
+	got := w.read(t)
+	calendar, _ := newCalendarRouter(t)
+	rec := execRequest(t, calendar, http.MethodGet, "/calendar?group_id="+w.group.ID.String()+"&from="+awayDay(-3)+"&to="+awayDay(18), nil, w.tok)
+	requireStatus(t, rec, http.StatusOK)
+	var answer struct {
+		Events []models.CalendarEvent `json:"events"`
+	}
+	parseJSONResponse(t, rec, &answer)
+	require.Len(t, answer.Events, 3, "one line a week")
+	for i, e := range answer.Events {
+		assert.Equal(t, awayDay(-2+7*i), e.Date.UTC().Format(time.DateOnly))
+		assert.Equal(t, w.alice.ID, e.Chore.UserID)
+		require.NotNil(t, e.Chore.CleaningPlanID)
+	}
+	assert.Equal(t, w.alice.ID, got.who(t, answer.Events[0].Chore.ChoreID))
+	assert.Equal(t, w.alice.ID, *got.chore(t, answer.Events[1].Chore.ChoreID).NextAssigneeUserID)
+
+	w.as(w.bob).save(t, map[string]any{"every_weeks": 2}, http.StatusNoContent)
+	w.as(w.bob).save(t, map[string]any{"every_weeks": 4}, http.StatusNoContent)
+	w.as(w.carol).ask(t, http.MethodPut, "/swaps/"+uuid.NewString(), map[string]any{"week_on": awayDay(-2), "a": w.alice.ID, "b": w.carol.ID}, http.StatusNoContent)
+	feed := func(include string) (lines []string) {
+		router, _ := newActivityRouter(t)
+		rec := execRequest(t, router, http.MethodGet, "/activity?limit=20&group_id="+w.group.ID.String()+"&include="+include, nil, w.tok)
+		requireStatus(t, rec, http.StatusOK)
+		var got struct {
+			Events []models.ActivityEvent `json:"events"`
+		}
+		parseJSONResponse(t, rec, &got)
+		for _, e := range got.Events {
+			if e.EntityType == "cleaning_plan" {
+				line := string(e.Type) + " by " + w.name(*e.UserID)
+				if e.TargetUserID != nil {
+					line += " with " + w.name(*e.TargetUserID)
+				}
+				lines = append(lines, line)
+			} else if e.Type != models.ActivityTypeMemberJoined {
+				t.Errorf("unexpected line %s", e.Type)
+			}
+		}
+		return lines
+	}
+	assert.Equal(t, []string{"cleaning_plan_swapped by carol with alice", "cleaning_plan_changed by bob", "cleaning_plan_started by alice"}, feed("household,cleaning_plan"))
+	assert.Empty(t, feed("household"))
+
+	export, err := repositories.NewDataExportRepository(testDB).Export(context.Background(), w.alice.ID, time.Now())
+	require.NoError(t, err)
+	told, err := json.Marshal(export)
+	require.NoError(t, err)
+	assert.Contains(t, string(told), `"cleaning_plans":[{`)
+}
+
+func (w cleaningWorld) name(id uuid.UUID) string {
+	return map[uuid.UUID]string{w.alice.ID: "alice", w.bob.ID: "bob", w.carol.ID: "carol"}[id]
 }
 
 // A chore that says the same rests while the plan runs, and is back when it
