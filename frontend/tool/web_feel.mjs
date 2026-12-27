@@ -21,7 +21,9 @@
 // lowered when the app got better, never raised to let a change through.
 //
 // "a list to write on" is the first list the page draws itself, "usable" the
-// app in its place.
+// app in its place, "until it goes quiet" everything this visit itself was for
+// (the database too), without the other tabs and the copy kept for a visit
+// without a connection.
 //
 // "wait" is what the person waits after the tap until the step is on the
 // screen, "stall" the longest gap between two frames meanwhile, "long" the
@@ -31,6 +33,8 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import os from 'node:os';
@@ -62,9 +66,20 @@ if (engine !== 'chromium' && (cpu !== 1 || args.trace)) {
   process.exit(2);
 }
 const minutes = Number(args.minutes ?? 0);
-// The first visit, in milliseconds also with --slow 1 --cpu 4. Bytes as Chromium
-// takes them; the others get the larger CanvasKit.
-const LIMITS = { writeFromMs: 2000, ...(engine === 'chromium' ? { kbUntilUsable: 3240 } : {}) };
+// The first visit, in milliseconds also with --slow 1 --cpu 4. The bytes are
+// the same in every browser, but only Chromium tells of what a worker fetches.
+// On 2026-12-26 they were 3,220 until usable and 3,742 until quiet.
+const LIMITS = { writeFromMs: 2000, kbUntilUsable: 750, ...(engine === 'chromium' ? { kbUntilQuiet: 2120 } : {}) };
+/// A part of the app that only another tab needs, by the name
+/// tool/finish_web_build.dart gave its file.
+const otherTabs = /\/js\/(?!lists|\S*-lists)(account|ahead|calendar|chores|home|kitchen|money|player|scan|scanner|view|you)[-.]/;
+
+/// What [url] weighs on the line.
+const weightOf = (url) => new Promise((resolve) => (url.startsWith('https') ? https : http)
+  .get(url, { headers: { 'accept-encoding': 'br, gzip' } }, (answer) => {
+    let bytes = 0;
+    answer.on('data', (d) => (bytes += d.length)).on('end', () => resolve(bytes)).on('error', () => resolve(bytes));
+  }).on('error', () => resolve(0)));
 const shots = args.shots;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -188,8 +203,21 @@ async function startChromium() {
     }
     if (m.method === 'Tracing.dataCollected') return void trace.events.push(...m.params.value);
     if (m.method === 'Tracing.tracingComplete') return void trace.done?.();
+    if (m.method === 'Target.attachedToTarget' && m.params.targetInfo.type.endsWith('worker')) return void worker(m.params);
     pages.get(m.sessionId)?.said(m);
   };
+  // The database is fetched by its worker: counted with the page it works for.
+  const worker = async ({ sessionId, targetInfo }) => {
+    const page = [...pages.values()].find((p) => p.context === targetInfo.browserContextId);
+    if (page && targetInfo.type !== 'service_worker') {
+      pages.set(sessionId, { said: (m) => page.said(m, sessionId) });
+      await send('Network.enable', {}, sessionId).catch(() => {});
+      await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sessionId).catch(() => {});
+    }
+    await send('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(() => {});
+  };
+  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true,
+    filter: [{ type: 'shared_worker' }, { exclude: true }] });
   stop = async () => {
     send('Browser.close').catch(() => {});
     await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(5000)]);
@@ -233,6 +261,7 @@ class Page {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     this.s = sessionId;
+    this.context = browserContextId;
     this.bytes = 0;
     this.requests = 0;
     this.asked = new Map();
@@ -242,6 +271,7 @@ class Page {
     pages.set(sessionId, this);
     await this.do('Page.enable');
     await this.do('Network.enable');
+    await this.do('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: [{ type: 'worker' }, { exclude: true }] });
     await this.do('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
     await this.do('Emulation.setTouchEmulationEnabled', { enabled: true });
     await this.do('Emulation.setLocaleOverride', { locale: 'en-US' });
@@ -262,8 +292,10 @@ class Page {
 
   do(method, params) { return send(method, params, this.s); }
 
-  said(m) {
+  /// Of the page, or of the [worker] of that session.
+  said(m, worker = '') {
     const p = m.params;
+    if (p.requestId) p.requestId = worker + p.requestId;
     if (m.method === 'Network.requestWillBeSent') {
       this.requests++;
       this.asked.set(p.requestId, p.request.method + ' ' + p.request.url.replace(base, ''));
@@ -520,11 +552,20 @@ async function visit(what, url, usable) {
   const usableRequests = p.requests;
   // What was on the line until then: from when to when (ms after the first
   // request), how much.
-  const line = [...p.line.values()].map((l) => [l.from, l.to ?? null, l.kb ?? null, l.what]);
+  const onTheLine = () => [...p.line.values()].map((l) => [l.from, l.to ?? null, l.kb ?? null, l.what]);
+  const line = onTheLine();
   p.problems.push(...((await p.js('window.__wrong.splice(0)')) ?? []));
   // What it goes on to fetch once the first screen is idle.
   await sleep(args.slow ? 25000 : 8000);
   const long = ((await p.js('window.__long')) ?? []).map((l) => l[1]);
+  // All that this visit itself was for: not the other tabs, nor the copy for
+  // a visit without a connection, which the service worker fetches. What a
+  // worker is started from, Chromium names without its weight.
+  const lineAfterIdle = onTheLine();
+  const started = [...new Set(lineAfterIdle.filter((l) => l[2] === null && l[3].endsWith('worker.dart.js')).map((l) => l[3].split(' ')[1]))];
+  let kbUntilQuiet = 0;
+  for (const file of started) kbUntilQuiet += (await weightOf(new URL(file, base).href)) / 1024;
+  for (const [, , kb, asked] of lineAfterIdle) if (!otherTabs.test(asked)) kbUntilQuiet += kb ?? 0;
   const fcp = at.paint.find((e) => e[0] === 'first-contentful-paint')?.[1];
   const row = {
     visit: what,
@@ -534,6 +575,7 @@ async function visit(what, url, usable) {
     usableMs: Math.round(at.now),
     kbUntilUsable: Math.round(usableBytes / 1024),
     requestsUntilUsable: usableRequests,
+    kbUntilQuiet: Math.round(kbUntilQuiet),
     kbAfterIdle: Math.round(p.bytes / 1024),
     requestsAfterIdle: p.requests,
     longTasksUntilUsable: at.long.length,
@@ -543,10 +585,11 @@ async function visit(what, url, usable) {
     longTasks: at.long,
     longFrames: at.frames,
     line,
+    lineAfterIdle: lineAfterIdle.slice(line.length),
   };
   console.log(what + ': paint ' + row.paintMs + ' ms' + (row.writeFromMs ? ', a list to write on ' + row.writeFromMs + ' ms' : '') + ', first frame ' + row.firstFrameMs + ' ms, usable ' + row.usableMs +
-    ' ms; ' + row.kbUntilUsable + ' KB in ' + row.requestsUntilUsable + ' requests until then (' + row.kbAfterIdle + ' KB in ' +
-    row.requestsAfterIdle + ' once idle); main thread: ' + row.longTasksUntilUsable + ' tasks over 50 ms, ' +
+    ' ms; ' + row.kbUntilUsable + ' KB in ' + row.requestsUntilUsable + ' requests until then, ' + row.kbUntilQuiet +
+    ' KB until it goes quiet (with the other tabs ' + row.kbAfterIdle + ' KB in ' + row.requestsAfterIdle + ' requests); main thread: ' + row.longTasksUntilUsable + ' tasks over 50 ms, ' +
     row.longMsUntilUsable + ' ms, the longest ' + row.longestMs + ' ms');
   // The line until then: the API's questions and every file over 20 KB.
   if (args.line) {

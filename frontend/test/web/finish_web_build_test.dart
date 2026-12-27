@@ -251,7 +251,7 @@ void main() {
     expect(page(), contains('else page.fetchRest();'));
   });
 
-  test('the page\'s own questions go before the 1.5 MB the app is made of', () {
+  test('the page\'s own questions go before the app\'s files', () {
     build();
     final html = page();
     // A preload in the page itself is asked for before any script has run,
