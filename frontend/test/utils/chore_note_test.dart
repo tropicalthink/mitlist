@@ -231,7 +231,8 @@ void main() {
         'Ana’s away till Friday, so Floors and Oven are with you.',
       ]);
       final far = write([_turn('Floors', handedFrom: 'ana', awayFor: 20)]);
-      expect(read(far).first, 'Ana’s away till Mar 31, so Floors is with you.');
+      expect(read(far).first,
+          'Ana’s away till Mar\u{A0}31, so Floors is with you.');
     });
   });
 

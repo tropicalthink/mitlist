@@ -366,8 +366,8 @@ void main() {
       expect(
         read(_home(['me', 'ana', 'jonas'], areas, weeks: 4), flat),
         [
-          'You’ve got Kitchen until April 5.',
-          'Ana’s got Bathroom. Jonas’s off until April 5.',
+          'You’ve got Kitchen until April\u{A0}5.',
+          'Ana’s got Bathroom. Jonas’s off until April\u{A0}5.',
         ],
       );
       expect(
@@ -614,16 +614,18 @@ void main() {
     expect(
       {for (final l in l10n.keys) l: read(long, flat, lang: l).join(' ')},
       {
-        'en': 'You’ve got Kitchen until April 5. Ana’s got Bathroom. '
-            'Jonas’s off until April 5.',
-        'de': 'Bis 5. April bist du dran: Kitchen. Ana ist dran: Bathroom. '
-            'Jonas hat bis 5. April frei.',
-        'fr': 'Pour toi jusqu’au 5 avril : Kitchen. Pour Ana : Bathroom. '
-            'Jonas est de repos jusqu’au 5 avril.',
-        'es': 'Hasta el 5 de abril te toca: Kitchen. A Ana le toca: Bathroom. '
-            'Jonas descansa hasta el 5 de abril.',
-        'nl': 'Tot en met 5 april voor jou: Kitchen. Voor Ana: Bathroom. '
-            'Jonas is vrij tot en met 5 april.',
+        'en': 'You’ve got Kitchen until April\u{A0}5. Ana’s got Bathroom. '
+            'Jonas’s off until April\u{A0}5.',
+        'de':
+            'Bis 5.\u{A0}April bist du dran: Kitchen. Ana ist dran: Bathroom. '
+                'Jonas hat bis 5.\u{A0}April frei.',
+        'fr': 'Pour toi jusqu’au 5\u{A0}avril : Kitchen. Pour Ana : Bathroom. '
+            'Jonas est de repos jusqu’au 5\u{A0}avril.',
+        'es':
+            'Hasta el 5\u{A0}de abril te toca: Kitchen. A Ana le toca: Bathroom. '
+                'Jonas descansa hasta el 5\u{A0}de abril.',
+        'nl': 'Tot en met 5\u{A0}april voor jou: Kitchen. Voor Ana: Bathroom. '
+            'Jonas is vrij tot en met 5\u{A0}april.',
       },
     );
   });

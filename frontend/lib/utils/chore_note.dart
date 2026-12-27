@@ -806,7 +806,13 @@ List<NotePiece> notePieces(
         ? ('week', '')
         : daysBetween(now, until) < 7
             ? ('day', DateFormat.EEEE(l10n.localeName).format(until))
-            : ('month', DateFormat.MMMMd(l10n.localeName).format(until));
+            : (
+                'month',
+                _together(DateFormat.MMMMd(l10n.localeName).format(until)),
+              );
+
+/// A date whose number does not stand on a line of its own.
+String _together(String date) => date.replaceFirst(' ', '\u{A0}');
 
 String _awayWords(AppLocalizations l10n, NoteSentence sentence, String name,
     String x, DateTime now) {
@@ -815,6 +821,6 @@ String _awayWords(AppLocalizations l10n, NoteSentence sentence, String name,
   return daysBetween(now, until) < 7
       ? l10n.choreNoteAwayDay(
           count, name, DateFormat.EEEE(l10n.localeName).format(until), x)
-      : l10n.choreNoteAwayDate(
-          count, name, DateFormat.MMMd(l10n.localeName).format(until), x);
+      : l10n.choreNoteAwayDate(count, name,
+          _together(DateFormat.MMMd(l10n.localeName).format(until)), x);
 }
