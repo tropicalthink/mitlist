@@ -501,13 +501,13 @@ class _PlanTableState extends State<PlanTable>
       initials: people.initials(id),
       roster: people.names.keys,
       faded: people.former.contains(id),
-      size: mine ? size - 5 : size - 2,
+      size: mine ? size - (tiny ? 3 : 5) : size - 2,
     );
     if (mine) {
       badge = Container(
         width: size + 2,
         height: size + 2,
-        padding: const EdgeInsets.all(2),
+        padding: EdgeInsets.all(tiny ? 1 : 2),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(color: theme.colorScheme.onSurface, width: 1.5),
