@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'first_list_page_stub.dart'
     if (dart.library.js_interop) 'first_list_page_web.dart';
 
+export 'first_list_page_stub.dart'
+    if (dart.library.js_interop) 'first_list_page_web.dart'
+    show openFirstListPage;
+
 /// The first list drawn in HTML before the app was there (web/first_list.js):
 /// the same screen as ColdStartScreen, which takes over from it. Null outside
 /// a browser and wherever the app opens on something else.

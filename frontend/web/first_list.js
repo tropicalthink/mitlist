@@ -95,6 +95,7 @@
     return saved(key) !== null;
   });
   if (changed || matchMedia('(forced-colors: active)').matches) return;
+  page.firstList = true;
 
   // ---- What is on the list -------------------------------------------------
 
@@ -264,7 +265,6 @@
     if (state.lines.length) fetchReader();
     page.sayStuck = stuck;
     if (page.stuck) stuck(page.stuck);
-    page.fetchParts('lists');
   }
 
   function door(text, act) {
@@ -740,6 +740,7 @@
   Promise.all([page.early.providers, page.early.signedOut]).then(function (told) {
     if (!told[0] || !told[1] || done || page.frame) return;
     if (JSON.parse(told[0]).guest_start === true) build();
+    else page.fetchRest();
   });
 
   var CSS = [

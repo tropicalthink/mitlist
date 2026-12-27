@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-import '../l10n/app_localizations.dart';
+import '../l10n/first_words.dart';
 import '../theme/spacing.dart';
 
 /// Something to press that is not a button to look at (a row, a chip, a
@@ -103,7 +103,7 @@ class AppTap extends StatelessWidget {
           : {
               CustomSemanticsAction(
                 label: label ??
-                    AppLocalizations.of(context)?.commonDelete ??
+                    maybeFirstWordsOf(context)?.commonDelete ??
                     'Delete',
               ): remove,
             };

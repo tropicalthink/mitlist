@@ -1,5 +1,5 @@
-import '../restock_service.dart';
-import 'grocery_suggestion_service.dart';
+import '../restock_suggestion.dart';
+import 'grocery_suggestion.dart';
 import 'suggestion_ranking.dart';
 
 export 'suggestion_ranking.dart'

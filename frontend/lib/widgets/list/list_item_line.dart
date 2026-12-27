@@ -13,8 +13,6 @@ import '../../providers/outbox_provider.dart';
 import '../../providers/thread_meals_provider.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/pieces/ink_arrival.dart';
-import '../../moments/pieces/ink_check.dart';
-import '../../moments/pieces/ink_stroke.dart';
 import '../../moments/pieces/ink_strike_text.dart';
 import '../../theme/spacing.dart';
 import '../../utils/list_item_edit.dart';
@@ -24,6 +22,7 @@ import '../attachment_image.dart';
 import '../item_icon.dart';
 import '../spinner.dart';
 import 'list_composer_bar.dart' show RuneLimitFormatter, kMaxItemNameRunes;
+import 'list_line.dart';
 import '../app_input.dart';
 import '../whole_words.dart';
 
@@ -178,40 +177,10 @@ class ListItemLine extends ConsumerWidget {
         errorBuilder: broken);
   }
 
-  /// The character of [text] under [position] when laid out like the
-  /// line's name in [maxWidth].
-  static int caretOffsetAt(
-    BuildContext context,
-    String text,
-    TextStyle? style,
-    Offset position,
-    double maxWidth,
-  ) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: InkStrikeText.linesFor(context),
-      ellipsis: '…',
-    )..layout(maxWidth: maxWidth);
-    final offset = painter.getPositionForOffset(position).offset;
-    painter.dispose();
-    return offset.clamp(0, text.length);
-  }
-
   /// "2 l · 3,00 €" in German: the amount and price, at the end of the
   /// name's row.
-  String? facts({String? locale}) {
-    final quantity = formatQuantity(item.quantity, locale: locale);
-    final amount = item.quantity > 1 || item.unit.isNotEmpty
-        ? (item.unit.isNotEmpty ? '$quantity ${item.unit}' : '$quantity×')
-        : null;
-    final price = item.priceCents != null && item.priceCents! > 0
-        ? formatItemPrice(item.priceCents!, currency, locale: locale)
-        : null;
-    final parts = [amount, price].whereType<String>().toList();
-    return parts.isEmpty ? null : parts.join(' · ');
-  }
+  String? facts({String? locale}) =>
+      ListLine.facts(item, currency, locale: locale);
 
   /// "ripe ones · claimed": the line under the name, when there is one.
   /// [forMeal] is the meal the line was bought for ("for Thursday's
@@ -228,8 +197,7 @@ class ListItemLine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     // Selects this row's flag: every outbox write re-emits the set, and only
     // the row whose flag flipped should redraw.
     final failedToSync = ref
@@ -245,21 +213,15 @@ class ListItemLine extends ConsumerWidget {
         : mealLineMark(meal, l10n,
             locale: Localizations.localeOf(context).toLanguageTag(),
             now: DateTime.now());
-    final nameStyle = theme.textTheme.bodyLarge?.copyWith(height: 1.3);
     final lineInk = ink ?? LineInk.plain(scheme);
-    final detailStyle = theme.textTheme.bodySmall?.copyWith(
-      color: failedToSync ? scheme.error : scheme.onSurfaceVariant,
-      height: 1.3,
-    );
+    final nameStyle = ListLine.nameStyle(context);
+    final detailStyle = ListLine.detailStyle(context, failed: failedToSync);
     // While editing, the details sit in the controls above the keyboard.
     final detailText = failedToSync
         ? l10n.listItemFailedSave
         : editing
             ? null
             : details(l10n, forMeal: forMeal);
-    final factsText = editing
-        ? null
-        : facts(locale: Localizations.maybeLocaleOf(context)?.toString());
     // The receipt that ticked it (plan 072, thread 3): faint, under the
     // name, and it opens the expense.
     final receipt = editing || failedToSync || !(checked ?? item.checked)
@@ -282,9 +244,9 @@ class ListItemLine extends ConsumerWidget {
       contentPadding: EdgeInsets.zero,
     );
 
-    Widget words;
+    Widget? fields;
     if (editing && editController != null) {
-      words = FieldName(
+      fields = FieldName(
           name: l10n.commonName,
           controller: editController!,
           child: TextField(
@@ -302,11 +264,11 @@ class ListItemLine extends ConsumerWidget {
             onSubmitted: (_) => onSubmitEdit?.call(),
           ));
       if (showNoteField && noteController != null) {
-        words = Column(
+        fields = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            words,
+            fields,
             Padding(
               padding: const EdgeInsets.only(top: MitlistSpacing.xs),
               child: FieldName(
@@ -333,230 +295,101 @@ class ListItemLine extends ConsumerWidget {
           ],
         );
       }
-    } else {
-      final struck = checked ?? item.checked;
-      Widget name(TextStyle? style) => InkStrikeText(
-            text: item.name,
-            maxLines: InkStrikeText.linesFor(context),
-            struck: struck,
-            style: style ?? const TextStyle(),
-            color: scheme.onSurface,
-            struckColor: scheme.onSurfaceVariant,
-            hand: lineInk.hand,
-            ink: lineInk.ink,
-            animate: lineInk.animate,
-            speed: lineInk.speed,
-            // The strike follows the tick, as the pen leaves the box.
-            delay: InkStroke.strokeTime(lineInk.speed) * 0.55,
-          );
-      TextStyle? fitting(double room) =>
-          WholeWords.styleFor(context, item.name, nameStyle, maxWidth: room);
-      words = WholeWords.mayShrink(context, item.name)
-          ? LayoutBuilder(
-              builder: (context, constraints) =>
-                  name(fitting(constraints.maxWidth)))
-          : name(nameStyle);
-      if (onEditAt != null) {
-        final shown = words;
-        words = LayoutBuilder(
-          builder: (context, constraints) => GestureDetector(
-            key: ValueKey('item-line-name-${item.id}'),
-            behavior: HitTestBehavior.opaque,
-            // Only a finger needs the caret where it tapped. A screen reader
-            // edits through the whole line's tap, a target of full height,
-            // instead of a second one as tall as the words.
-            excludeFromSemantics: true,
-            onTapUp: (details) => onEditAt!(
-              caretOffsetAt(
-                context,
-                item.name,
-                fitting(constraints.maxWidth),
-                details.localPosition,
-                constraints.maxWidth,
-              ),
-            ),
-            child: shown,
-          ),
-        );
-      }
     }
 
-    // While edited the words are fields with names of their own.
-    Widget said(Widget child) => editing
-        ? child
-        : _LineWords(
-            onMove: onMove,
-            onOpenReceipt: receipt == null ? null : openReceipt,
-            child: child,
-          );
-
-    final line = Padding(
-      // The check brings its own room on the left; amounts end on the page
-      // margin.
-      padding: const EdgeInsets.only(
-          left: MitlistSpacing.sm, right: MitlistSpacing.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          InkCheck(
-            value: checked ?? item.checked,
-            onChanged: onToggle,
-            size: 22,
-            hand: lineInk.hand,
-            ink: lineInk.ink,
-            own: lineInk.own,
-            animate: lineInk.animate,
-            speed: lineInk.speed,
-            semanticLabelOn: l10n.listItemMarkUnchecked(item.name),
-            semanticLabelOff: l10n.listItemMarkChecked(item.name),
-          ),
-          if (showPicture)
-            ItemIcon(
-              canonicalItemId: item.canonicalItemId,
-              name: item.name,
-              category: category,
-              dimmed: checked ?? item.checked,
-            ),
-          Expanded(
-            child: Padding(
-              // The receipt line takes the bottom padding into its tap.
-              padding: receipt == null
-                  ? const EdgeInsets.symmetric(vertical: MitlistSpacing.sm)
-                  : const EdgeInsets.only(top: MitlistSpacing.sm),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  said(Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (factsText == null)
-                        words
-                      else
-                        Row(
-                          children: [
-                            Expanded(child: words),
-                            const SizedBox(width: MitlistSpacing.sm),
-                            // A long amount gives way before the name does.
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.sizeOf(context).width * 0.4,
-                              ),
-                              child: Text(
-                                factsText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: detailStyle,
-                              ),
-                            ),
-                          ],
-                        ),
-                      if (detailText != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            detailText,
-                            maxLines: InkStrikeText.linesFor(context),
-                            overflow: TextOverflow.ellipsis,
-                            style: detailStyle,
-                          ),
-                        ),
-                    ],
-                  )),
-                  if (receipt != null)
-                    AppTap(
-                      key: ValueKey('item-line-receipt-${item.id}'),
-                      hint: l10n.listItemReceiptOpen,
-                      onTap: openReceipt,
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                          top: 2,
-                          bottom: MitlistSpacing.sm,
-                        ),
-                        child: Text(
-                          l10n.listItemTickedByReceipt,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          // Quiet as the details; fainter would fail
-                          // contrast on a ticked line.
-                          style: detailStyle,
-                        ),
-                      ),
-                    ),
-                ],
+    Widget body = ListLine(
+      item: item,
+      onToggle: onToggle,
+      onEdit: onEdit,
+      onEditAt: onEditAt,
+      onRemove: onDelete,
+      focusNode: focusNode,
+      checked: checked,
+      showPicture: showPicture,
+      category: category,
+      currency: currency,
+      ink: lineInk,
+      details: detailText,
+      failed: failedToSync,
+      fields: fields,
+      tapRegionGroupId: tapGroup,
+      around: (words) => _LineWords(
+        onMove: onMove,
+        onOpenReceipt: receipt == null ? null : openReceipt,
+        child: words,
+      ),
+      under: receipt == null
+          ? null
+          : AppTap(
+              key: ValueKey('item-line-receipt-${item.id}'),
+              hint: l10n.listItemReceiptOpen,
+              onTap: openReceipt,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  top: 2,
+                  bottom: MitlistSpacing.sm,
+                ),
+                child: Text(
+                  l10n.listItemTickedByReceipt,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  // Quiet as the details; fainter would fail
+                  // contrast on a ticked line.
+                  style: detailStyle,
+                ),
               ),
             ),
-          ),
-          if (photo != null || photoBytes != null)
-            AppTap(
-              label: photoFailed
-                  ? l10n.listItemRetryPhotoFor(item.name)
-                  : l10n.listItemViewPhotoFor(item.name),
-              onTap: onPhotoTap,
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: ClipRect(
-                    child: SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          _thumbnail(context),
-                          if (photoFailed)
-                            Center(
-                              child: AppIcon(
-                                name: 'exclamationTriangle',
-                                size: 18,
-                                color: scheme.error,
-                              ),
-                            )
-                          else if (photoSending)
-                            const Center(
-                              child: AppSpinner(size: AppSpinnerSize.sm),
+      end: [
+        if (photo != null || photoBytes != null)
+          AppTap(
+            label: photoFailed
+                ? l10n.listItemRetryPhotoFor(item.name)
+                : l10n.listItemViewPhotoFor(item.name),
+            onTap: onPhotoTap,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: ClipRect(
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _thumbnail(context),
+                        if (photoFailed)
+                          Center(
+                            child: AppIcon(
+                              name: 'exclamationTriangle',
+                              size: 18,
+                              color: scheme.error,
                             ),
-                        ],
-                      ),
+                          )
+                        else if (photoSending)
+                          const Center(
+                            child: AppSpinner(size: AppSpinnerSize.sm),
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-          if (failedToSync)
-            Padding(
-              padding: const EdgeInsets.only(left: MitlistSpacing.sm),
-              child: Semantics(
-                label: l10n.listItemFailedSave,
-                child: AppIcon(
-                  name: 'exclamationTriangle',
-                  size: 18,
-                  color: scheme.error,
-                ),
+          ),
+        if (failedToSync)
+          Padding(
+            padding: const EdgeInsets.only(left: MitlistSpacing.sm),
+            child: Semantics(
+              label: l10n.listItemFailedSave,
+              child: AppIcon(
+                name: 'exclamationTriangle',
+                size: 18,
+                color: scheme.error,
               ),
             ),
-        ],
-      ),
-    );
-
-    // Taps anywhere on the line (and on the edit controls sharing its
-    // group) count as inside the field, so reaching for them does not end
-    // the edit first.
-    Widget body = TapRegion(
-      groupId: tapGroup,
-      child: Material(
-        color: editing ? scheme.surfaceContainerLow : Colors.transparent,
-        child: AppTapAround(
-          ink: true,
-          onTap: editing ? null : onEdit,
-          onRemove: editing ? null : onDelete,
-          focusNode: focusNode,
-          child: line,
-        ),
-      ),
+          ),
+      ],
     );
 
     if (onMove case final move?) {

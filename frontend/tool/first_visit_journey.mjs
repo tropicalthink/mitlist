@@ -665,9 +665,10 @@ async function writesThrough(line, pause) {
       if (i > 200) throw new Error('The page drew no list, or its field has no keyboard');
       await sleep(50);
     }
-    line.goOn();
     let through = 0;
-    for (const thing of things) {
+    for (const [i, thing] of things.entries()) {
+      // The app may come from the third on: it takes less than that by now.
+      if (i === 3) line.goOn();
       for (const c of thing) {
         await alex.insert(c);
         await sleep(30);

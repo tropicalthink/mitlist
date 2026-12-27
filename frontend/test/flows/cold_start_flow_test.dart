@@ -12,7 +12,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/app.dart' show AppFrame;
+import 'package:mitlist/app_running.dart' show AppFrame;
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';

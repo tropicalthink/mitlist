@@ -59,13 +59,40 @@ void main() {
     put('scan/ort.wasm.min.js', 'runtime');
     put('assets/assets/models/scan/recognizer.onnx', 'model');
     put('assets/NOTICES', 'licences');
+    // As dart2js writes it: a file per set of parts that use the same code.
+    final parts = {
+      'every language': ['de', 'en', 'es', 'fr', 'nl', 'rest', 'lists'],
+      'two languages': ['es', 'fr'],
+      'first words of de': ['de'],
+      'all words, shared': ['words_de', 'words_en'],
+      'all words of de': ['words_de'],
+      part: ['rest', 'lists'],
+      'db("/sqlite3.wasm")': ['rest'],
+      'a little of two areas': ['lists', 'home'],
+      'much of two areas${' ' * 12000}': ['lists', 'home'],
+      'the lists': ['lists'],
+    };
     put(
         'main.dart.js',
-        '$app;db("/sqlite3.wasm");x={deferredLibraryParts:{de:[],en:[0],es:[],fr:[],nl:[],lists:[0]},'
-            'deferredPartUris:["main.dart.js_1.part.js"]}');
-    put('main.dart.js_1.part.js', part);
+        '$app;x={deferredLibraryParts:{${[
+          for (final name in [
+            for (final l in ['de', 'en', 'es', 'fr', 'nl']) ...[l, 'words_$l'],
+            'rest',
+            'lists',
+            'home',
+          ])
+            '$name:${[
+              for (final (i, users) in parts.values.indexed)
+                if (users.contains(name)) i,
+            ]}',
+        ].join(',')}},deferredPartUris:${jsonEncode([
+              for (var i = 0; i < parts.length; i++) 'main.dart.js_$i.part.js',
+            ])}}');
+    for (final (i, code) in parts.keys.indexed) {
+      put('main.dart.js_$i.part.js', code);
+    }
     // Flutter copies an earlier build's parts out of its cache.
-    put('main.dart.js_9.part.js', 'left over');
+    put('main.dart.js_99.part.js', 'left over');
     put('flutter.js', '');
     put('flutter_bootstrap.js',
         '_flutter.buildConfig={"mainJsPath":"main.dart.js"};\n_flutter.loader.load();');
@@ -126,11 +153,7 @@ void main() {
       expect(File('${web.path}/$file').existsSync(), isTrue, reason: file);
     }
     final app = RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!;
-    final code = File('${web.path}/$app').readAsStringSync();
-    final part = RegExp(r'Uris:\["(.+)"\]').firstMatch(code)![1]!;
-    expect(File('${web.path}/js/$part').readAsStringSync(), 'part one');
-    // The page asks for the list's part itself.
-    expect(html, contains('"lists":["$part"]'));
+    expect(File('${web.path}/$app').existsSync(), isTrue);
     for (final base in ['assetBase', 'canvasKitBaseUrl']) {
       final dir = RegExp('$base: "/([^"]+)/"').firstMatch(html)![1]!;
       expect(Directory('${web.path}/$dir').existsSync(), isTrue);
@@ -157,6 +180,54 @@ void main() {
             utf8.decode(f.readAsBytesSync(), allowMalformed: true) ==
                 'left over'),
         isEmpty);
+  });
+
+  test('the app\'s 250 little files are joined into the few it asks for', () {
+    build();
+    final html = page();
+    final app = File(
+            '${web.path}/${RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!}')
+        .readAsStringSync();
+    // What the first words need in every language comes with the app: a part
+    // that is there is not asked for.
+    expect(app, startsWith('every language\ntwo languages\napp;'));
+    final asked = (jsonDecode(
+                RegExp(r'var PARTS = (\{.*?\});').firstMatch(html)![1]!)
+            as Map<String, Object?>)
+        .map((name, files) => MapEntry(name, (files as List).cast<String>()));
+    String code(String file) =>
+        File('${web.path}/js/$file').readAsStringSync().trim();
+    expect(asked['de']!.map(code), ['first words of de']);
+    expect(asked['en'], isEmpty);
+    // One file for the rest of the app, with the little that areas share.
+    final rest = asked['rest']!.single;
+    final sqlite = RegExp(r'"/(js/sqlite3[^"]+)"').firstMatch(code(rest))![1]!;
+    expect(code(rest).split('\n'), [
+      'all words, shared',
+      'part one',
+      'db("/$sqlite")',
+      'a little of two areas',
+    ]);
+    expect(File('${web.path}/$sqlite').existsSync(), isTrue);
+    expect(asked['words_de']!.map(code),
+        [startsWith('all words, shared'), 'all words of de']);
+    expect(asked['lists'], hasLength(3));
+    expect(asked['lists']!.map(code),
+        [startsWith('all words'), 'much of two areas', 'the lists']);
+    // The app names the same files, in the places it had them.
+    final named = RegExp(r'deferredPartUris:(\[.*?\])').firstMatch(app)![1]!;
+    expect((jsonDecode(named) as List).where((f) => f == ''), hasLength(2));
+    expect((jsonDecode(named) as List).toSet().difference({''}),
+        {for (final files in asked.values) ...files});
+  });
+
+  test('a first visit fetches the rest of the app once the first list stands',
+      () {
+    // invite_page.js asks for it at once, but not where first_list.js draws.
+    build();
+    expect(page(), contains('if (!shared.firstList) fetchRest();'));
+    expect(page(), contains('page.firstList = true;'));
+    expect(page(), contains('else page.fetchRest();'));
   });
 
   test('the page\'s own questions go before the 1.5 MB the app is made of', () {
@@ -200,7 +271,7 @@ void main() {
           reason: path);
     }
     // The first list's page never opens offline: the app does.
-    expect(files.keys.where((path) => path.contains('words')), isEmpty);
+    expect(files.keys.where((path) => path.contains('js/words.')), isEmpty);
     // All the page names, the app, its parts, the database and its worker.
     for (final file in named(page()).where((f) => f.contains('/'))) {
       expect(files, contains('/$file'));
@@ -352,6 +423,7 @@ void main() {
 
   test('a build it does not understand is refused', () {
     put('main.dart.js', 'app;"main.dart.js_1.part.js"');
+    put('sqlite3.wasm', '');
     put('assets/FontManifest.json', '[{"family":"Inter","fonts":[]}]');
     put('canvaskit/canvaskit.js', '');
     expect(() => finishWebBuild(web), throwsStateError);

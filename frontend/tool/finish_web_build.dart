@@ -102,31 +102,34 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   // The parts first: the app names them.
   Directory('$root/js').createSync();
   var main = at('main.dart.js').readAsStringSync();
-  final parts = web
+  final parts = <String, String>{};
+  for (final part in web
       .listSync()
       .whereType<File>()
-      .where((f) => f.path.endsWith('.part.js'))
-      .toList();
-  for (final part in parts) {
+      .where((f) => f.path.endsWith('.part.js'))) {
     final name = part.uri.pathSegments.last;
-    final number = RegExp(r'_(\d+)\.part\.js$').firstMatch(name)![1];
-    final hashed = '$number.${_hash([part])}.js';
     // Flutter copies an earlier build's parts out of its cache.
-    if (!main.contains('"$name"')) {
-      part.deleteSync();
-      continue;
-    }
-    main = main.replaceAll('"$name"', '"$hashed"');
-    part.renameSync('$root/js/$hashed');
-  }
-  if (main.contains('.part.js"')) {
-    throw StateError('main.dart.js names a part that is not there');
+    if (main.contains('"$name"')) parts[name] = part.readAsStringSync();
+    part.deleteSync();
   }
   // The database's own engine goes by its content too. Tabs of an earlier
   // build ask for it at the old address.
   final sqlite = 'js/sqlite3.${_hash([at('sqlite3.wasm')])}.wasm';
   at('sqlite3.wasm').copySync('$root/$sqlite');
-  main = _replaceOnce(main, '"/sqlite3.wasm"', '"/$sqlite"');
+  final database = [
+    for (final MapEntry(key: name, value: code) in parts.entries)
+      if (code.contains('"/sqlite3.wasm"')) name,
+  ].singleOrNull;
+  if (database == null) {
+    throw StateError('expected one part to name "/sqlite3.wasm"');
+  }
+  parts[database] =
+      _replaceOnce(parts[database]!, '"/sqlite3.wasm"', '"/$sqlite"');
+  main = _joinParts(main, parts, (name, code) {
+    final hashed = '$name.${_text(code)}.js';
+    at('js/$hashed').writeAsStringSync(code);
+    return hashed;
+  });
   at('main.dart.js').writeAsStringSync(main);
   // What the first list's page reads lines with, for whoever types before the
   // app is there.
@@ -135,7 +138,11 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   // What draws the app (web_engine/README.md).
   final engine = 'js/engine.${_hash([at('engine.js')])}.js';
   at('engine.js').renameSync('$root/$engine');
-  final early = _partsFor(main, ['de', 'en', 'es', 'fr', 'nl', 'lists']);
+  final early = _partsFor(main, [
+    for (final language in _languages) ...[language, 'words_$language'],
+    'rest',
+    'lists',
+  ]);
   final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
   at('main.dart.js').renameSync('$root/$mainJs');
 
@@ -325,23 +332,93 @@ List<List<Object>> _filesToSave(Directory web) {
   ]..sort((a, b) => (a.first as String).compareTo(b.first as String));
 }
 
-/// The files of [libraries], as dart2js lists them in the app: the page asks
-/// for the ones it knows will be needed while the app itself is on its way.
-Map<String, List<String>> _partsFor(String main, List<String> libraries) {
+const _languages = ['de', 'en', 'es', 'fr', 'nl'];
+
+/// dart2js makes a file for every set of parts that use the same code: 250 of
+/// them, most of a few KB, half of which are always asked for together. So
+/// they are joined ([write] keeps a file and says its name), and the answer is
+/// [main] with their new names:
+///
+/// * what the first words need in every language goes into the app itself;
+/// * everything the rest of the app is made of (lib/first/rest.dart) is one
+///   file, with the small things that a few areas share;
+/// * the others stay as they are: an area's own code, a language's words.
+String _joinParts(
+  String main,
+  Map<String, String> parts,
+  String Function(String name, String code) write,
+) {
+  const small = 10 * 1024;
+  final (libraries, files) = _partsIn(main);
+  final joined = <String, List<int>>{};
+  for (final i in Iterable<int>.generate(files.length)) {
+    final users = [
+      for (final MapEntry(key: name, value: units) in libraries.entries)
+        if (units.contains(i)) name,
+    ];
+    final code = parts[files[i]];
+    if (code == null) throw StateError('${files[i]} is not there');
+    final first = users.where(_languages.contains);
+    final into = first.length > 1
+        ? ''
+        : first.isNotEmpty
+            ? first.single
+            : users.contains('rest') ||
+                    users.length > 1 &&
+                        (code.length < small ||
+                            users.every((u) => u.startsWith('words_')))
+                ? 'rest'
+                : users.join('-');
+    joined.putIfAbsent(into, () => []).add(i);
+  }
+  final names = List.filled(files.length, '');
+  var inApp = '';
+  for (final MapEntry(key: name, value: units) in joined.entries) {
+    final code = [for (final i in units) parts[files[i]]!.trim()].join('\n');
+    if (name.isEmpty) {
+      // A part that is there is not asked for.
+      inApp = '$code\n';
+      continue;
+    }
+    final file = write(name, '$code\n');
+    for (final i in units) {
+      names[i] = file;
+    }
+  }
+  return inApp +
+      main.replaceFirst(_partFiles, 'deferredPartUris:${jsonEncode(names)}');
+}
+
+final _partFiles = RegExp(r'deferredPartUris:\s*(\[[^\]]*\])');
+
+/// The parts of the app as dart2js lists them: which files each one needs.
+(Map<String, List<int>>, List<String>) _partsIn(String main) {
   final parts = RegExp(r'deferredLibraryParts:\s*(\{[^}]*\})').firstMatch(main);
-  final files = RegExp(r'deferredPartUris:\s*(\[[^\]]*\])').firstMatch(main);
+  final files = _partFiles.firstMatch(main);
   if (parts == null || files == null) {
     throw StateError('main.dart.js does not list its parts');
   }
-  final uris = (jsonDecode(files[1]!) as List).cast<String>();
+  return (
+    {
+      for (final part in RegExp(r'[{,]\s*"?(\w+)"?:\s*(\[[0-9,\s]*\])')
+          .allMatches(parts[1]!))
+        part[1]!: (jsonDecode(part[2]!) as List).cast<int>(),
+    },
+    (jsonDecode(files[1]!) as List).cast<String>(),
+  );
+}
+
+/// The files of [libraries]: the page asks for the ones it knows will be
+/// needed while the app itself is on its way.
+Map<String, List<String>> _partsFor(String main, List<String> libraries) {
+  final (parts, files) = _partsIn(main);
   return {
     for (final library in libraries)
-      library: [
-        for (final i in jsonDecode(
-            RegExp('[{,]\\s*$library:\\s*(\\[[0-9,\\s]*\\])')
-                .firstMatch(parts[1]!)![1]!) as List)
-          uris[i as int],
-      ],
+      library: {
+        for (final i in parts[library] ??
+            (throw StateError('the app has no part "$library"')))
+          if (files[i].isNotEmpty) files[i],
+      }.toList(),
   };
 }
 

@@ -58,8 +58,12 @@ class WelcomeScreen extends ConsumerStatefulWidget {
 }
 
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+  /// The first list is on screen already and this page comes around it
+  /// (first/rest.dart).
+  static bool get _stands => ColdStartScreen.standing.currentContext != null;
+
   /// The server has had its moment to answer whether it starts guests.
-  bool _waited = false;
+  bool _waited = _stands;
   Timer? _waitTimer;
 
   /// Someone was signed in on this device and their session is over (they
@@ -67,7 +71,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   /// would sign them in as a new guest by itself, and that wipes what this
   /// device still holds for them, changes not sent yet included. Null until
   /// known; decided once, as the cold start's own guest is no such session.
-  bool? _returning;
+  bool? _returning = _stands ? false : null;
 
   /// The guest who was here until the server ended their session: they have
   /// no account to sign in to, so the page says how they get back in.
@@ -82,7 +86,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     _waitTimer = Timer(const Duration(milliseconds: 1200), () {
       if (mounted) setState(() => _waited = true);
     });
-    unawaited(_readLastSession());
+    if (_returning == null) unawaited(_readLastSession());
   }
 
   Future<void> _readLastSession() async {
@@ -133,7 +137,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         return const NothingToShowYet(child: Scaffold(body: SizedBox.expand()));
       }
       if (guestStart != false && (_returning == false || _startAnew)) {
-        return const ColdStartScreen();
+        return ColdStartScreen();
       }
     }
     // The list drawn in HTML was not the way in after all.

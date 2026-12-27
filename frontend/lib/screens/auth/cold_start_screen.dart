@@ -4,53 +4,37 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../models/auth_models.dart';
+import '../../first/rest.dart';
+import '../../l10n/first_words.dart';
 import '../../models/list_models.dart';
-import '../../providers/auth_provider.dart';
-import '../../providers/grocery_provider.dart'
-    show grocerySuggestionServiceProvider;
-import '../../providers/list_provider.dart'
-    show grocerySeedProvider, listRepositoryProvider;
-import '../../providers/oauth_provider.dart';
-import '../../repositories/list_repository.dart' show ListRepository;
-import '../../services/api_error_mapper.dart' show ApiException;
-import '../../services/canonical_display.dart' show groceryDisplayLang;
-import '../../services/device_time_zone.dart';
-import '../../services/first_home.dart';
+import '../../moments/ink.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
+import '../../services/first_lines.dart';
 import '../../services/first_list_page.dart';
 import '../../services/first_list_words.dart';
-import '../../services/guest_check.dart' show GuestCheckException;
-import '../../services/product_events.dart';
-import '../../services/prompt_budget.dart';
 import '../../services/scan/everyday_groceries.dart';
-import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
-import '../../storage/app_database.dart' show kGlobalGroupId;
-import '../../sheets/join_household_sheet.dart';
+import '../../services/words/display_lang.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/keeps_typing.dart' show movedFieldLosesTyping;
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_line_match.dart';
 import '../../utils/loaded_prefs.dart';
-import '../../moments/ink.dart';
-import '../../moments/line_ink.dart';
-import '../../moments/moment.dart';
-import '../../moments/moment_director.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/list/list_composer_bar.dart';
 import '../../widgets/list/list_guest_doors.dart';
-import '../../widgets/list/list_item_line.dart';
+import '../../widgets/list/list_line.dart';
 import '../../widgets/list/list_title_line.dart';
 import '../../widgets/list/staple_chips.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../utils/silent_failure.dart';
 import '../../widgets/spinner.dart';
+import 'cold_start_draft.dart';
 
 /// A first launch on a server with `guest_start` (D-79): no welcome, slides
 /// or tour. The screen is the household's first list, "Groceries", with the
@@ -61,10 +45,20 @@ import '../../widgets/spinner.dart';
 /// what was typed waits. "Invite code" and "Sign in" sit in the corner, never
 /// in the way.
 ///
+/// This is only the screen and what is on it ([ColdStartDraft]); all that is
+/// made behind it is [ColdStartWork]'s. A browser draws it with a tenth of the
+/// app's code: nothing here may import more (first/rest_of_app.dart), and the
+/// rest, asked for once this can be written on, goes on around it
+/// ([standing]).
+///
 /// In a browser nothing is made for a visit alone ([coldStartWaitsProvider]):
 /// the account, household and list come with the first line added.
 class ColdStartScreen extends ConsumerStatefulWidget {
-  const ColdStartScreen({super.key});
+  ColdStartScreen() : super(key: standing);
+
+  /// The one there is: the app's pages take it over as it stands, with its
+  /// words and the keyboard's focus, when they come after it.
+  static final standing = GlobalKey(debugLabel: 'cold start');
 
   @override
   ConsumerState<ColdStartScreen> createState() => _ColdStartScreenState();
@@ -77,63 +71,33 @@ class ColdStartScreen extends ConsumerStatefulWidget {
 final coldStartWaitsProvider = Provider<bool>((ref) => kIsWeb);
 
 class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
-  /// The add line, which the list takes over as it is.
-  final _addLine = HandedAddLine();
+  final _draft = ColdStartDraft();
+
+  /// Null while the rest of the app has not come.
+  ColdStartWork? _work;
+
+  HandedAddLine get _addLine => _draft.addLine;
   TextEditingController get _composer => _addLine.text;
   FocusNode get _composerFocus => _addLine.focus;
+  List<String> get _lines => _draft.lines;
+  Set<int> get _ticked => _draft.ticked;
+  HouseholdSuggestionEngine get _suggestions => _draft.suggestions;
   final _scroll = ScrollController();
-  final List<String> _lines = [];
-  final Set<int> _ticked = {};
-  bool _offline = false;
+  late final _app = ProviderScope.containerOf(context, listen: false);
 
-  /// The server answers but takes no guest from here: this device cannot
-  /// prove it is a real one (a phone without Google services), or too many
-  /// came from its address. Once may be bad luck; twice in a row the person
-  /// is told, and offered an account.
-  int _refusals = 0;
-  bool _refused = false;
-  bool _handedOff = false;
+  /// The household, or the look for whose browser this is, was wanted before
+  /// the rest of the app was there.
+  bool _begun = false;
+  bool _asked = false;
 
-  // Set once the list exists (see [_syncToList]).
-  ListRepository? _repo;
-  String? _listId;
-  String? _addedBy;
-  Future<void> _writes = Future<void>.value();
-
-  /// The lines not on the list yet are also kept on the device, until the
-  /// hand-over is done.
-  bool _kept = true;
-
-  /// Lines on the list by their place here, and the tick each was saved with.
-  final Map<int, String> _written = {};
-  final Map<int, bool> _writtenTicked = {};
-
-  /// The back arrow was tapped before the household existed: it is answered
-  /// (with Lists) the moment the list is made. A second tap takes it back.
-  bool _backWanted = false;
-
-  /// The app's providers, for a hand-over that outlives this screen.
-  late final ProviderContainer _app;
-
-  /// The line whose words were tapped last: only the real list edits lines,
-  /// so it opens with this one (unless the add line was taken up again).
-  int? _editWanted;
-
-  /// Someone headed for an invite or a sign-in: the list stops making
-  /// itself, so their way in is not overtaken by a guest of its own.
-  bool _paused = false;
-
-  /// The app bar's menu is up.
-  bool _menuOpen = false;
+  /// What was pressed before the pages were there.
+  FirstListAct? _act;
 
   @override
   void initState() {
     super.initState();
-    _app = ProviderScope.containerOf(context, listen: false);
-    ProductEvents.instance.track(
-      ProductEventName.welcomeShown,
-      props: {'path': 'cold_start'},
-    );
+    _draft.addListener(_drawAgain);
+    if (restOfApp case final rest?) _startWork(rest);
     // Drawn in HTML already, and written on: this goes on from there.
     final page = ref.read(firstListPageProvider);
     final there = page?.state;
@@ -155,7 +119,71 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       if (_page case final page?) return page.ready();
       _composerFocus.requestFocus();
       _beginIfWanted();
+      _bringRest();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _draft.locale = Localizations.localeOf(context);
+  }
+
+  void _drawAgain() {
+    if (mounted) setState(() {});
+  }
+
+  void _startWork(RestOfApp rest) {
+    final work = _work = rest.coldStart(_draft, _app);
+    if (_begun) {
+      work.begin();
+    } else if (_asked) {
+      work.lookWhoseBrowser();
+    }
+  }
+
+  /// In a browser the rest of the app comes once this can be written on, and
+  /// is tried for as long as the network is gone.
+  Future<void> _bringRest() async {
+    if (_work != null) return;
+    var wait = const Duration(seconds: 2);
+    while (true) {
+      try {
+        final rest = await loadRest(_draft.locale);
+        if (!mounted) return;
+        unawaited(rest.start());
+        ref.read(restProvider.notifier).state = rest;
+        _startWork(rest);
+        await rest.ready(_app);
+        if (!mounted) return;
+        break;
+      } catch (_) {
+        if (!mounted) return;
+        _draft.update(() => _draft.offline = true);
+      }
+      await Future<void>.delayed(wait);
+      if (!mounted) return;
+      wait = Duration(seconds: math.min(wait.inSeconds * 2, 30));
+    }
+    // An open menu belongs to this page's navigator, and a field a screen
+    // reader types in cannot move.
+    while (_draft.menuOpen ||
+        movedFieldLosesTyping && _composerFocus.hasFocus && _act == null) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      if (!mounted) return;
+    }
+    if (_draft.offline) _draft.update(() => _draft.offline = false);
+    ref.read(pagesProvider.notifier).state = true;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    switch (_act) {
+      case FirstListAct.invite:
+        setState(() => _act = null);
+        await _haveInvite();
+      case FirstListAct.signIn:
+        _signIn();
+      case null:
+    }
   }
 
   /// The HTML page this screen takes over from, while it is still in front.
@@ -168,8 +196,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _ticked
       ..clear()
       ..addAll(there.ticked);
-    _backWanted = there.back;
-    _editWanted = there.edit;
+    _draft
+      ..backWanted = there.back
+      ..editWanted = there.edit;
     _composer.value =
         TextEditingValue(text: there.text, selection: there.selection);
   }
@@ -192,6 +221,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     await page.leave();
     if (!mounted) return;
     _keepLines();
+    unawaited(_bringRest());
     switch (there.act) {
       case FirstListAct.invite:
         await _haveInvite();
@@ -204,34 +234,21 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
 
   /// Lines typed before still need their list, and so does back.
   void _beginIfWanted() {
-    if (_lines.isNotEmpty || _backWanted || !ref.read(coldStartWaitsProvider)) {
+    if (_lines.isNotEmpty ||
+        _draft.backWanted ||
+        !ref.read(coldStartWaitsProvider)) {
       _begin();
     } else {
-      unawaited(_askWhoseBrowser());
+      _asked = true;
+      _work?.lookWhoseBrowser();
     }
   }
-
-  /// The server may only have been slow to say that someone's session is in
-  /// this browser: they get their own list then, not a stranger's empty one.
-  Future<void> _askWhoseBrowser() async {
-    try {
-      final auth = await ref.read(authServiceProviderAsync.future);
-      final back = await auth.whoseBrowser();
-      if (back == null || !mounted) return;
-      _cameBack = back;
-      _begin();
-    } catch (e, st) {
-      reportSilentFailure(e, st);
-    }
-  }
-
-  bool _begun = false;
 
   /// Starts making the account, household and list behind the screen, once.
   void _begin() {
     if (_begun) return;
     _begun = true;
-    unawaited(_run());
+    _work?.begin();
   }
 
   bool get _typingAWord {
@@ -241,13 +258,13 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
 
   void _onComposerText() {
     final words = _typingAWord ? composerQuery(_composer.text) : '';
-    if (words == _suggestedFor) return;
+    if (words == _draft.suggestedFor) return;
     setState(() => _suggestFor(words));
   }
 
   void _suggestFor(String words) {
     // The everyday words answer with the keystroke, as on the list.
-    _suggestedFor = words;
+    _draft.suggestedFor = words;
     _suggestions
       ..beginQuery(words)
       ..setListItemSuggestions(linesLike(_items, words))
@@ -255,34 +272,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _suggestWait?.cancel();
     if (words.length < 2) return;
     _suggestWait = Timer(const Duration(milliseconds: 100),
-        () => unawaited(_suggestRest(words)));
+        () => unawaited(_work?.suggestRest(words) ?? Future<void>.value()));
   }
 
-  /// What fits the words being typed: the list's own engine, handed over to
-  /// it with the rest.
-  final _suggestions = HouseholdSuggestionEngine();
-  String _suggestedFor = '';
   Timer? _suggestWait;
-
-  /// The rarer things, once their names are read.
-  Future<void> _suggestRest(String words) async {
-    try {
-      if (!ref.exists(grocerySeedProvider) ||
-          !ref.read(grocerySeedProvider).hasValue) {
-        return;
-      }
-      final found = await ref.read(grocerySuggestionServiceProvider).suggest(
-            words,
-            kGlobalGroupId,
-            suggestionContext: GrocerySuggestionContext.shoppingList,
-          );
-      if (!mounted || _handedOff || words != _suggestedFor) return;
-      setState(() => _suggestions.setGrocerySuggestions(
-          HouseholdSuggestionSource.catalog, found));
-    } catch (e, st) {
-      reportSilentFailure(e, st);
-    }
-  }
 
   /// A suggestion already here: a ticked one comes back, an open one stays.
   void _picked(HouseholdSuggestion picked) {
@@ -303,7 +296,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   void dispose() {
     _suggestWait?.cancel();
     _composer.removeListener(_onComposerText);
-    _addLine.leave();
+    _draft
+      ..removeListener(_drawAgain)
+      ..dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -311,15 +306,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   Future<void> _restoreLines() async {
     final saved = await ColdStartLines.read();
     // Once the list exists its lines are on it, by their places here.
-    if (!mounted || saved.isEmpty || _listId != null) return;
+    if (!mounted || saved.isEmpty || (_work?.write() ?? false)) return;
     setState(() => _lines.insertAll(0, saved));
     _begin();
   }
-
-  List<String> get _openLines => [
-        for (final (i, line) in _lines.indexed)
-          if (!_ticked.contains(i)) line,
-      ];
 
   void _add() {
     final text = _composer.text.trim();
@@ -373,281 +363,17 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     if (_ticked.contains(at)) {
       _toggle(at);
     } else if (alone) {
-      AppToast.info(
-          context,
-          AppLocalizations.of(context)!
-              .listDetailItemAlreadyOnList(there.name));
+      AppToast.info(context,
+          firstWordsOf(context).listDetailItemAlreadyOnList(there.name));
     }
     return true;
-  }
-
-  /// Makes the guest, the household and the list, retrying with backoff
-  /// while the server cannot be reached. Ends when the list takes over, or
-  /// when the server turns out not to offer a guest start (the welcome page
-  /// then shows the account-first path on its own).
-  Future<void> _run() async {
-    var wait = const Duration(seconds: 2);
-    while (mounted && !_handedOff) {
-      if (_paused) {
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-        continue;
-      }
-      try {
-        final done = await _attempt();
-        if (done) return;
-        // Set aside for an invite or a sign-in, not offline: goes on from
-        // where it got to if they come back.
-        if (_paused) continue;
-      } catch (_) {
-        // Below: offline, or a step failed. Try again in a while.
-      }
-      if (!mounted) return;
-      final refused = _refusals >= 2;
-      if (!_offline || refused != _refused) {
-        setState(() {
-          _offline = true;
-          _refused = refused;
-        });
-      }
-      await Future<void>.delayed(wait);
-      if (!mounted) return;
-      wait = Duration(seconds: math.min(wait.inSeconds * 2, 30));
-      ref.invalidate(serverProvidersAnswerProvider);
-    }
-  }
-
-  /// Who this browser knew after all, in place of a new guest.
-  User? _cameBack;
-
-  static bool _isRefusal(ApiException e) =>
-      e is GuestCheckException ||
-      const {401, 403, 429}.contains(e.cause?.response?.statusCode);
-
-  /// One go at the whole start. True when it is over (handed off, or this
-  /// server keeps the account-first path); false or a throw to retry.
-  Future<bool> _attempt() async {
-    final features = await ref.read(serverFeaturesProvider.future);
-    if (features.guestStart == false) return true;
-    if (features.guestStart == null) {
-      _refusals = 0;
-      return false;
-    }
-    if (!mounted || _paused) return false;
-    final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context);
-    final auth = await ref.read(authServiceProviderAsync.future);
-    // A guest made on an earlier go (its household failed) is reused.
-    String? guestId;
-    if (!await auth.isAuthenticated()) {
-      // A guest_start server takes the language and zone with the guest, so
-      // its notifications and household days are right from the start. A
-      // refusal is retried like being offline: the list stays usable on the
-      // device meanwhile ([_refusals]).
-      try {
-        final made = await auth.createGuest(
-          language: locale.languageCode,
-          // Never held up by the platform: a zone that does not come in a
-          // second is left to the app's later report.
-          timeZone: await deviceTimeZone()
-              .timeout(const Duration(seconds: 1), onTimeout: () => null),
-        );
-        guestId = made.user?.id;
-        if (made.cameBack) _cameBack = made.user;
-        _refusals = 0;
-      } on ApiException catch (e) {
-        _refusals = _isRefusal(e) ? _refusals + 1 : 0;
-        rethrow;
-      }
-    }
-    // Headed for an invite or a sign-in meanwhile: theirs to finish.
-    if (_paused) return false;
-    // From here a launch after a kill finds them signed in, and finishes
-    // writing what was typed ([placeKeptFirstLines]).
-    final owner = guestId ?? auth.cachedMe?.id;
-    if (owner != null) await ColdStartLines.own(owner);
-    // From here on it finishes even when this screen was left meanwhile (the
-    // browser's back, an installed web app's back gesture): the guest
-    // exists, so the app must know it is signed in, or Home and Lists stay
-    // empty until the page is reloaded.
-    _app.read(promptBudgetProvider).markFirstRun();
-    final list = await makeFirstHome(_app.read, l10n, locale: locale);
-    // Not over: closing the invite sheet again takes this list after all (the
-    // next go finds the household and list just made).
-    if (_paused) return false;
-    final addedBy = guestId ?? auth.cachedMe?.id;
-    await _doneTyping(list, addedBy: addedBy);
-    if (_paused) return false;
-    await _handOff(list, addedBy: addedBy);
-    return true;
-  }
-
-  /// The real list takes over. What was typed is written to it first, so it
-  /// opens with the same lines on its first frame (and no undo step for
-  /// them: they were not added there).
-  ///
-  /// Reads and writes go through the app's container, not this screen's
-  /// [ref], so they still land when the screen has been left meanwhile.
-  Future<void> _handOff(ItemList list, {String? addedBy}) async {
-    _handedOff = true;
-    final app = _app;
-    ItemList? shown;
-    var shownItems = const <ListItem>[];
-    var listId = list.id;
-    try {
-      final repo = await _open(list, addedBy: addedBy);
-      // Every write done, those of lines added or ticked meanwhile too, then
-      // the list read as its screen will first draw it.
-      while (true) {
-        final pending = _writes;
-        await pending;
-        final saved = await repo.getListWithItemsOnce(list.id);
-        if (!identical(pending, _writes)) continue;
-        shown = saved.list ?? list;
-        shownItems = saved.items;
-        // Sent already, it may have the server's id by now.
-        listId = repo.resolveListId(listId);
-        break;
-      }
-    } catch (_) {
-      // The list loads itself; lines not written go in through its add line.
-      shown = null;
-    }
-    // From here to the list's first frame nothing waits: what is on this
-    // screen now is what the list shows.
-    final leftOver = [
-      for (final (i, line) in _lines.indexed)
-        if (!_written.containsKey(i) && !_ticked.contains(i)) line,
-    ];
-    _kept = false;
-    unawaited(ColdStartLines.done());
-    if (_cameBack == null) {
-      ProductEvents.instance.track(
-        ProductEventName.signupCompleted,
-        props: {'method': 'guest', 'path': 'cold_start'},
-      );
-    }
-    if (_backWanted || !mounted) {
-      // Back (or away) from the first list goes where the list's own back
-      // goes.
-      app.read(pendingAuthNavigationProvider.notifier).state = '/lists';
-    } else {
-      app.read(coldStartHandoffProvider.notifier).state = ColdStartHandoff(
-        listId: listId,
-        lines: leftOver,
-        itemIds: [
-          for (final id in _written.values) _repo?.resolveItemId(id) ?? id,
-        ],
-        composerText: _composer.text,
-        suggestions: _suggestions,
-        // Without the list to draw it opens with a blank body: no line to
-        // carry over on its first frame.
-        addLine: shown == null ? null : _addLine,
-        editItemId: switch (_written[_editWanted]) {
-          final id? when !_composerFocus.hasFocus =>
-            _repo?.resolveItemId(id) ?? id,
-          _ => null,
-        },
-        list: shown,
-        items: shownItems,
-      );
-      app.read(pendingAuthNavigationProvider.notifier).state =
-          firstListPath(listId);
-    }
-    app.read(isGuestProvider.notifier).state = _cameBack?.isGuest ?? true;
-    app.read(authStateProvider.notifier).state = true;
-  }
-
-  /// The list waits for an open menu, which would stay on top of it with this
-  /// screen's own actions. With a screen reader in a browser it also waits
-  /// until the add line is left, which cannot move while it is in use
-  /// ([movedFieldLosesTyping]). They may type for long, or close the tab right
-  /// after: what they add goes to the list and the server meanwhile.
-  Future<void> _doneTyping(ItemList list, {String? addedBy}) async {
-    Future<void>? sent;
-    // Who has only come back to an empty line loses no typing by going on.
-    bool untouched() =>
-        _cameBack != null && _lines.isEmpty && _composer.text.isEmpty;
-    while (mounted &&
-        !_paused &&
-        !_backWanted &&
-        (_menuOpen ||
-            (movedFieldLosesTyping &&
-                _composerFocus.hasFocus &&
-                !untouched()))) {
-      if (!_menuOpen) {
-        final repo = _repo ?? await _open(list, addedBy: addedBy);
-        if (!identical(sent, _writes)) {
-          final writes = sent = _writes;
-          unawaited(writes
-              .then((_) => repo.drainOutboxOnce())
-              .catchError(reportSilentFailure));
-        }
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-    }
-  }
-
-  /// From here on what is on this screen is written to [list].
-  Future<ListRepository> _open(ItemList list, {String? addedBy}) async {
-    final repo = await _app.read(listRepositoryProvider.future);
-    _repo = repo;
-    _listId = list.id;
-    _addedBy = addedBy;
-    _syncToList();
-    return repo;
-  }
-
-  /// Once the list exists, every line goes straight onto it, in order and
-  /// with its tick, so a line added or ticked while the hand-over runs (or
-  /// in the moment before the list takes over) is never lost. One pass at a
-  /// time, each reading the screen as it is then.
-  void _syncToList() {
-    final repo = _repo, listId = _listId;
-    if (repo == null || listId == null) return;
-    _writes = _writes.then((_) async {
-      await _keepUnwritten();
-      for (var i = 0; i < _lines.length; i++) {
-        final ticked = _ticked.contains(i);
-        try {
-          var id = _written[i];
-          if (id == null) {
-            id = await writeFirstLine(repo, listId, _lines[i],
-                addedBy: _addedBy);
-            if (id == null) continue;
-            _written[i] = id;
-            _writtenTicked[i] = false;
-            await _keepUnwritten();
-          }
-          if (_writtenTicked[i] != ticked) {
-            await repo.updateItemOfflineFirst(
-                listId, id, UpdateListItemRequest(checked: ticked));
-            _writtenTicked[i] = ticked;
-          }
-        } catch (_) {
-          // Left for the list's own add line (see [_handOff]).
-        }
-      }
-    });
-  }
-
-  /// Keeps only what is not on the list yet, so a launch after a kill writes
-  /// each line once.
-  Future<void> _keepUnwritten() async {
-    if (!_kept) return;
-    await ColdStartLines.write([
-      for (final (i, line) in _lines.indexed)
-        if (!_written.containsKey(i) && !_ticked.contains(i)) line,
-    ]);
   }
 
   /// Saves the lines for a later launch until the list exists; after that
   /// they are on it.
   void _keepLines() {
-    if (_repo != null) {
-      _syncToList();
-    } else {
-      unawaited(ColdStartLines.write(_openLines));
-    }
+    if (_work?.write() ?? false) return;
+    unawaited(ColdStartLines.write(_draft.openLines));
   }
 
   /// Lines Check all ticked: they land without motion.
@@ -669,15 +395,15 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   }
 
   void _edit(int i) {
-    _editWanted = i;
+    _draft.editWanted = i;
     _composerFocus.unfocus();
   }
 
   void _back() {
     MomentDirector.of(context).touch();
-    setState(() => _backWanted = !_backWanted);
+    setState(() => _draft.backWanted = !_draft.backWanted);
     // Lists, where back goes, needs the household.
-    if (_backWanted) _begin();
+    if (_draft.backWanted) _begin();
   }
 
   void _checkAll() {
@@ -692,68 +418,36 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   }
 
   void _clear() {
-    final repo = _repo, listId = _listId;
-    if (repo != null && listId != null) {
-      // Already on the list: cleared there too.
-      final ids = _written.values.toList();
-      _written.clear();
-      _writtenTicked.clear();
-      _writes = _writes.then((_) async {
-        for (final id in ids) {
-          try {
-            await repo.deleteItemOfflineFirst(listId, id);
-          } catch (e, st) {
-            reportSilentFailure(e, st);
-          }
-        }
-      });
-    }
+    _work?.clear();
     setState(() {
       _lines.clear();
       _ticked.clear();
-      _editWanted = null;
+      _draft.editWanted = null;
     });
     unawaited(ColdStartLines.write(const []));
   }
 
+  /// Both open a page: before there are any, the button waits with a spinner.
   Future<void> _haveInvite() async {
-    setState(() => _paused = true);
-    await JoinHouseholdSheet.show(context, signedIn: false);
-    if (!mounted) return;
-    // Back without a code: the list goes on making itself. With one, the app
-    // is already on its way to the invite (this screen is only not gone yet).
-    final headed = GoRouter.of(context).routeInformationProvider.value.uri;
-    if (headed.path == '/welcome' &&
-        !headed.queryParameters.containsKey('invite')) {
-      setState(() => _paused = false);
-    } else {
-      unawaited(ColdStartLines.disown());
+    if (!ref.read(pagesProvider)) {
+      return setState(() => _act = FirstListAct.invite);
     }
+    await _work?.haveInvite(context);
   }
 
-  void _signIn() => _leaveFor('login');
-
-  /// An account keeps the list: onboarding puts the lines on its first one.
-  /// Without passwords a new account is made by Google or Apple, on the
-  /// sign-in page.
-  void _createAccount() {
-    final password =
-        ref.read(oauthProvidersProvider).valueOrNull?.password ?? true;
-    _leaveFor(password ? 'signup' : 'login');
-  }
-
-  void _leaveFor(String page) {
-    setState(() => _paused = true);
-    unawaited(ColdStartLines.disown());
-    context.goNamed(page);
+  void _signIn() {
+    if (!ref.read(pagesProvider)) {
+      return setState(() => _act = FirstListAct.signIn);
+    }
+    _work?.signIn(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = firstWordsOf(context);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final open = _openLines;
+    final open = _draft.openLines;
     // As the list's own bar decides, with room for its undo arrow.
     final doorsFit = ListGuestDoors.fit(
       context,
@@ -767,7 +461,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         leading: IconButton(
           key: const ValueKey('cold-start-back'),
           // Held until the household exists, then answered with Lists.
-          icon: _backWanted
+          icon: _draft.backWanted
               ? const SizedBox.square(
                   dimension: 18,
                   child: AppSpinner(size: AppSpinnerSize.sm),
@@ -789,15 +483,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
               keyPrefix: 'cold-start',
               onInvite: _haveInvite,
               onSignIn: _signIn,
+              waiting: _act,
             ),
           PopupMenuButton<String>(
-            onOpened: () => _menuOpen = true,
-            onCanceled: () => _menuOpen = false,
+            onOpened: () => _draft.menuOpen = true,
+            onCanceled: () => _draft.menuOpen = false,
             key: const ValueKey('cold-start-menu'),
             icon: const AppIcon(name: 'ellipsisVertical'),
             tooltip: l10n.listOptionsTooltip,
             onSelected: (value) {
-              _menuOpen = false;
+              _draft.menuOpen = false;
               switch (value) {
                 case 'have_invite':
                   unawaited(_haveInvite());
@@ -900,7 +595,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                             const EdgeInsets.only(bottom: MitlistSpacing.xxl),
                         children: [
                           for (var i = 0; i < _lines.length; i++)
-                            ListItemLine(
+                            ListLine(
                               key: ValueKey('cold-start-line-$i'),
                               item: firstListItem(_lines, _ticked, i),
                               showPicture: true,
@@ -921,7 +616,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                   ),
                   // The bar at the top says it too: with the keyboard up on a
                   // small phone the list needs the room more.
-                  if (_offline &&
+                  if (_draft.offline &&
                       constraints.maxHeight >= kStapleChipsRoom * 1.5)
                     SafeArea(
                       top: false,
@@ -931,10 +626,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              _refused
+                              _draft.refused
                                   ? l10n.coldStartRefused
                                   : l10n.coldStartOffline,
-                              key: ValueKey(_refused
+                              key: ValueKey(_draft.refused
                                   ? 'cold-start-refused'
                                   : 'cold-start-offline'),
                               textAlign: TextAlign.center,
@@ -942,13 +637,13 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                                 color: scheme.onSurfaceVariant,
                               ),
                             ),
-                            if (_refused) ...[
+                            if (_draft.refused) ...[
                               const SizedBox(height: MitlistSpacing.sm),
                               AppButton(
                                 key: const ValueKey('cold-start-account'),
                                 text: l10n.authSignupCreateAccount,
                                 variant: AppButtonVariant.outline,
-                                onPressed: _createAccount,
+                                onPressed: () => _work?.createAccount(context),
                               ),
                             ],
                           ],

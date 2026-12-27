@@ -23,7 +23,7 @@ import 'package:mitlist/services/first_list_page.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/guest_check.dart';
 import 'package:mitlist/utils/loaded_prefs.dart';
-import 'package:mitlist/widgets/list/list_item_line.dart';
+import 'package:mitlist/widgets/list/list_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A device with no account yet: [createGuest] waits for the test.
@@ -445,7 +445,7 @@ void main() {
       final line = find.byKey(const ValueKey('cold-start-line-0'));
       expect(find.descendant(of: line, matching: find.text('Milk')),
           findsOneWidget);
-      expect(tester.widget<ListItemLine>(line).item.quantity, 2);
+      expect(tester.widget<ListLine>(line).item.quantity, 2);
       await _end(tester);
     });
 
@@ -456,7 +456,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump(const Duration(milliseconds: 300));
       ListItem line(int i) => tester
-          .widget<ListItemLine>(find.byKey(ValueKey('cold-start-line-$i')))
+          .widget<ListLine>(find.byKey(ValueKey('cold-start-line-$i')))
           .item;
       expect(line(0).name.toLowerCase(), 'kartoffeln');
       await type(tester, '2 fromage');
@@ -486,8 +486,7 @@ void main() {
         _composer(tester).controller.value;
 
     List<bool> ticks(WidgetTester tester) => [
-          for (final line
-              in tester.widgetList<ListItemLine>(find.byType(ListItemLine)))
+          for (final line in tester.widgetList<ListLine>(find.byType(ListLine)))
             line.item.checked,
         ];
 
@@ -500,7 +499,7 @@ void main() {
           await _pump(tester, server: server, inBrowser: true, page: page);
 
       // The same behind it, without taking the keyboard from it.
-      expect(find.byType(ListItemLine), findsNWidgets(2));
+      expect(find.byType(ListLine), findsNWidgets(2));
       expect(ticks(tester), [true, false]);
       expect(page.isReady, isTrue);
       expect(_composer(tester).focusNode.hasFocus, isFalse);
@@ -510,7 +509,7 @@ void main() {
       page.say(const FirstListState(
           lines: ['Milk', '2 kg potatoes', 'Eggs'], text: 'tom'));
       await tester.pump();
-      expect(find.byType(ListItemLine), findsNWidgets(3));
+      expect(find.byType(ListLine), findsNWidgets(3));
       expect(ticks(tester), [false, false, false]);
       expect(find.text('Tomatoes'), findsOneWidget);
       expect(page.left, 0);
@@ -629,7 +628,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       expect(find.byKey(const ValueKey('staple-Bread')), findsNothing);
-      final line = find.widgetWithText(ListItemLine, word);
+      final line = find.widgetWithText(ListLine, word);
       expect(line, findsOneWidget);
       expect(tester.getBottomLeft(line).dy, lessThan(168));
     }

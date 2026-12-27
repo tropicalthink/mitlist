@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
+import '../l10n/first_words.dart';
 import '../moments/moment_director.dart';
 import '../theme/animations.dart';
 import '../theme/colors.dart';
@@ -84,7 +84,7 @@ class AppToast {
     required VoidCallback onUndo,
     bool haptic = true,
   }) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = firstWordsOf(context);
     _show(
       context,
       message,

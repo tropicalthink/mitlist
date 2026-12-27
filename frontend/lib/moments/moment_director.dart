@@ -6,8 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../providers/external_calendar_provider.dart'
-    show currentUserIdProvider;
+import '../first/rest.dart';
 import '../services/prompt_budget.dart';
 import '../utils/haptics.dart';
 import 'ink_shaders.dart';
@@ -250,6 +249,6 @@ class MomentDirector {
 final momentDirectorProvider = Provider<MomentDirector>((ref) {
   return MomentDirector(
     prompts: ref.read(promptBudgetProvider),
-    userId: () => ref.read(currentUserIdProvider).valueOrNull,
+    userId: () => ref.read(restProvider)?.userId(ref),
   );
 });

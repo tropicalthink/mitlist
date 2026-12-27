@@ -10,6 +10,11 @@ import 'package:mitlist/l10n/web/language_es.dart' as es;
 import 'package:mitlist/l10n/web/language_fr.dart' as fr;
 import 'package:mitlist/l10n/web/language_nl.dart' as nl;
 import 'package:mitlist/l10n/web/web_language.dart';
+import 'package:mitlist/l10n/web/words_de.dart' as words_de;
+import 'package:mitlist/l10n/web/words_en.dart' as words_en;
+import 'package:mitlist/l10n/web/words_es.dart' as words_es;
+import 'package:mitlist/l10n/web/words_fr.dart' as words_fr;
+import 'package:mitlist/l10n/web/words_nl.dart' as words_nl;
 
 /// A browser loads one language file instead of flutter_localizations' tables
 /// (lib/l10n/app_language.dart). What it says has to be the same.
@@ -90,6 +95,18 @@ void main() {
         {for (final l in AppLocalizations.supportedLocales) l.languageCode});
   });
 
+  test('its words come in a file of their own', () {
+    expect({
+      'de': words_de.words.localeName,
+      'en': words_en.words.localeName,
+      'es': words_es.words.localeName,
+      'fr': words_fr.words.localeName,
+      'nl': words_nl.words.localeName,
+    }, {
+      for (final code in web.keys) code: code
+    });
+  });
+
   for (final MapEntry(key: code, value: language) in web.entries) {
     test('$code says in a browser what it says on a phone', () {
       final l = language();
@@ -98,7 +115,6 @@ void main() {
         ...cupertinoSays(l.cupertino),
         ...intlSays(code),
       ], flutterSays[code]);
-      expect(l.app.localeName, code);
       expect(l.widgets.textDirection, TextDirection.ltr);
     });
   }

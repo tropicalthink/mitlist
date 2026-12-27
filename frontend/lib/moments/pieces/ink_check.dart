@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/first_words.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_tap.dart';
@@ -86,7 +86,7 @@ class _InkCheckState extends State<InkCheck> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = firstWordsOf(context);
     final scheme = Theme.of(context).colorScheme;
     final interactive = widget.onChanged != null;
     final label = widget.value

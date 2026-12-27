@@ -143,7 +143,7 @@
   // of one after another once it runs.
   var PARTS = {};
   function fetchParts(of) {
-    (PARTS[of] || []).forEach(function (file) {
+    (PARTS[of] || []).splice(0).forEach(function (file) {
       var link = el('link');
       link.rel = 'preload';
       link.as = 'script';
@@ -153,7 +153,16 @@
   }
   // The page's own questions go first (tool/finish_web_build.dart).
   var filesAsked = window.mitlistFiles ? mitlistFiles.asked : Promise.resolve();
-  filesAsked.then(function () { fetchParts(language); });
+  filesAsked.then(function () {
+    fetchParts(language);
+    // The first list is drawn without them and gets them once it stands
+    // (lib/first/rest.dart); any other screen waits for them.
+    if (!shared.firstList) fetchRest();
+  });
+  function fetchRest() {
+    fetchParts('rest');
+    fetchParts('words_' + language);
+  }
 
   // The app could not be fetched, or not all of it: say so instead of showing
   // the name for ever. Loading the page again gets what is missing; the rest
@@ -314,7 +323,7 @@
   // one. It sets sayStuck while it is up.
   var shared = window.mitlistPage = {
     el: el, saved: saved, language: language, early: early,
-    fetchParts: fetchParts, filesAsked: filesAsked, cover: cover, uncover: uncover,
+    fetchRest: fetchRest, filesAsked: filesAsked, cover: cover, uncover: uncover,
     keepBehind: keepAppBehind, retry: words.retry, mobile: mobile,
     sayStuck: null,
     // It did not start; null while it may.

@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_language.dart';
+import 'package:mitlist/l10n/first/first_words_of_app.dart';
 import 'package:mitlist/moments/ink.dart';
 import 'package:mitlist/moments/pen.dart';
 import 'package:mitlist/services/first_home.dart';
@@ -63,9 +64,10 @@ void main() {
       final staples =
           jsonDecode(RegExp(r'staples: (\[.*?\])').firstMatch(block)![1]!);
       final l10n = appLocalizationsFor(Locale(language));
-      expect(staples, stapleWords(l10n));
-      expect([for (final word in stapleWords(l10n)) _picture(word)],
-          jsonDecode(RegExp(r'STAPLES = (\[.*?\]);').firstMatch(script)![1]!),
+      expect(staples, stapleWords(FirstWordsOfApp(l10n)));
+      expect([
+        for (final word in stapleWords(FirstWordsOfApp(l10n))) _picture(word)
+      ], jsonDecode(RegExp(r'STAPLES = (\[.*?\]);').firstMatch(script)![1]!),
           reason: 'the staples\' pictures');
     });
   }

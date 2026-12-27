@@ -58,6 +58,7 @@ import '../../widgets/list/list_scan_launcher.dart';
 import '../../widgets/list/list_settle_collapse.dart';
 import '../../widgets/list/running_low_lines.dart';
 import '../../l10n/app_localizations.dart';
+import '../../l10n/first_words.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/household_tab_title.dart'
     show householdNameUnderTitleProvider;
@@ -2259,7 +2260,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 // where the first screen had them.
                 if (guestDoors == _GuestDoors.inBar)
                   ...ListGuestDoors.buttons(
-                    l10n,
+                    firstWordsOf(context),
                     keyPrefix: 'list',
                     onInvite: () => unawaited(_haveInvite()),
                     onSignIn: () => unawaited(_signInInstead()),

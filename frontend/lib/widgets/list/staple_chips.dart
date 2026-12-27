@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/first_words.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../chip.dart';
@@ -11,7 +11,7 @@ import '../item_icon.dart';
 /// shopping lists only, D-51). The catalog has no ranking of first-week
 /// staples a household has not bought yet, so these are the words
 /// themselves.
-List<String> stapleWords(AppLocalizations l10n) => [
+List<String> stapleWords(FirstWords l10n) => [
       l10n.stapleMilk,
       l10n.stapleBread,
       l10n.stapleEggs,
@@ -30,7 +30,7 @@ const kStapleChipsRoom = 150.0;
 
 /// The first [kStapleChipCount] [stapleWords] not already on the list
 /// ([onList], compared without case).
-List<String> staplesToOffer(AppLocalizations l10n, Set<String> onList) => [
+List<String> staplesToOffer(FirstWords l10n, Set<String> onList) => [
       for (final w in stapleWords(l10n))
         if (!onList.contains(w.toLowerCase())) w,
     ].take(kStapleChipCount).toList();
@@ -66,7 +66,7 @@ class _StapleChipsState extends State<StapleChips> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = firstWordsOf(context);
     final words = staplesToOffer(l10n, widget.onList);
     _first ??= words.toSet();
     if (words.isEmpty) return const SizedBox.shrink();
