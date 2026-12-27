@@ -96,6 +96,10 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     case 'deleteChoreSubtask':
     case 'orderChoreSubtasks':
     case 'thankChore':
+    case 'saveCleaningPlan':
+    case 'stopCleaningPlan':
+    case 'swapCleaningWeek':
+    case 'undoCleaningSwap':
       return OutboxOpDomain.chores;
     case 'createRecipe':
     case 'updateRecipe':
@@ -215,10 +219,11 @@ String outboxOpLabel(
     'updateChore' || 'answerChoreOffer' => l10n.outboxOpUpdateChore,
     'deleteChore' => l10n.outboxOpDeleteChore,
     'createChoreSubtask' => l10n.outboxOpAddSubtask,
-    'updateChoreSubtask' ||
-    'orderChoreSubtasks' =>
-      l10n.outboxOpUpdateSubtask,
+    'updateChoreSubtask' || 'orderChoreSubtasks' => l10n.outboxOpUpdateSubtask,
     'thankChore' => l10n.outboxOpThankForChore,
+    'saveCleaningPlan' => l10n.outboxOpSaveCleaningPlan,
+    'stopCleaningPlan' => l10n.outboxOpStopCleaningPlan,
+    'swapCleaningWeek' || 'undoCleaningSwap' => l10n.outboxOpSwapCleaningWeek,
     'deleteChoreSubtask' => l10n.outboxOpDeleteSubtask,
     'createPinwallPost' => l10n.sheetFailedChangesOpCreatePinwallPost,
     'deletePinwallPost' => l10n.sheetFailedChangesOpDeletePinwallPost,

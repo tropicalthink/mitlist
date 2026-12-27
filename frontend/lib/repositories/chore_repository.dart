@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:uuid/uuid.dart';
 
 import '../models/chore_models.dart';
+import '../models/cleaning_models.dart';
 import '../services/api_error_mapper.dart';
 import '../services/chore_service.dart';
 import '../services/product_events.dart';
@@ -15,6 +16,7 @@ import '../services/sse_service.dart';
 import '../storage/app_database.dart';
 import '../utils/calendar_days.dart';
 import '../utils/chore_next_due.dart';
+import '../utils/cleaning_entries.dart';
 import '../utils/coalesced_refresh.dart';
 import 'list_repository.dart';
 import 'outbox_drainer.dart';
@@ -78,10 +80,21 @@ class ChoreRepository {
 
   static const _thanksOpType = 'thankChore';
 
+  /// Changes of the household's cleaning plan (plans/076), whose areas are
+  /// chores; the plan is the entity of each, so they go out in their order.
+  static const _savePlanOpType = 'saveCleaningPlan';
+  static const List<String> _planOpTypes = [
+    _savePlanOpType,
+    'stopCleaningPlan',
+    'swapCleaningWeek',
+    'undoCleaningSwap',
+  ];
+
   /// Everything queued here that a household's chores show.
   static const List<String> _shownOpTypes = [
     ..._choreOpTypes,
     ..._subtaskOpTypes,
+    ..._planOpTypes,
     _thanksOpType,
   ];
 
@@ -270,7 +283,10 @@ class ChoreRepository {
     for (final op in ops) {
       final payload = _decodePayload(op.payloadJson);
       if (payload == null) continue;
-      if (op.type == 'createChore' && payload['groupId'] != groupId) continue;
+      if ((op.type == 'createChore' || _planOpTypes.contains(op.type)) &&
+          payload['groupId'] != groupId) {
+        continue;
+      }
       if (op.type == _widgetOpType && !_isWidgetDone(op, payload)) continue;
       // Refused, a change waits in the sync sheet; the chore shows as the
       // server holds it.
@@ -961,7 +977,7 @@ class ChoreRepository {
       } catch (_) {
         entries = <dynamic>[];
       }
-      if (!patch(entries)) return;
+      if (!patch(_ofThisWeek(entries))) return;
       await _db.upsertCurrentChores(
         groupId: groupId,
         choresJson: jsonEncode(entries),
@@ -987,6 +1003,18 @@ class ChoreRepository {
       entries.add(_encodeCurrentChore(_localChore(localId, req,
           startsWith: payload['startsWith'] as String?)));
       return true;
+    }
+
+    if (_planOpTypes.contains(type)) {
+      final plan = payload['planId'], swap = payload['swap'];
+      final now = DateTime.now();
+      return switch (type) {
+        _savePlanOpType => saveCleaningEntries(entries, payload, now),
+        'stopCleaningPlan' => stopCleaningEntries(entries, plan, now),
+        _ when swap is Map => swapCleaningEntries(entries, plan, swap,
+            undo: type == 'undoCleaningSwap'),
+        _ => false,
+      };
     }
 
     final choreId = payload['choreId'];
@@ -1653,6 +1681,100 @@ class ChoreRepository {
   }
 
   // ---------------------------------------------------------------------------
+  // The cleaning plan
+  // ---------------------------------------------------------------------------
+
+  /// Makes the household's cleaning plan [planId] or changes it: [request] as
+  /// the server takes it, and in [show] what the server knows by itself (who
+  /// is away, when the week ends there).
+  Future<void> saveCleaningPlan(
+    String groupId,
+    String planId,
+    Map<String, dynamic> request, {
+    Map<String, dynamic> show = const {},
+  }) =>
+      _queuePlanOp(_savePlanOpType, groupId, planId,
+          {'request': request, if (show.isNotEmpty) 'show': show});
+
+  /// Stops the plan. The answer starts it again ([startCleaningPlanAgain]);
+  /// null when there was none.
+  Future<Map<String, dynamic>?> stopCleaningPlan(
+      String groupId, String planId) async {
+    Map<String, dynamic>? kept;
+    await _queuePlanOp('stopCleaningPlan', groupId, planId, const {},
+        before: (entries) => kept = keptOfCleaning(entries));
+    return kept;
+  }
+
+  /// Takes a stop back: the plan, its areas and who has them are as they were.
+  Future<void> startCleaningPlanAgain(
+          String groupId, String planId, Map<String, dynamic> kept) =>
+      saveCleaningPlan(groupId, planId, const {}, show: kept);
+
+  /// Has two people change places in one week of the plan, or takes that back.
+  Future<void> swapCleaningWeek(
+          String groupId, String planId, CleaningSwap swap,
+          {bool undo = false}) =>
+      _queuePlanOp(undo ? 'undoCleaningSwap' : 'swapCleaningWeek', groupId,
+          planId, {'swap': swap.toJson()});
+
+  Future<void> _queuePlanOp(
+    String type,
+    String groupId,
+    String planId,
+    Map<String, dynamic> change, {
+    void Function(List<dynamic> entries)? before,
+  }) async {
+    final opId = _uuid.v4();
+    final payload = {...change, 'groupId': groupId, 'planId': planId};
+    await _db.transaction(() async {
+      await _patchCache(groupId, (entries) {
+        before?.call(entries);
+        return _applyChoreOp(entries, type, payload);
+      });
+      await _db.enqueueOutbox(
+        id: opId,
+        type: type,
+        payload: payload,
+        idempotencyKey: '$type:$opId',
+        entityType: 'cleaningPlan',
+        entityId: planId,
+      );
+    });
+    _afterLocalWrite(groupId);
+  }
+
+  /// Whether [op] must wait for a change of the cleaning plan queued before
+  /// it: one of plan [id], or one that makes [id], an area or a part of one.
+  /// Sent ahead of it, the server would not know what [op] is about.
+  Future<bool> _waitsForPlan(OutboxOp op, String id) async {
+    for (final queued in await _pendingOps(_planOpTypes)) {
+      if (queued.id == op.id) return false;
+      if (queued.entityId != id &&
+          (queued.type != _savePlanOpType || !_makes(queued, id))) {
+        continue;
+      }
+      await holdOutboxOp(_db, op);
+      if (outboxOpFailedForGood(queued)) {
+        // Parked with it: Retry sends both, in order.
+        await _db.markOutboxPermanentFailure(op.id,
+            error: queued.lastError, threshold: kOutboxMaxAttempts);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  static bool _makes(OutboxOp plan, String id) {
+    final request = _decodePayload(plan.payloadJson)?['request'];
+    if (request is! Map) return false;
+    return (request['areas'] as List? ?? const []).whereType<Map>().any((a) =>
+        a['id'] == id ||
+        (a['parts'] as List? ?? const [])
+            .any((p) => p is Map && p['id'] == id));
+  }
+
+  // ---------------------------------------------------------------------------
   // Sync
   // ---------------------------------------------------------------------------
 
@@ -1690,7 +1812,7 @@ class ChoreRepository {
   /// and follows the create), or orphaned because its create was discarded
   /// (the op is dropped; there is nothing on the server to change).
   Future<String?> _targetId(OutboxOp op, String id, String createType) async {
-    if (!_isLocalId(id)) return id;
+    if (!_isLocalId(id)) return await _waitsForPlan(op, id) ? null : id;
     final mapped = _idRemap[id] ?? _db.syncedIds[id];
     if (mapped != null) return mapped;
     if (await _createQueued(createType, id)) {
@@ -2083,6 +2205,7 @@ class ChoreRepository {
                   thanks: payload['thanks'] == true,
                   idempotencyKey: op.idempotencyKey));
         },
+        for (final type in _planOpTypes) type: _sendPlanOp,
       },
       onSecondAnswer: (op) async {
         final payload = _decodePayload(op.payloadJson);
@@ -2096,6 +2219,32 @@ class ChoreRepository {
     for (final groupId in groups) {
       await _answers.readAgain(() => refreshCurrentChores(groupId));
     }
+  }
+
+  /// Sends a change of the cleaning plan. Somebody else may have been first:
+  /// a plan stopped meanwhile (404), another one made, a week that is over or
+  /// nothing left to swap (409). What the household has then stands, and the
+  /// refresh after the drain shows it.
+  Future<void> _sendPlanOp(OutboxOp op, Map<String, dynamic> payload) async {
+    final plan = payload['planId'] as String;
+    if (await _waitsForPlan(op, plan)) return;
+    final key = op.idempotencyKey;
+    await _sendUnlessGone(
+      op,
+      staleTurnIsDone: true,
+      () => switch ((op.type, payload['request'], payload['swap'])) {
+        (_savePlanOpType, final Map request, _) => _remote.saveCleaningPlan(
+            plan, {...request, 'group_id': payload['groupId']},
+            idempotencyKey: key),
+        ('stopCleaningPlan', _, _) =>
+          _remote.stopCleaningPlan(plan, idempotencyKey: key),
+        (final type, _, final Map swap) => _remote.swapCleaningWeek(
+            plan, CleaningSwap.fromJson(swap),
+            undo: type == 'undoCleaningSwap', idempotencyKey: key),
+        // No body to send: nothing to do.
+        _ => Future.value(),
+      },
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -2145,13 +2294,25 @@ class ChoreRepository {
     }
   }
 
+  /// The kept chores as they are now.
   static List<dynamic> _decodeList(String? raw) {
     try {
       final decoded = raw == null || raw.isEmpty ? null : jsonDecode(raw);
-      return decoded is List ? decoded : const [];
+      return decoded is List ? _ofThisWeek(decoded) : const [];
     } catch (_) {
       return const [];
     }
+  }
+
+  /// [entries] with the cleaning plan's open week the one it is now, also on
+  /// a phone the server could not tell that the last one ended.
+  static List<dynamic> _ofThisWeek(List<dynamic> entries) {
+    try {
+      turnCleaningOver(entries, DateTime.now());
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
+    return entries;
   }
 
   static Map<String, dynamic>? _decodePayload(String raw) {
@@ -2164,11 +2325,8 @@ class ChoreRepository {
   }
 
   List<CurrentChore> _decode(String? raw) {
-    if (raw == null || raw.isEmpty) return const [];
     try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      return decoded
+      return _decodeList(raw)
           .whereType<Map>()
           .map((m) => CurrentChore.fromJson(m.cast<String, dynamic>()))
           .toList();
@@ -2190,6 +2348,7 @@ class ChoreRepository {
                 'assigned_at': _utc(c.pendingAssignment!.assignedAt),
                 'completed_at': _utc(c.pendingAssignment!.completedAt),
                 ...c.pendingAssignment!.handoffJson(),
+                ...c.pendingAssignment!.areaJson(),
               },
         'last_assignment': c.lastAssignment == null
             ? null
@@ -2203,6 +2362,7 @@ class ChoreRepository {
                 'completed_at': _utc(c.lastAssignment!.completedAt),
                 if (c.lastAssignment!.completedBy case final by?)
                   'completed_by': by,
+                ...c.lastAssignment!.areaJson(),
               },
         'due_status': c.dueStatus,
         'assigned_to_me': c.assignedToMe,
@@ -2215,6 +2375,7 @@ class ChoreRepository {
         if (c.subtasks case final subtasks?)
           'subtasks': [for (final s in subtasks) s.toJson()],
         if (c.subtasks != null && !c.sharesSubtasks) _ownSubtasksKey: true,
+        if (c.cleaningPlan case final plan?) 'cleaning_plan': plan.toJson(),
       };
 
   /// An instant as UTC with its offset, so the cache reads back the same

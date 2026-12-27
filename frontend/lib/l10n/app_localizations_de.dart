@@ -8374,6 +8374,19 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get notificationAreaTodayTitle => 'Putzplan';
+
+  @override
+  String notificationAreaTodayBody(String area) {
+    return 'Ab heute bei dir: $area';
+  }
+
+  @override
+  String notificationChoresAndAreaTodayBody(String chores, String area) {
+    return '$chores. Ab heute bei dir: $area';
+  }
+
+  @override
   String get aisleVegetables => 'Gemüse';
 
   @override
@@ -10351,6 +10364,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get outboxOpThankForChore => 'Danke sagen';
+
+  @override
+  String get outboxOpSaveCleaningPlan => 'Putzplan ändern';
+
+  @override
+  String get outboxOpStopCleaningPlan => 'Putzplan beenden';
+
+  @override
+  String get outboxOpSwapCleaningWeek => 'Im Putzplan tauschen';
 
   @override
   String get choreNoteEmpty => 'Was ist zu Hause zu tun?';

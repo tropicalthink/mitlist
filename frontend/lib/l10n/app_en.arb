@@ -12722,6 +12722,18 @@
   "@outboxOpThankForChore": {
     "description": "Outbox op label: thank a housemate for a chore they did"
   },
+  "outboxOpSaveCleaningPlan": "Change the cleaning plan",
+  "@outboxOpSaveCleaningPlan": {
+    "description": "Outbox op label: make or change the household's cleaning plan"
+  },
+  "outboxOpStopCleaningPlan": "Stop the cleaning plan",
+  "@outboxOpStopCleaningPlan": {
+    "description": "Outbox op label: stop the household's cleaning plan"
+  },
+  "outboxOpSwapCleaningWeek": "Swap in the cleaning plan",
+  "@outboxOpSwapCleaningWeek": {
+    "description": "Outbox op label: two people swap their areas for a week of the cleaning plan"
+  },
   "choreNoteEmpty": "What needs doing at your place?",
   "@choreNoteEmpty": {
     "description": "The note on the Chores tab of a household without chores; common chores to press stand under it."

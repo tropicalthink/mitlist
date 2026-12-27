@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../utils/cleaning_plan.dart';
+import 'cleaning_models.dart';
+
 class Chore {
   final String id;
   final String groupId;
@@ -25,6 +28,11 @@ class Chore {
   /// How big a job it is, 1 (quick) to 3 (big); null when nobody said (or
   /// from an older server), counted as 2.
   final int? effort;
+
+  /// The cleaning plan it is an area of (plans/076), or the one it rests in
+  /// while the plan says the same.
+  final String? cleaningPlanId;
+  final String? restsInPlan;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -47,6 +55,8 @@ class Chore {
     this.suppliesKnown = true,
     this.category,
     this.effort,
+    this.cleaningPlanId,
+    this.restsInPlan,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -79,6 +89,8 @@ class Chore {
         suppliesKnown: json['supplies'] != null,
         category: json['category'] as String?,
         effort: (json['effort'] as num?)?.toInt(),
+        cleaningPlanId: json['cleaning_plan_id'] as String?,
+        restsInPlan: json['rests_in_plan'] as String?,
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
       );
@@ -102,6 +114,8 @@ class Chore {
         if (suppliesKnown) 'supplies': supplies,
         if (category != null) 'category': category,
         if (effort != null) 'effort': effort,
+        if (cleaningPlanId != null) 'cleaning_plan_id': cleaningPlanId,
+        if (restsInPlan != null) 'rests_in_plan': restsInPlan,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
       };
@@ -294,6 +308,14 @@ class ChoreAssignment {
   final String? handedReason;
   final DateTime? awayEndsOn;
 
+  /// Of an area of the cleaning plan (plans/076): the day its week began, and
+  /// who has it beside [userId].
+  final DateTime? weekOn;
+  final List<String> sharedWith;
+
+  /// Whose turn it is: one person's, or several who share an area.
+  List<String> get holders => [if (userId.isNotEmpty) userId, ...sharedWith];
+
   /// Passed on to its holder because [handedFrom] is away now.
   bool get handedForAway =>
       handedFrom != null && handedReason == 'away' && awayEndsOn != null;
@@ -311,6 +333,8 @@ class ChoreAssignment {
     this.handedFrom,
     this.handedReason,
     this.awayEndsOn,
+    this.weekOn,
+    this.sharedWith = const [],
   });
 
   factory ChoreAssignment.fromJson(Map<String, dynamic> json) =>
@@ -337,16 +361,21 @@ class ChoreAssignment {
           final String day => DateTime.tryParse(day),
           _ => null,
         },
+        weekOn: DateTime.tryParse('${json['week_on']}'),
+        sharedWith: [...?(json['shared_with'] as List?)?.whereType<String>()],
       );
+
+  /// Its week and who shares it, as the server sends them.
+  Map<String, dynamic> areaJson() => {
+        if (weekOn case final day?) 'week_on': cleaningDate(day),
+        if (sharedWith.isNotEmpty) 'shared_with': sharedWith,
+      };
 
   /// The handoff's fields as the server sends them, for the device's copy.
   Map<String, dynamic> handoffJson() => {
         if (handedFrom != null) 'handed_from': handedFrom,
         if (handedReason != null) 'handed_reason': handedReason,
-        if (awayEndsOn case final day?)
-          'away_ends_on': '${day.year.toString().padLeft(4, '0')}-'
-              '${day.month.toString().padLeft(2, '0')}-'
-              '${day.day.toString().padLeft(2, '0')}',
+        if (awayEndsOn case final day?) 'away_ends_on': cleaningDate(day),
       };
 }
 
@@ -456,6 +485,13 @@ class CurrentChore {
   /// is made, who made it, and a new turn starts with them all to do.
   final bool sharesSubtasks;
 
+  /// The household's cleaning plan, beside the first of its areas alone
+  /// ([cleaningPlanOf]): the plan comes with the chores and is kept with them.
+  final CleaningPlan? cleaningPlan;
+
+  /// An area of the cleaning plan, not a chore of its own.
+  bool get isArea => chore.cleaningPlanId != null;
+
   /// How many of its subtasks are ticked.
   int get ticked => subtasks?.where((s) => s.completed).length ?? 0;
 
@@ -535,6 +571,7 @@ class CurrentChore {
         offer: offer,
         subtasks: subtasks ?? this.subtasks,
         sharesSubtasks: sharesSubtasks,
+        cleaningPlan: cleaningPlan,
       );
 
   const CurrentChore({
@@ -550,6 +587,7 @@ class CurrentChore {
     this.offer,
     this.subtasks,
     this.sharesSubtasks = false,
+    this.cleaningPlan,
   });
 
   factory CurrentChore.fromJson(Map<String, dynamic> json) => CurrentChore(
@@ -596,6 +634,11 @@ class CurrentChore {
         },
         sharesSubtasks:
             json['subtasks'] is List && json['own_subtasks'] != true,
+        cleaningPlan: switch (json['cleaning_plan']) {
+          final Map<dynamic, dynamic> plan =>
+            CleaningPlan.fromJson(plan.cast<String, dynamic>()),
+          _ => null,
+        },
       );
 }
 

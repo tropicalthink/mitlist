@@ -8373,6 +8373,19 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get notificationAreaTodayTitle => 'Planning de ménage';
+
+  @override
+  String notificationAreaTodayBody(String area) {
+    return 'À partir d’aujourd’hui, pour toi : $area';
+  }
+
+  @override
+  String notificationChoresAndAreaTodayBody(String chores, String area) {
+    return '$chores. À partir d’aujourd’hui, pour toi : $area';
+  }
+
+  @override
   String get aisleVegetables => 'Légumes';
 
   @override
@@ -10345,6 +10358,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get outboxOpThankForChore => 'Dire merci';
+
+  @override
+  String get outboxOpSaveCleaningPlan => 'Modifier le planning de ménage';
+
+  @override
+  String get outboxOpStopCleaningPlan => 'Arrêter le planning de ménage';
+
+  @override
+  String get outboxOpSwapCleaningWeek => 'Échanger dans le planning de ménage';
 
   @override
   String get choreNoteEmpty => 'Qu’y a-t-il à faire à la maison ?';

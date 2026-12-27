@@ -13055,6 +13055,24 @@ abstract class AppLocalizations {
   /// **'{chores}'**
   String notificationChoresTodayBody(String chores);
 
+  /// Title of the notification on the morning a cleaning plan swaps
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning plan'**
+  String get notificationAreaTodayTitle;
+
+  /// Which area of the cleaning plan is the reader’s from today; several are joined by commas
+  ///
+  /// In en, this message translates to:
+  /// **'Yours from today: {area}'**
+  String notificationAreaTodayBody(String area);
+
+  /// The reader’s chores of today, and which area of the cleaning plan is theirs from today
+  ///
+  /// In en, this message translates to:
+  /// **'{chores}. Yours from today: {area}'**
+  String notificationChoresAndAreaTodayBody(String chores, String area);
+
   /// A store aisle with vegetables (shopping trip heading)
   ///
   /// In en, this message translates to:
@@ -15596,6 +15614,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Say thanks'**
   String get outboxOpThankForChore;
+
+  /// Outbox op label: make or change the household's cleaning plan
+  ///
+  /// In en, this message translates to:
+  /// **'Change the cleaning plan'**
+  String get outboxOpSaveCleaningPlan;
+
+  /// Outbox op label: stop the household's cleaning plan
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the cleaning plan'**
+  String get outboxOpStopCleaningPlan;
+
+  /// Outbox op label: two people swap their areas for a week of the cleaning plan
+  ///
+  /// In en, this message translates to:
+  /// **'Swap in the cleaning plan'**
+  String get outboxOpSwapCleaningWeek;
 
   /// The note on the Chores tab of a household without chores; common chores to press stand under it.
   ///

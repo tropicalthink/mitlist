@@ -468,7 +468,7 @@ class OutboxCoordinator {
         case 'listItem':
           final listId = payload['listId'] as String?;
           if (listId != null) await _listRepo.refreshItems(listId);
-        case 'chore' || 'choreSubtask' || 'choreTurn':
+        case 'chore' || 'choreSubtask' || 'choreTurn' || 'cleaningPlan':
           if (groupId != null) await _choreRepo.refreshCurrentChores(groupId);
         case 'expense':
           if (groupId != null) await _financeRepo.refreshGroup(groupId);

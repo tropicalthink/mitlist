@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import '../models/chore_models.dart';
+import '../models/cleaning_models.dart';
+import '../utils/cleaning_entries.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'group_id_validator.dart';
@@ -129,16 +131,61 @@ class ChoreService {
         'limit': limit,
         'offset': offset,
         'due_soon_days': dueSoonDays,
-        // Who a turn was passed on from (plan 072, thread 6).
-        'include': 'handoffs,plan',
+        // Who a turn was passed on from (plan 072, thread 6), and the
+        // cleaning plan (plans/076) with its areas among the chores; an older
+        // server answers the chores alone.
+        'include': 'handoffs,plan,cleaning',
       });
-      final data = r.data;
-      if (data is! List) return [];
-      return data
-          .map((j) => CurrentChore.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
+      return readCurrentChores(r.data);
     } on DioException catch (e) {
       _logger.e('List current chores failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// The household's chores as the server answers them, its cleaning plan
+  /// beside the first of its areas.
+  static List<CurrentChore> readCurrentChores(Object? answer) {
+    final (chores, plan) = switch (answer) {
+      final List<dynamic> chores => (chores, null),
+      {'chores': final List<dynamic> chores} => (
+          chores,
+          answer['cleaning_plan']
+        ),
+      _ => (const <dynamic>[], null),
+    };
+    final entries = [
+      for (final c in chores.whereType<Map>()) c.cast<String, dynamic>()
+    ];
+    if (plan is Map) putCleaningPlan(entries, plan);
+    return [for (final e in entries) CurrentChore.fromJson(e)];
+  }
+
+  /// Makes the cleaning plan [id] of a household, changes it, or starts it
+  /// again once it was stopped: [changes] as the server takes them.
+  Future<void> saveCleaningPlan(String id, Map<String, dynamic> changes,
+          {String? idempotencyKey}) =>
+      _cleaning('PUT', id, changes, idempotencyKey);
+
+  /// Stops it: the chores that went into it are back.
+  Future<void> stopCleaningPlan(String id, {String? idempotencyKey}) =>
+      _cleaning('DELETE', id, null, idempotencyKey);
+
+  /// Has two people change places in one week of the plan, or takes that back.
+  Future<void> swapCleaningWeek(String planId, CleaningSwap swap,
+          {bool undo = false, String? idempotencyKey}) =>
+      _cleaning(undo ? 'DELETE' : 'PUT', '$planId/swaps/${swap.id}',
+          undo ? null : (swap.toJson()..remove('id')), idempotencyKey);
+
+  Future<void> _cleaning(String method, String path, Map<String, dynamic>? body,
+      String? idempotencyKey) async {
+    try {
+      await _dio.request('/cleaning-plans/$path',
+          data: body,
+          options: (outboxOptions(idempotencyKey) ?? Options())
+            ..method = method);
+    } on DioException catch (e) {
+      _logger.e('Change cleaning plan failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

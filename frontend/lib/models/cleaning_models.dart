@@ -5,6 +5,14 @@ import '../utils/calendar_days.dart';
 import '../utils/cleaning_plan.dart';
 import 'chore_models.dart';
 
+/// The plan of the household whose [chores] these are, null without one.
+CleaningPlan? cleaningPlanOf(Iterable<CurrentChore> chores) {
+  for (final c in chores) {
+    if (c.cleaningPlan case final plan?) return plan;
+  }
+  return null;
+}
+
 /// A household's cleaning plan (plans/076) as the server tells it. Its areas
 /// are chores; who has them this week are their turns, and the weeks to come
 /// are worked out here ([week]).
@@ -46,13 +54,7 @@ class CleaningPlan {
             ),
         ],
         swaps: [
-          for (final s in _maps(json['swaps']))
-            CleaningSwap(
-              id: s['id'] as String,
-              weekOn: DateTime.parse(s['week_on'] as String),
-              a: s['a'] as String,
-              b: s['b'] as String,
-            ),
+          for (final s in _maps(json['swaps'])) CleaningSwap.fromJson(s),
         ],
         away: [for (final a in _maps(json['away'])) MemberAway.fromJson(a)],
       );
@@ -234,6 +236,14 @@ class CleaningSwap {
       required this.weekOn,
       required this.a,
       required this.b});
+
+  factory CleaningSwap.fromJson(Map<dynamic, dynamic> json) => CleaningSwap(
+        id: json['id'] as String,
+        weekOn: DateTime.parse(json['week_on'] as String),
+        a: json['a'] as String,
+        b: json['b'] as String,
+      );
+
   final String id;
   final DateTime weekOn;
   final String a;
