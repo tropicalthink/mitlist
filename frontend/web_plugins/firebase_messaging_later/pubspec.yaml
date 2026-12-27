@@ -1,0 +1,11 @@
+name: firebase_messaging_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: firebase_messaging_web
+    platforms:
+      web:
+        pluginClass: FirebaseMessagingLater
+        fileName: firebase_messaging_later.dart

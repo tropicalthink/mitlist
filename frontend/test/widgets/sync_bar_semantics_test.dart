@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/app.dart';
+import 'package:mitlist/app_running.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/providers/outbox_provider.dart';
 import 'package:mitlist/router.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../l10n/app_localizations.dart';
+import '../l10n/first_words.dart';
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
@@ -281,7 +281,7 @@ class _AppInputState extends State<AppInput>
       suffixes.add(
         _SuffixAction(
           onTap: _clear,
-          tooltip: AppLocalizations.of(context)?.commonClear,
+          tooltip: maybeFirstWordsOf(context)?.commonClear,
           child: Icon(
             Icons.close,
             size: _iconSize,
@@ -292,7 +292,7 @@ class _AppInputState extends State<AppInput>
     }
 
     if (widget.obscureText) {
-      final l10n = AppLocalizations.of(context);
+      final l10n = maybeFirstWordsOf(context);
       suffixes.add(
         _SuffixAction(
           onTap: _toggleObscure,

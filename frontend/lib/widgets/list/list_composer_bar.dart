@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/first_words.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/spacing.dart';
 import '../../utils/grocery_category_label.dart';
@@ -284,7 +284,7 @@ class ListAddLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = firstWordsOf(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Padding(
@@ -460,12 +460,12 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
     unawaited(SemanticsService.sendAnnouncement(
       View.of(context),
       ListSuggestionLine.spoken(
-          shown[at].name, _detail(shown[at], AppLocalizations.of(context)!)),
+          shown[at].name, _detail(shown[at], firstWordsOf(context))),
       Directionality.of(context),
     ));
   }
 
-  String? _detail(HouseholdSuggestion suggestion, AppLocalizations l10n) {
+  String? _detail(HouseholdSuggestion suggestion, FirstWords l10n) {
     if (suggestion.isOnList) {
       return suggestion.onListChecked
           ? l10n.composerSuggestionCheckedOff
@@ -514,7 +514,7 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
     final shown = _shown;
     widget.picker?._offer(shown.length, (i) => _pick(shown[i]));
     if (shown.isEmpty) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = firstWordsOf(context);
     return Listener(
       onPointerDown: _down,
       onPointerUp: _lifted,

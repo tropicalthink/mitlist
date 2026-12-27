@@ -10,7 +10,8 @@
 /// picture Noto Emoji has can be used, whatever the phone's age.
 library;
 
-part 'item_glyph_words.dart';
+import '../services/words/known_words.dart';
+import 'item_pictures.dart';
 
 class ItemGlyph {
   const ItemGlyph(this.emoji, this.category);
@@ -49,6 +50,7 @@ ItemGlyphFound? itemGlyphFor({
   String category = '',
 }) {
   final key = (canonicalItemId, name, category);
+  if (itemPictures == null) return _staple(name);
   final kept = _answers[key];
   if (kept != null) return kept.found;
   final found = _lookUp(canonicalItemId, name, category);
@@ -57,17 +59,40 @@ ItemGlyphFound? itemGlyphFor({
   return found;
 }
 
+ItemGlyphFound? _staple(String name) {
+  final folded = foldItemWords(name);
+  for (final MapEntry(key: words, value: glyph) in kStaplePictures.entries) {
+    if (words.split('|').contains(folded)) {
+      return (glyph: glyph, match: ItemGlyphMatch.item);
+    }
+  }
+  return null;
+}
+
 /// Every picture the table can draw (the bundled font must have them all).
 Set<String> itemGlyphPictures() => {
       for (final glyph in _categoryGlyphs.values) glyph.emoji,
       for (final glyph in _idGlyphs.values)
         if (glyph.emoji.isNotEmpty) glyph.emoji,
-      for (final words in _glyphWords)
+      for (final words in itemPictures?.words ?? const <PictureWords>[])
         if (words.glyph.emoji.isNotEmpty) words.glyph.emoji,
     };
 
 /// Builds the word index now, so the first list drawn does not pay for it.
-void warmItemGlyphs() => _GlyphIndex.instance;
+void warmItemGlyphs() {
+  if (itemPictures != null) _GlyphIndex.instance;
+}
+
+/// What the first list offers (widgets/list/staple_chips.dart), folded, with
+/// its pictures: all a browser draws until the table is there.
+const kStaplePictures = {
+  'milk|milch|lait|leche|melk': ItemGlyph('🥛', 'dairy'),
+  'bread|brot|pain|pan|brood': ItemGlyph('🍞', 'bakery'),
+  'eggs|eier|oeufs|huevos|eieren': ItemGlyph('🥚', 'dairy'),
+  'butter|beurre|mantequilla|boter': ItemGlyph('🧈', 'dairy'),
+  'bananas|bananen|bananes|platanos': ItemGlyph('🍌', 'produce'),
+  'coffee|kaffee|cafe|koffie': ItemGlyph('☕', 'beverages'),
+};
 
 const _keptAnswers = 4096;
 final _answers = <(String?, String, String), ({ItemGlyphFound? found})>{};
@@ -77,7 +102,7 @@ ItemGlyphFound? _lookUp(String? id, String name, String category) {
   if (id != null && id.isNotEmpty && !_uuid.hasMatch(id)) {
     final pinned = _idGlyphs[id];
     if (pinned != null) {
-      if (identical(pinned, _kindOnly)) return _byCategory(category);
+      if (identical(pinned, kKindOnly)) return _byCategory(category);
       return (glyph: pinned, match: ItemGlyphMatch.item);
     }
     // The name exactly as the table has it knows better than a catalog item it
@@ -87,14 +112,14 @@ ItemGlyphFound? _lookUp(String? id, String name, String category) {
       return (glyph: named, match: ItemGlyphMatch.item);
     }
     final found = index.phrase(id.replaceAll(_idSeparators, ' '));
-    if (identical(found, _kindOnly)) return _byCategory(category);
+    if (identical(found, kKindOnly)) return _byCategory(category);
     if (found != null && _fits(found, category)) {
       return (glyph: found, match: ItemGlyphMatch.item);
     }
   }
   final fromName = index.phrase(name);
   if (fromName != null &&
-      !identical(fromName, _kindOnly) &&
+      !identical(fromName, kKindOnly) &&
       _fits(fromName, category)) {
     return (glyph: fromName, match: ItemGlyphMatch.item);
   }
@@ -216,8 +241,8 @@ class _Hit {
 }
 
 class _GlyphIndex {
-  _GlyphIndex._() {
-    for (final entry in _glyphWords) {
+  _GlyphIndex._(ItemPictures pictures) : _romance = pictures.romance {
+    for (final entry in pictures.words) {
       for (final word in entry.words.split('|')) {
         (word.contains(' ') ? _phrases : _words)[word] = entry.glyph;
         if (entry.form) _forms.add(word);
@@ -237,7 +262,9 @@ class _GlyphIndex {
     }
   }
 
-  static final instance = _GlyphIndex._();
+  static final instance = _GlyphIndex._(itemPictures!);
+
+  final Set<String> _romance;
 
   final Map<String, ItemGlyph> _phrases = {};
   final Map<String, ItemGlyph> _words = {};
@@ -248,10 +275,10 @@ class _GlyphIndex {
     final folded = foldItemWords(text);
     if (_modifiers.contains(folded) || _accented.hasMatch(text)) return null;
     final glyph = _words[folded] ?? _phrases[folded];
-    return identical(glyph, _kindOnly) ? null : glyph;
+    return identical(glyph, kKindOnly) ? null : glyph;
   }
 
-  /// The picture [text] names: [_kindOnly] when its words say it is
+  /// The picture [text] names: [kKindOnly] when its words say it is
   /// something no picture fits, null when they say nothing.
   ItemGlyph? phrase(String text) {
     // Names only their accent tells apart: "Rosé" is wine, "Rose" a flower,
@@ -331,7 +358,7 @@ class _GlyphIndex {
         if (_joins.contains(tokens[i])) i,
     ];
     int part(_Hit hit) {
-      if (hit.rank == 2 && !identical(hit.glyph, _kindOnly)) {
+      if (hit.rank == 2 && !identical(hit.glyph, kKindOnly)) {
         return joins.length + 1;
       }
       return joins.where((j) => j <= hit.end).length;
@@ -356,7 +383,7 @@ class _GlyphIndex {
     final top = hits.first;
     if (_saladWords.contains(top.key) &&
         hits.any((h) =>
-            !identical(h.glyph, _kindOnly) &&
+            !identical(h.glyph, kKindOnly) &&
             h.glyph.emoji != top.glyph.emoji)) {
       return _saladDish;
     }
@@ -617,18 +644,25 @@ const _stop = {
   'waschen', // "Auto waschen" is a chore, not laundry
 };
 
-class _Words {
-  const _Words(this.glyph, this.words, {this.form = false});
-  final ItemGlyph glyph;
+const _categoryGlyphs = <String, ItemGlyph>{
+  'produce': ItemGlyph('🥬', 'produce'),
+  'dairy': ItemGlyph('🥛', 'dairy'),
+  'meat': ItemGlyph('🥩', 'meat'),
+  'fish': ItemGlyph('🐟', 'fish'),
+  'bakery': ItemGlyph('🥖', 'bakery'),
+  'frozen': ItemGlyph('🧊', 'frozen'),
+  'beverages': ItemGlyph('🥤', 'beverages'),
+  'snacks': ItemGlyph('🍿', 'snacks'),
+  'pantry': ItemGlyph('🥫', 'pantry'),
+  'spreads': ItemGlyph('🍯', 'spreads'),
+  'international': ItemGlyph('🥢', 'international'),
+  'health': ItemGlyph('💊', 'health'),
+  'personal care': ItemGlyph('🧴', 'personal care'),
+  'household': ItemGlyph('🧽', 'household'),
+  'baby': ItemGlyph('🍼', 'baby'),
+  'pet': ItemGlyph('🐾', 'pet'),
+  'flowers': ItemGlyph('💐', 'flowers'),
+};
 
-  /// Folded words ([foldItemWords]), separated by `|`.
-  final String words;
-
-  /// The words say what the thing is, and win over the words of what it
-  /// tastes of or is made from (see [_Hit.rank]).
-  final bool form;
-}
-
-/// Said of something no picture fits: its kind's picture is shown instead
-/// ("sunflower oil" is no sunflower, "protein powder" no spice).
-const _kindOnly = ItemGlyph('', '');
+/// Catalog items whose words would draw the wrong thing.
+const _idGlyphs = <String, ItemGlyph>{};

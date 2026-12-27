@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -62,7 +63,11 @@ class _ChoreFacesState extends State<ChoreFaces> with OnScreen {
   List<String>? _stood;
 
   @override
-  void leftScreen() => setState(() => _stood = null);
+  void leftScreen() {
+    final stood = _stood;
+    _stood = null;
+    if (!listEquals(stood, _order())) setState(() {});
+  }
 
   List<String> _order() {
     final ChoreFaces(:people, :days) = widget;

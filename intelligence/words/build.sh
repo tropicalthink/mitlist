@@ -37,4 +37,6 @@ if [ -z "$only" ]; then
 fi
 "$py" export.py "$work/build/model.npz" "$repo/frontend"
 "$py" forms.py "$work/numbers.json" "$repo/frontend"   # asks Wikidata for new words only
-(cd "$repo/frontend" && dart format lib/services/words/word_names.dart)
+# A browser has them as a file (web/known_words.txt).
+(cd "$repo/frontend" && dart format lib/services/words/word_names.dart &&
+  dart run tool/gen_web_words.dart)

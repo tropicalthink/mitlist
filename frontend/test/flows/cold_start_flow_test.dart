@@ -12,7 +12,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/app.dart' show AppFrame;
+import 'package:mitlist/app_running.dart' show AppFrame;
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
@@ -837,6 +837,30 @@ void main() {
     final saved =
         await tester.runAsync(() => repo!.getListWithItemsOnce(listId));
     expect(saved!.items.map((i) => i.name).toSet(), typed.toSet());
+    await phone.close(tester);
+  });
+
+  testWidgets('words entered as the list takes over do not come back',
+      (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    final field = find.byType(EditableText);
+    await tester.enterText(field.first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.enterText(field.first, 'Honey');
+    await tester.pump();
+    // Once the list is on its way, before it is there.
+    phone.container.listen(coldStartHandoffProvider, (_, handed) {
+      if (handed == null) return;
+      expect(handed.composerText, 'Honey');
+      unawaited(tester.testTextInput.receiveAction(TextInputAction.done));
+    });
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    await phone.settle(tester, 8);
+    expect(find.text('Honey'), findsOneWidget);
+    expect(tester.widget<EditableText>(field.first).controller.text, '');
     await phone.close(tester);
   });
 

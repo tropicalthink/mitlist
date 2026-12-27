@@ -99,6 +99,32 @@ dependencies:
   # zonedSchedule takes a TZDateTime; an alarm is an absolute UTC moment.
   timezone: ^0.11.0
 
+  # A browser starts without these plugins (web_plugins/README.md).
+  camera_later:
+    path: web_plugins/camera_later
+  firebase_app_check_later:
+    path: web_plugins/firebase_app_check_later
+  firebase_core_later:
+    path: web_plugins/firebase_core_later
+  firebase_messaging_later:
+    path: web_plugins/firebase_messaging_later
+  flutter_local_notifications_later:
+    path: web_plugins/flutter_local_notifications_later
+  flutter_secure_storage_later:
+    path: web_plugins/flutter_secure_storage_later
+  image_picker_later:
+    path: web_plugins/image_picker_later
+  mobile_scanner_later:
+    path: web_plugins/mobile_scanner_later
+  package_info_plus_later:
+    path: web_plugins/package_info_plus_later
+  share_plus_later:
+    path: web_plugins/share_plus_later
+  url_launcher_later:
+    path: web_plugins/url_launcher_later
+  wakelock_plus_later:
+    path: web_plugins/wakelock_plus_later
+
 dev_dependencies:
   url_launcher_platform_interface: ^2.3.2
   flutter_test:

@@ -47,6 +47,8 @@
     const meta = /<meta name="mitlist-build" content="([0-9a-f]+)">/.exec(html);
     return meta && meta[1];
   };
+  // The server may give the same build drawn by CanvasKit (MITLIST_WEB_ENGINE).
+  const drawnByCanvasKit = html => html.includes('<meta name="mitlist-engine"');
   const listOf = build => `/js/files.${build}.json`;
   const keyOf = (path, build) => HASHED.test(path) ? path : `${path}?${build}`;
 
@@ -159,8 +161,8 @@
     }
   }
 
-  // From the page that runs: {build, variant, saveData}, or whether there is
-  // a saved page to open.
+  // From the page that runs: {build, variant, switched, saveData}, or whether
+  // there is a saved page to open.
   self.addEventListener('message', event => {
     const { mitlistSave: wish, mitlistOpenSaved: ask, mitlistTakeOver } =
       event.data || {};
@@ -180,11 +182,12 @@
     : (saving = saving.then(() => saveNow(wish), () => saveNow(wish)));
   let saving = Promise.resolve();
 
-  async function saveNow({ build, variant, saveData }) {
+  async function saveNow({ build, variant, switched, saveData }) {
     const kept = await find(PAGE);
-    const saved = kept && buildOf(await kept.text());
+    const before = kept && await kept.text();
+    const saved = kept && buildOf(before);
     if (!saved && saveData) return;
-    if (saved && saved === build) {
+    if (saved && saved === build && drawnByCanvasKit(before) === !!switched) {
       try {
         return await complete(build, saved, variant);
       } catch (_) {
@@ -207,13 +210,15 @@
     const store = await caches.open(STORE);
     const before = (await store.keys()).map(addressOf);
     // Asked by this worker itself, not by a page: the cut it already has.
-    variant = variant || (saved &&
-      (before.some(key => /^\/ck\/[^/]+\/chromium\//.test(key)) ? 'chromium' : 'full'));
+    const has = part => before.some(key => part.test(key));
+    variant = variant || (saved && (has(/^\/ck\/[^/]+\/chromium\//) ? 'chromium'
+      : has(/^\/ck\//) ? 'full' : 'light'));
     const wanted = new Map();
     for (const file of list.files) {
-      // CanvasKit comes in two cuts; a browser uses the one or the other.
+      // Most browsers draw with our own engine ('light'), a file of 24 KB.
+      // CanvasKit comes in two cuts; the others use the one or the other.
       const cut = /^\/ck\/[^/]+\/(chromium\/)?/.exec(file[0]);
-      if (cut && variant && (variant === 'chromium') !== !!cut[1]) continue;
+      if (cut && variant && (variant === 'light' || (variant === 'chromium') !== !!cut[1])) continue;
       wanted.set(keyOf(file[0], build), file);
     }
     const whole = new Set([PAGE, listOf(build), ...wanted.keys()]);

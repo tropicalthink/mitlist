@@ -1,0 +1,11 @@
+name: share_plus_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: share_plus
+    platforms:
+      web:
+        pluginClass: SharePlusLater
+        fileName: share_plus_later.dart

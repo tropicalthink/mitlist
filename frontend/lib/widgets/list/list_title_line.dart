@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/first_words.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
 import '../app_tap.dart';
@@ -47,7 +47,7 @@ class ListTitleLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = firstWordsOf(context);
     return LayoutBuilder(builder: (context, constraints) {
       final theme = Theme.of(context);
       final muted = theme.colorScheme.onSurfaceVariant;

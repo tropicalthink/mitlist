@@ -543,8 +543,7 @@ async function withoutConnection(line) {
 }
 
 /// What --takeover walks through, with [begun] in the add line as the app
-/// comes: nothing, so the list's lines are compared, or the start of a word
-/// and what is offered for it.
+/// comes: nothing, so the list's lines are compared, or the start of a word.
 async function theAppTakesOver(line, begun) {
   const alex = await newPhone('Alex');
   // Nor is a guest made yet: the real list would open while we look.
@@ -563,12 +562,7 @@ async function theAppTakesOver(line, begun) {
     if (!(await alex.js("document.activeElement?.matches('" + field + "')"))) throw new Error('A tap on the field took the keyboard away');
   });
   await step('writes on it, ticks a line' + (begun && ', starts another'), alex, async () => {
-    for (const thing of ['Milk', '2 avocados', 'Bread']) await alex.type(thing, { enter: true });
-    // Once the words of lines are read here too.
-    for (let i = 0; !(await alex.js('!!window.mitlistWords')); i++) {
-      if (i > 200) throw new Error('What reads the lines never came');
-      await sleep(50);
-    }
+    for (const thing of ['Milk', 'Avocados', 'Bread']) await alex.type(thing, { enter: true });
     const box = await alex.js("(() => { const r = document.querySelectorAll('#first-list .box')[1].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
     await alex.touch(box.x, box.y);
     await sleep(600);
@@ -595,22 +589,18 @@ async function theAppTakesOver(line, begun) {
     put('the count', all('.count')[0]);
     put('the arrow', all('.back svg')[0]);
     put('the menu', all('.menu svg')[0]);
-    put('the plus', all('.plus svg, .plus b')[0]);
+    // The app draws what is being typed there, and offers over the lines.
+    const typing = !!all('textarea')[0].value;
+    if (!typing) put('the plus', all('.plus svg')[0]);
     all('.door').forEach((e) => put(e.textContent, e.firstChild));
     if (all('.hint')[0] && !all('.hint')[0].hidden) put('the hint', all('.hint')[0], -3); // not the caret
     all('.chip').forEach((e) => { put(e.textContent, e.lastChild, 1); put(e.textContent + "'s picture", e.querySelector('b'), 1); });
-    const offers = all('.offer');
-    if (offers.length && !all('.offers')[0].hidden) {
-      offers.forEach((e) => { const name = 'offered ' + e.querySelector('.name').textContent; put(name, e.querySelector('.name')); put(name + "'s picture", e.querySelector('b'), 1); });
-    } else {
-      all('.rows li').forEach((e) => {
-        const name = e.querySelector('.name span').textContent;
-        put(name + "'s box", e.querySelector('.square'), 2);
-        put(name + "'s picture", e.querySelector('.pic').firstChild, 1);
-        put(name, e.querySelector('.name span'), 1);
-        put(name + "'s amount", e.querySelector('.facts'), 1);
-      });
-    }
+    if (!typing) all('.rows li').forEach((e) => {
+      const name = e.querySelector('.name span').textContent;
+      put(name + "'s box", e.querySelector('.square'), 2);
+      put(name + "'s picture", e.querySelector('.pic').firstChild, 1);
+      put(name, e.querySelector('.name span'), 1);
+    });
     return out;
   }) + ')()');
   const scale = await alex.js('devicePixelRatio');
@@ -665,9 +655,10 @@ async function writesThrough(line, pause) {
       if (i > 200) throw new Error('The page drew no list, or its field has no keyboard');
       await sleep(50);
     }
-    line.goOn();
     let through = 0;
-    for (const thing of things) {
+    for (const [i, thing] of things.entries()) {
+      // The app may come from the third on: it takes less than that by now.
+      if (i === 3) line.goOn();
       for (const c of thing) {
         await alex.insert(c);
         await sleep(30);

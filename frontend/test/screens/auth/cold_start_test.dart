@@ -14,6 +14,8 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/screens/auth/cold_start_draft.dart';
+import 'package:mitlist/screens/auth/cold_start_household.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
@@ -22,8 +24,9 @@ import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/first_list_page.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/guest_check.dart';
+import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:mitlist/utils/loaded_prefs.dart';
-import 'package:mitlist/widgets/list/list_item_line.dart';
+import 'package:mitlist/widgets/list/list_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A device with no account yet: [createGuest] waits for the test.
@@ -204,7 +207,11 @@ Future<_Setup> _pump(
   bool inBrowser = false,
   Exception? refusal,
   FirstListPage? page,
+  Future<void>? answers,
 }) async {
+  // Before the server answered, the welcome shows nothing yet: the list drawn
+  // before the app had its pages stands on its own.
+  final first = answers == null ? const WelcomeScreen() : ColdStartScreen();
   await tester.binding.setSurfaceSize(const Size(360, 780));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final auth = _Auth()..refusal = refusal;
@@ -213,7 +220,10 @@ Future<_Setup> _pump(
   final container = ProviderContainer(overrides: [
     coldStartWaitsProvider.overrideWithValue(inBrowser),
     firstListPageProvider.overrideWithValue(page),
-    serverProvidersAnswerProvider.overrideWith((ref) async => server),
+    serverProvidersAnswerProvider.overrideWith((ref) async {
+      await answers;
+      return server;
+    }),
     authServiceProviderAsync.overrideWith((ref) async => auth),
     groupServiceProviderAsync.overrideWith((ref) async => groups),
     listRepositoryProvider.overrideWith((ref) async => lists),
@@ -227,7 +237,7 @@ Future<_Setup> _pump(
       GoRoute(
         path: '/welcome',
         name: 'welcome',
-        builder: (c, s) => const WelcomeScreen(),
+        builder: (c, s) => first,
       ),
       for (final name in ['signup', 'login'])
         GoRoute(
@@ -445,7 +455,7 @@ void main() {
       final line = find.byKey(const ValueKey('cold-start-line-0'));
       expect(find.descendant(of: line, matching: find.text('Milk')),
           findsOneWidget);
-      expect(tester.widget<ListItemLine>(line).item.quantity, 2);
+      expect(tester.widget<ListLine>(line).item.quantity, 2);
       await _end(tester);
     });
 
@@ -456,7 +466,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump(const Duration(milliseconds: 300));
       ListItem line(int i) => tester
-          .widget<ListItemLine>(find.byKey(ValueKey('cold-start-line-$i')))
+          .widget<ListLine>(find.byKey(ValueKey('cold-start-line-$i')))
           .item;
       expect(line(0).name.toLowerCase(), 'kartoffeln');
       await type(tester, '2 fromage');
@@ -486,8 +496,7 @@ void main() {
         _composer(tester).controller.value;
 
     List<bool> ticks(WidgetTester tester) => [
-          for (final line
-              in tester.widgetList<ListItemLine>(find.byType(ListItemLine)))
+          for (final line in tester.widgetList<ListLine>(find.byType(ListLine)))
             line.item.checked,
         ];
 
@@ -500,7 +509,7 @@ void main() {
           await _pump(tester, server: server, inBrowser: true, page: page);
 
       // The same behind it, without taking the keyboard from it.
-      expect(find.byType(ListItemLine), findsNWidgets(2));
+      expect(find.byType(ListLine), findsNWidgets(2));
       expect(ticks(tester), [true, false]);
       expect(page.isReady, isTrue);
       expect(_composer(tester).focusNode.hasFocus, isFalse);
@@ -510,7 +519,7 @@ void main() {
       page.say(const FirstListState(
           lines: ['Milk', '2 kg potatoes', 'Eggs'], text: 'tom'));
       await tester.pump();
-      expect(find.byType(ListItemLine), findsNWidgets(3));
+      expect(find.byType(ListLine), findsNWidgets(3));
       expect(ticks(tester), [false, false, false]);
       expect(find.text('Tomatoes'), findsOneWidget);
       expect(page.left, 0);
@@ -539,6 +548,52 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList(ColdStartLines.key),
           ['Milk', '2 kg potatoes', 'Eggs']);
+      await _end(tester);
+    });
+
+    testWidgets('reads what the page only kept', (tester) async {
+      final page = _Page(const FirstListState(
+        lines: ['milk, 2 eggs and bread', 'Tomato', '1 onion, chopped'],
+        ticked: {1},
+        edit: 1,
+      ));
+      await _pump(tester, server: server, inBrowser: true, page: page);
+      List<String> names() => [
+            for (final line in tester.widgetList<ListLine>(
+                find.byType(ListLine, skipOffstage: false)))
+              line.item.name,
+          ];
+      expect(names(), ['milk', 'eggs', 'bread', 'Tomato', 'onion']);
+      expect(ticks(tester), [false, false, false, true, false]);
+
+      // The same thing in other words is the line that is there.
+      page.say(const FirstListState(
+        lines: ['milk, 2 eggs and bread', 'Tomato', '1 onion, chopped', 'eggs'],
+        ticked: {1},
+        focused: true,
+        last: true,
+      ));
+      await tester.pump();
+      expect(names(), ['milk', 'eggs', 'bread', 'Tomato', 'onion']);
+      await _end(tester);
+    });
+
+    testWidgets('a last word from the page takes no letter typed here',
+        (tester) async {
+      final page = _Page(const FirstListState(text: 'Hon', focused: true));
+      await _pump(tester, server: server, inBrowser: true, page: page);
+      page.say(
+          const FirstListState(lines: ['Honey'], focused: true, last: true));
+      expect(typed(tester).text, isEmpty);
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText).first, 'S');
+      // A tap on the page's list, still on top.
+      page.late =
+          const FirstListState(lines: ['Honey'], ticked: {0}, last: true);
+      await page.leave();
+      await tester.pump();
+      expect(typed(tester).text, 'S');
+      expect(ticks(tester), [true]);
       await _end(tester);
     });
 
@@ -579,6 +634,28 @@ void main() {
       expect(page.left, greaterThan(0));
       await _end(tester);
     });
+  });
+
+  // A router made after the sign-in opens Home: it has no page yet that the
+  // list could take over from.
+  testWidgets('the list waits for the pages it is one of', (tester) async {
+    final s = await _pump(tester,
+        server: {'guest_start': true, 'guest': true}, inBrowser: true);
+    final draft = ColdStartDraft()..lines.add('Milk');
+    ColdStartHousehold(draft, s.container).begin();
+    s.auth.guestMade.complete();
+    await tester.pump(const Duration(seconds: 2));
+    // Made and written to meanwhile, so nothing is lost if the tab closes.
+    expect([for (final item in s.lists.items) item.name], ['Milk']);
+    expect(s.container.read(authStateProvider), isFalse);
+    expect(s.container.read(coldStartHandoffProvider), isNull);
+
+    draft.pagesThere = true;
+    await tester.pump(const Duration(seconds: 1));
+    expect(s.container.read(coldStartHandoffProvider)?.listId, 'local-l1');
+    expect(s.container.read(authStateProvider), isTrue);
+    draft.dispose();
+    await _end(tester);
   });
 
   testWidgets('the household and list are named in the device language',
@@ -629,7 +706,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
       }
       expect(find.byKey(const ValueKey('staple-Bread')), findsNothing);
-      final line = find.widgetWithText(ListItemLine, word);
+      final line = find.widgetWithText(ListLine, word);
       expect(line, findsOneWidget);
       expect(tester.getBottomLeft(line).dy, lessThan(168));
     }
@@ -680,6 +757,42 @@ void main() {
       await _end(tester);
     });
   }
+
+  testWidgets(
+      'Invite code pressed before the server answered says once what a code '
+      'looks like', (tester) async {
+    final answers = Completer<void>();
+    await _pump(tester,
+        server: {'guest_start': true, 'guest': true, 'spoken_invites': true},
+        answers: answers.future);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(JoinHouseholdSheet), findsNothing);
+
+    answers.complete();
+    await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(find.textContaining('Codes look like'), findsNothing);
+    }
+    expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    expect(find.textContaining('The four letters'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('a server that never answers does not hold the invite sheet',
+      (tester) async {
+    await _pump(tester,
+        server: {'guest_start': true}, answers: Completer<void>().future);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    await _end(tester);
+  });
 
   testWidgets('a server without guest_start keeps the account-first welcome',
       (tester) async {

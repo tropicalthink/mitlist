@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../first/rest.dart';
 import '../theme/accent.dart';
-import 'billing_provider.dart' show supporterPerksProvider;
 import '../utils/loaded_prefs.dart';
 import '../utils/silent_failure.dart';
 
@@ -21,7 +21,7 @@ final accentProvider = StateNotifierProvider<AccentNotifier, MitlistAccent>(
 final effectiveAccentProvider = Provider<MitlistAccent>((ref) {
   final chosen = ref.watch(accentProvider);
   if (chosen.isFree) return chosen;
-  return ref.watch(supporterPerksProvider)
+  return (ref.watch(restProvider)?.supporterPerks(ref) ?? false)
       ? chosen
       : MitlistAccent.defaultAccent;
 });

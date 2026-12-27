@@ -1,0 +1,11 @@
+name: flutter_secure_storage_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: flutter_secure_storage_web
+    platforms:
+      web:
+        pluginClass: FlutterSecureStorageLater
+        fileName: flutter_secure_storage_later.dart

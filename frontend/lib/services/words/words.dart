@@ -41,7 +41,7 @@ class Words {
   static final shipped = Words._shipped();
 
   /// Read when first asked for: a launch onto Home asks for no word.
-  late final WordList list = _list();
+  WordList get list => _list();
   final WordList Function() _list;
   WordModel? model;
 

@@ -2,6 +2,9 @@
 // (nginx/default.conf.template), for measuring on a laptop without Docker:
 //
 //   node tool/serve_web_build.mjs --dir build/web --api http://127.0.0.1:8000 [--port 8141] [--tls dir]
+//     [--engine canvaskit]
+//
+// --engine canvaskit is the web server's MITLIST_WEB_ENGINE.
 //
 // --tls dir (key.pem and cert.pem in it, self-signed will do) serves HTTP/2
 // over https, as production's front does: over HTTP/1.1 a browser opens six
@@ -78,6 +81,10 @@ serve((req, res) => {
   if (!found) {
     if (neverThePage.test(urlPath)) status = 404;
     else { urlPath = '/index.html'; found = fileAt(urlPath); }
+  }
+  if (urlPath === '/' || urlPath === '/index.html') {
+    urlPath = '/index.html';
+    found = fileAt(args.engine === 'canvaskit' ? '/index_canvaskit.html' : urlPath);
   }
   if (!found) {
     res.writeHead(404, { 'cache-control': 'no-store' });

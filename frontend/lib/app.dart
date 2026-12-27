@@ -1,55 +1,25 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'first/first_page.dart';
+import 'first/rest.dart';
 import 'l10n/app_language.dart';
+import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
-import 'theme/theme.dart';
-import 'router.dart';
-import 'providers/list_provider.dart'
-    show sseServiceProvider, grocerySeedProvider;
-import 'providers/outbox_provider.dart';
-import 'services/api_client.dart' show dioProvider;
-import 'services/canonical_display.dart' show setGroceryDisplayLang;
-import 'services/device_time_zone.dart';
-import 'services/dio_platform.dart' show renewServerConnections;
-import 'services/server_language_sync.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'providers/account_provider.dart';
-import 'providers/theme_provider.dart';
-import 'providers/text_settings_provider.dart';
 import 'providers/locale_provider.dart';
-import 'providers/auth_provider.dart';
-import 'providers/notification_provider.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'services/fcm_service.dart';
-import 'providers/billing_provider.dart' show iapServiceProvider;
-import 'providers/initial_sync_provider.dart';
-import 'providers/external_calendar_provider.dart'
-    show currentUserIdProvider, deviceCalendarSyncProvider;
-import 'providers/home_widgets_provider.dart';
-import 'providers/household_departure_provider.dart';
-import 'providers/widget_discovery_provider.dart';
-import 'services/iap_service.dart';
-import 'services/first_list_page.dart';
-import 'services/invite_door.dart';
-import 'services/live_follows_network.dart';
-import 'services/product_events.dart';
-import 'services/words/words.dart';
-import 'utils/silent_failure.dart';
+import 'providers/text_settings_provider.dart';
+import 'providers/theme_provider.dart';
+import 'services/words/display_lang.dart' show setGroceryDisplayLang;
+import 'theme/theme.dart';
+import 'utils/screen_reader_page.dart';
 import 'widgets/focus_ring.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/menu_arrow_keys.dart';
-import 'widgets/offline_banner.dart';
-import 'widgets/recipe_import_queue_listener.dart';
 
-import 'widgets/app_toast.dart';
-import 'utils/notification_navigation.dart';
-import 'utils/notification_copy.dart';
-import 'utils/screen_reader_page.dart';
-import 'utils/when_quiet.dart';
-
+/// The app: its look, its language and its pages. In a browser on a first
+/// visit there are no pages yet, only the first list ([FirstPage]); they come
+/// around it as it stands ([pagesProvider]).
 class MitlistApp extends ConsumerStatefulWidget {
   const MitlistApp({super.key});
 
@@ -57,385 +27,26 @@ class MitlistApp extends ConsumerStatefulWidget {
   ConsumerState<MitlistApp> createState() => _MitlistAppState();
 }
 
-class _MitlistAppState extends ConsumerState<MitlistApp>
-    with WidgetsBindingObserver {
-  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
-  StreamSubscription? _fcmSub;
-  StreamSubscription? _fcmTapSub;
-  LiveFollowsNetwork? _liveFollowsNetwork;
-  bool _wasPaused = false;
-  bool _deferredInitDone = false;
-  WhenQuiet? _quiet;
-  Future<void> _languageReport = Future.value();
-
+class _MitlistAppState extends ConsumerState<MitlistApp> {
   late final _screenReaderPage = ScreenReaderPage();
+  late final _firstPage = FirstPage();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     if (kIsWeb) _screenReaderPage.start();
-    // The live-update stream backs off up to a minute while the network is
-    // gone, and one that was open may be dead without knowing it: a fresh one
-    // as soon as the network is back.
-    _liveFollowsNetwork = LiveFollowsNetwork(
-        ref.read(connectivityServiceProvider),
-        () => ref.read(sseServiceProvider));
-    unawaited(InviteDoor(ref).open());
-    if (ref.read(firstListPageProvider) case final page?) {
-      // They have an account here after all: the app's own way in.
-      unawaited(ref.read(authBootstrapProvider.future).then((signedIn) async {
-        if (!signedIn) return;
-        await WidgetsBinding.instance.endOfFrame;
-        await page.leave();
-      }).catchError(reportSilentFailure));
-    }
-    if (IapService.isSupported) {
-      // The store can redeliver unfinished transactions before authentication
-      // finishes. Subscribe immediately; failed delivery is retained and
-      // retried after the authenticated bootstrap below.
-      unawaited(ref.read(iapServiceProvider.future));
-    }
-  }
-
-  void _ensureDeferredInit() {
-    if (_deferredInitDone || !ref.read(authStateProvider)) return;
-    _deferredInitDone = true;
-    // Drains are skipped while signed out; send whatever waited for this
-    // sign-in.
-    unawaited(ref
-        .read(outboxCoordinatorProvider.future)
-        .then((coordinator) => coordinator.drain())
-        .catchError((Object _) {}));
-    // Cold-start pull of the active household, so screens never sit on stale
-    // cache without at least attempting (and surfacing) a refresh.
-    unawaited(ref.read(initialSyncProvider.notifier).start());
-    // Read the word list and its model once the first screen has settled
-    // rather than waiting for whichever screen the user opens first, so the
-    // model has read the names before anyone types. A list opened sooner
-    // reads them itself.
-    _quiet = WhenQuiet(() => unawaited(ref
-        .read(grocerySeedProvider.future)
-        .then((_) => Words.shipped.warm())
-        .catchError((Object _) {})));
-    if (IapService.isSupported) {
-      unawaited(
-        ref
-            .read(iapServiceProvider.future)
-            .then((service) => service.retryPendingVerification()),
-      );
-    }
-    _initPushSubscriptions();
-    _queueLanguageReport();
-    _startHomeWidgets();
-    // A household deleted, or left or lost on another device, moves the app
-    // off it as soon as the live stream says so.
-    ref.read(householdDepartureProvider);
-    // Product events follow the signed-in person's own choice (You).
-    unawaited(ref
-        .read(currentUserIdProvider.future)
-        .then(ProductEvents.instance.usePerson)
-        .catchError((Object _) {}));
-    // Shared household calendars: upload this phone's shared calendars if
-    // this install has a device connection (at most every 15 minutes).
-    // Fire-and-forget; it never blocks startup and touches no database.
-    unawaited(ref.read(deviceCalendarSyncProvider).syncIfDue());
-  }
-
-  /// Home screen widgets, Siri, Controls, the Android quick add and app icon
-  /// shortcuts (plans/047): hand native code a credential and a snapshot,
-  /// and take over what it queued.
-  void _startHomeWidgets() {
-    unawaited(ref.read(appShortcutsProvider).initialize((location) {
-      ref.read(routerProvider).go(location);
-    }));
-    unawaited(ref
-        .read(homeWidgetsControllerProvider.future)
-        .then((controller) => controller.start())
-        .catchError((Object _) {}));
-  }
-
-  /// Keeps the server's copy of the UI language current, so email arrives in
-  /// the language the app shows. Runs after sign-in, on a language change
-  /// under You, and when the device language changes; runs one at a time so a
-  /// start-up burst queues at most one outbox op.
-  void _queueLanguageReport() {
-    _languageReport = _languageReport.then((_) => _reportLanguage());
-  }
-
-  Future<void> _reportLanguage() async {
-    try {
-      // First, also signed out: a new household's currency goes by it.
-      final timeZone = await deviceTimeZone();
-      await ref.read(localeProvider.notifier).ready;
-      if (!mounted || !ref.read(authStateProvider)) return;
-      final language = effectiveLanguageCode(
-        ref.read(localeProvider),
-        WidgetsBinding.instance.platformDispatcher.locales,
-      );
-      final authService = await ref.read(authServiceProviderAsync.future);
-      final prefs = await SharedPreferences.getInstance();
-      final marker = languageToQueueMarker(
-        language: language,
-        me: authService.cachedMe,
-        lastQueued: prefs.getString(kQueuedServerLanguageKey),
-        timeZone: timeZone,
-      );
-      if (marker == null) return;
-      // Queued, not sent: the outbox delivers it with the next sync, so a
-      // change made offline still reaches the server.
-      final accounts = await ref.read(accountRepositoryProvider.future);
-      await accounts.queueLanguage(language, timeZone: timeZone);
-      await prefs.setString(kQueuedServerLanguageKey, marker);
-    } catch (_) {
-      // Signed out mid-flight or storage unavailable: the next launch or
-      // language change tries again.
-    }
-  }
-
-  @override
-  void didChangeLocales(List<Locale>? locales) {
-    if (ref.read(authStateProvider)) _queueLanguageReport();
-  }
-
-  void _initPushSubscriptions() {
-    // Registers the device token at sign-in, before any permission decision:
-    // the silent widget refresh push needs no permission (plans/047).
-    FcmService.init(ref.read(dioProvider)).catchError((Object _) {
-      // Push is optional; nothing in the app may depend on it starting.
-      return false;
-    }).then((ready) {
-      if (!ready || !mounted) return;
-
-      _fcmSub = FcmService.onForegroundMessage.listen((message) {
-        // Silent widget refreshes are for native code (plans/047, C6).
-        if (message.data['type'] == 'widget_refresh') return;
-        ref.invalidate(unreadNotificationCountProvider);
-        final title = message.notification?.title;
-        final body = message.notification?.body;
-        if (title == null && body == null) return;
-        if (notificationIsOnScreen(
-            ref.read(routerProvider).routerDelegate.currentConfiguration.uri,
-            message.data,
-            household: ref.read(currentGroupIdProvider))) {
-          final seen = message.data['notification_id'];
-          if (seen is String) unawaited(_markPushNotificationRead(seen));
-          return;
-        }
-        final messenger = _scaffoldMessengerKey.currentState;
-        if (messenger == null || !messenger.mounted) return;
-        final l10n = AppLocalizations.of(messenger.context);
-        final text = l10n == null
-            ? null
-            : resolveNotificationText(
-                l10n: l10n,
-                fallbackTitle: title ?? '',
-                fallbackBody: body ?? title ?? '',
-                data: message.data,
-              );
-        AppToast.notification(
-          messenger,
-          // A push with only a title has nothing to put underneath it, so the
-          // title becomes the body rather than being printed twice.
-          title: text == null || text.title.isEmpty ? null : text.title,
-          body: text?.body ?? body ?? title!,
-          actionLabel: l10n == null
-              ? null
-              : _notificationActionLabel(message.data['screen'], l10n),
-          onAction: () => unawaited(_handleNotificationTap(message)),
-        );
-      });
-
-      _fcmTapSub = FcmService.onNotificationTap.listen(_handleNotificationTap);
-
-      FcmService.checkInitialMessage().then((msg) {
-        if (msg != null) {
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _handleNotificationTap(msg),
-          );
-        }
-      });
-    });
-  }
-
-  String _notificationActionLabel(
-    String? screen,
-    AppLocalizations l10n,
-  ) {
-    return switch (screen) {
-      'listDetail' => l10n.notificationsOpenList,
-      'choreDetail' => l10n.notificationsOpenChore,
-      'expenseDetail' ||
-      'settlements' ||
-      'recurringExpenses' =>
-        l10n.notificationsOpenMoney,
-      'mealPlan' || 'recipeDetail' => l10n.notificationsOpenRecipes,
-      'householdHub' => l10n.notificationsOpenHousehold,
-      _ => l10n.commonView,
-    };
-  }
-
-  Future<void> _handleNotificationTap(RemoteMessage message) async {
-    // A tap that started the app comes before it knows who is signed in.
-    await ref
-        .read(authBootstrapProvider.future)
-        .catchError((Object _) => false);
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted || !ref.read(authStateProvider)) return;
-    final data = message.data;
-    final notificationId = data['notification_id'];
-    if (notificationId != null && notificationId.isNotEmpty) {
-      unawaited(_markPushNotificationRead(notificationId));
-    }
-    final router = ref.read(routerProvider);
-    await navigateNotificationPayload(
-      router,
-      data,
-      preserveInbox: false,
-      switchGroup: ref.read(switchToOwnHouseholdProvider),
-    );
-  }
-
-  Future<void> _markPushNotificationRead(String notificationId) async {
-    try {
-      // Queued like an inbox tap, so a push opened offline still ends up read.
-      final accounts = await ref.read(accountRepositoryProvider.future);
-      await accounts.markNotificationRead(notificationId);
-      ref.invalidate(unreadNotificationCountProvider);
-    } catch (_) {
-      // Navigation should still succeed if the queue write fails.
-    }
   }
 
   @override
   void dispose() {
-    _quiet?.cancel();
-    _fcmSub?.cancel();
-    _fcmTapSub?.cancel();
-    _liveFollowsNetwork?.dispose();
-    WidgetsBinding.instance.removeObserver(this);
     if (kIsWeb) _screenReaderPage.stop();
     super.dispose();
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      _wasPaused = true;
-      // Nothing in the background reads live updates (widgets get pushes),
-      // and an open stream wakes the phone for every keep-alive. Resume
-      // reopens it and replays what was missed.
-      ref.read(sseServiceProvider).suspend();
-    }
-    if (state == AppLifecycleState.paused && ref.read(authStateProvider)) {
-      // Leaving the app ends whatever editing session was open (a list, the
-      // meal plan, expenses): release the batched notifications now so the
-      // household gets its one summary right away. Best-effort; the server's
-      // fallback window still delivers if this never arrives.
-      unawaited(
-        ref
-            .read(notificationServiceProviderAsync.future)
-            .then((service) => service.flushAllDigests()),
-      );
-      // Same for queued writes: the sync session ends with the visit, so push
-      // them now while the OS still lets us use the network. This goes
-      // through an outbox hold (an open list keeps its hold, and undo there
-      // falls back to the server restore paths for what this sent): the OS
-      // may kill a backgrounded app, and housemates must get the changes.
-      final coordinator = ref.read(outboxCoordinatorProvider).valueOrNull;
-      if (coordinator != null) {
-        unawaited(coordinator.flushSession(reason: 'app paused'));
-      }
-      ref.read(homeWidgetsControllerProvider).valueOrNull?.onPaused();
-    }
-    if (state == AppLifecycleState.resumed) {
-      // The OS takes a paused app's connections away without telling it.
-      if (_wasPaused) renewServerConnections();
-      _wasPaused = false;
-      // Whatever the connectivity service believes right now was learned before
-      // we lost the foreground, when the OS may have been holding our network
-      // down. Clear it first so the drain below decides on a fresh probe.
-      ref.read(connectivityServiceProvider).reset();
-      final coordinator = ref.read(outboxCoordinatorProvider).valueOrNull;
-      final widgets = ref.read(homeWidgetsControllerProvider).valueOrNull;
-      if (widgets != null && ref.read(authStateProvider)) {
-        // Taps on home screen widgets made while away join the outbox before
-        // it drains.
-        unawaited(widgets.importOps().whenComplete(() {
-          coordinator?.drain();
-          unawaited(widgets.onResumed());
-        }));
-      } else {
-        coordinator?.drain();
-      }
-      // Reopen SSE, closed on pause; a resume without a pause (inactive only)
-      // force-reconnects in case the OS silently dropped the connection.
-      ref.read(sseServiceProvider).reconnect();
-      if (IapService.isSupported && ref.read(authStateProvider)) {
-        unawaited(
-          ref
-              .read(iapServiceProvider.future)
-              .then((service) => service.retryPendingVerification()),
-        );
-      }
-      // Re-run the banner state now rather than waiting out the poll interval,
-      // so a stale offline bar never survives into the first visible frame.
-      ref.invalidate(outboxStateProvider);
-      ref.invalidate(unreadNotificationCountProvider);
-      // Someone may have just added (or removed) a home screen widget.
-      ref.invalidate(installedHomeWidgetsProvider);
-      if (ref.read(authStateProvider)) {
-        unawaited(ref.read(deviceCalendarSyncProvider).syncIfDue());
-      }
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    ref.listen<bool>(authStateProvider, (previous, authenticated) {
-      if (!authenticated) {
-        _deferredInitDone = false;
-        ref.read(initialSyncProvider.notifier).reset();
-        ref.invalidate(unreadNotificationCountProvider);
-        unawaited(_fcmSub?.cancel());
-        unawaited(_fcmTapSub?.cancel());
-        _fcmSub = null;
-        _fcmTapSub = null;
-        unawaited(ref.read(appShortcutsProvider).clear());
-        ref.invalidate(homeWidgetsControllerProvider);
-        // Stops any calendar upload in flight; a new sign-in gets a new one.
-        ref.invalidate(deviceCalendarSyncProvider);
-        unawaited(ProductEvents.instance.usePerson(null));
-      } else if (previous == false) {
-        _ensureDeferredInit();
-      }
-    });
-    ref.listen(authBootstrapProvider, (prev, next) {
-      next.whenData((authenticated) {
-        if (authenticated) _ensureDeferredInit();
-      });
-    });
-    // Moved off a household that ended or that this person lost elsewhere:
-    // say which, so the switch is not a mystery.
-    ref.listen<String?>(householdGoneNoticeProvider, (previous, name) {
-      final messenger = _scaffoldMessengerKey.currentState;
-      if (name == null || messenger == null || !messenger.mounted) return;
-      final l10n = AppLocalizations.of(messenger.context);
-      if (l10n != null) {
-        AppToast.info(messenger.context, l10n.householdGoneNotice(name));
-      }
-      ref.read(householdGoneNoticeProvider.notifier).state = null;
-    });
-    ref.listen<Locale?>(localeProvider, (previous, next) {
-      if (previous != next && ref.read(authStateProvider)) {
-        _queueLanguageReport();
-      }
-    });
-    if (ref.read(authStateProvider)) {
-      _ensureDeferredInit();
-    }
-
-    final router = ref.watch(routerProvider);
+    final rest = ref.watch(pagesProvider) ? ref.watch(restProvider) : null;
+    final pages = rest?.pages(ref) ?? _firstPage.config;
     final themeMode = ref.watch(themeModeProvider);
     final accent = ref.watch(effectiveAccentProvider);
     final boldText = ref.watch(boldTextProvider);
@@ -448,15 +59,16 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     return MaterialApp.router(
       title: 'mitlist',
       debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: _scaffoldMessengerKey,
       theme: MitlistTheme.lightWith(accent,
           boldText: boldText, highContrast: highContrast),
       darkTheme: MitlistTheme.darkWith(accent,
           boldText: boldText, highContrast: highContrast),
       themeMode: themeMode,
-      routerConfig: router,
+      routerConfig: pages,
       locale: locale,
-      localizationsDelegates: appLocalizationsDelegates,
+      localizationsDelegates: rest == null
+          ? firstLocalizationsDelegates
+          : appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveAppLocale,
       builder: (context, child) {
@@ -477,8 +89,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         // Around the frame, not inside it: the sync bar hands the
         // status-bar strip over to the pages as it comes and goes (AppFrame),
         // which a MediaQuery of its own inside would undo.
-        Widget content =
-            AppFrame(child: RecipeImportQueueListener(child: child!));
+        var content = rest?.around(child!) ?? child!;
         if (data != mediaQuery) {
           content = MediaQuery(data: data, child: content);
         }
@@ -486,25 +97,6 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
 
         return IntlLocaleScope(child: content);
       },
-    );
-  }
-}
-
-/// What every screen sits under: the sync bar above the routed pages, which
-/// eases them down when it comes (see [OfflineBanner]).
-class AppFrame extends StatelessWidget {
-  const AppFrame({super.key, required this.child});
-
-  /// The router's pages.
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return OfflineBanner(
-      // Every route's modal barrier hides from screen readers what was
-      // painted before it, up to the nearest semantics container. Without
-      // one here that reached the sync bar, on every screen.
-      child: Semantics(container: true, child: child),
     );
   }
 }

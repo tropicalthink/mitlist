@@ -49,10 +49,8 @@ class HouseholdSuggestion {
   bool get isOnList => sources.contains(HouseholdSuggestionSource.listItem);
 }
 
-/// Owns cross-source identity reconciliation and ranking for the list composer:
-/// plain Dart, so the first list's page answers with it too
-/// (web/first_list_words.dart). [HouseholdSuggestionEngine] adds the sources
-/// that need the app.
+/// Owns cross-source identity reconciliation and ranking for the list composer.
+/// [HouseholdSuggestionEngine] adds the sources that need the app.
 /// Async source loading stays outside this class; callers progressively replace
 /// source snapshots and read one stable, deduplicated candidate list.
 class SuggestionRanking {

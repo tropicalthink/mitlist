@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/first_words.dart';
+import '../../services/first_list_page.dart' show FirstListAct;
 import '../../theme/spacing.dart';
 import '../app_button.dart';
 import '../mitlist_app_bar.dart';
@@ -31,7 +32,7 @@ class ListGuestDoors {
     required String title,
     int otherActions = 0,
   }) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = firstWordsOf(context);
     final theme = Theme.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -67,14 +68,16 @@ class ListGuestDoors {
   }
 
   /// The two buttons, keyed [keyPrefix]-invite and [keyPrefix]-sign-in.
-  /// "Invite code" is left out while [inviteGivesWay] says so.
+  /// "Invite code" is left out while [inviteGivesWay] says so. [waiting]:
+  /// the one that was pressed and cannot be answered yet.
   static List<Widget> buttons(
-    AppLocalizations l10n, {
+    FirstWords l10n, {
     required String keyPrefix,
     required VoidCallback onInvite,
     required VoidCallback onSignIn,
     Listenable? changes,
     bool Function()? inviteGivesWay,
+    FirstListAct? waiting,
   }) =>
       [
         ListenableBuilder(
@@ -87,6 +90,7 @@ class ListGuestDoors {
                   variant: AppButtonVariant.ghost,
                   color: AppButtonColor.neutral,
                   size: AppButtonSize.xs,
+                  isLoading: waiting == FirstListAct.invite,
                   onPressed: onInvite,
                 ),
         ),
@@ -96,6 +100,7 @@ class ListGuestDoors {
           variant: AppButtonVariant.ghost,
           color: AppButtonColor.neutral,
           size: AppButtonSize.xs,
+          isLoading: waiting == FirstListAct.signIn,
           onPressed: onSignIn,
         ),
       ];

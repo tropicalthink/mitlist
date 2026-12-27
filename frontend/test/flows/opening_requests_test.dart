@@ -10,7 +10,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/app.dart' show AppFrame;
+import 'package:mitlist/app_running.dart' show AppFrame;
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/providers/initial_sync_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
