@@ -213,6 +213,7 @@ Future<void> forgetLinksTo(AppDatabase db, String id) async {
     'addItemAmount',
     'updateItem',
     'recordRecipeCook',
+    'saveCleaningPlan',
   ])) {
     // One that went out keeps the body its key was sent with.
     if (op.sent) continue;
@@ -243,6 +244,11 @@ Future<void> forgetLinksTo(AppDatabase db, String id) async {
       case 'recordRecipeCook':
         final cook = payload['cook'];
         if (cook is! Map || !unlink(cook, const ['meal_plan_id'])) continue;
+      case 'saveCleaningPlan':
+        // A chore that was to go into the plan.
+        final request = payload['request'];
+        final takes = request is Map ? request['takes'] : null;
+        if (takes is! List || !takes.remove(id)) continue;
       default:
         if (!unlink(payload, const ['forMealPlanId', 'forChoreId'])) continue;
     }

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart' show RequestOptions;
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/chore_models.dart';
+import 'package:mitlist/models/cleaning_models.dart';
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
@@ -33,7 +34,10 @@ import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/services/api_client.dart' show dioProvider;
+import 'package:mitlist/services/chore_service.dart' show ChoreService;
 import 'package:mitlist/storage/app_database.dart' show Conflict, OutboxOp;
+import 'package:mitlist/utils/cleaning_draft.dart';
+import 'package:mitlist/utils/cleaning_plan.dart';
 import 'package:mitlist/utils/coalesced_refresh.dart';
 import 'package:mitlist/utils/live_events.dart';
 import 'package:uuid/uuid.dart';
@@ -74,6 +78,9 @@ const _kinds = {
   'b': 'bill',
   'c': 'chore',
   's': 'subtask',
+  'q': 'plan',
+  'a': 'area',
+  'w': 'swap',
   'r': 'recipe',
   'm': 'meal',
   'k': 'cook',
@@ -354,6 +361,7 @@ class Seat {
       for (final p in await payments) l.ofPayment(p),
       for (final b in await bills) l.ofBill(b),
       for (final c in turns) ...l.ofChore(c),
+      ...l.ofPlan(turns),
       for (final r in await kitchen) l.ofRecipe(r),
       for (final m in dinners) l.ofMeal(m),
       for (final c in await cooked) l.ofCook(c, held),
@@ -490,18 +498,19 @@ class Life extends Surroundings {
       '${b.amount} paid by ${who(b.payerId)} ${b.frequency}',
       cents: b.amount);
 
-  String _turn(ChoreAssignment? a) =>
-      a == null ? '-' : '${a.id} ${who(a.userId)} ${a.status}';
+  String _turn(ChoreAssignment? a) => a == null
+      ? '-'
+      : '${a.id} ${[a.userId, ...a.sharedWith].map(who).join('+')} ${a.status}';
 
   /// A chore, who was thanked for it, and its subtasks as they are ticked.
   /// An older server says neither with the chores.
   List<Shown?> ofChore(CurrentChore c) => [
         _named(
-            'chore',
+            c.isArea ? 'area' : 'chore',
             c.chore.name,
             c.chore.id,
             'turn ${_turn(c.pendingAssignment)}, '
-                'last ${_turn(c.lastAssignment)}${old ? '' : _thanked(c)}'),
+            'last ${_turn(c.lastAssignment)}${old ? '' : _thanked(c)}'),
         if (!old)
           for (final s in c.subtasks ?? const <ChoreSubtask>[])
             _named(
@@ -512,6 +521,32 @@ class Life extends Surroundings {
                     '${s.completed ? 'ticked by ${who(s.tickedBy)}' : 'to do'}',
                 links: {'chore': c.chore.id}),
       ];
+
+  /// The household's cleaning plan and the swaps made in it. Its areas are
+  /// among the chores.
+  List<Shown> ofPlan(List<CurrentChore> chores) {
+    final it = cleaningPlanOf(chores);
+    if (it == null) return const [];
+    return [
+      Shown(
+          'plan',
+          _tagOfId[it.id] ?? '?${it.id}',
+          1,
+          it.id,
+          '${it.id} from ${cleaningDate(it.weekOn)} to '
+              '${cleaningDate(it.swapsOn)}, every ${it.everyWeeks}, '
+              '${it.share ? 'shared' : 'weeks off'}, '
+              '${it.everyone ? 'everyone' : 'chosen'} '
+              '${it.people.map(who).join(' ')} from ${it.nextNo}, areas '
+              '${[
+            for (final a in it.areas)
+              '${_id(a.id)}${a.undone ? ' left ${a.left.map(_id)}' : ''}'
+          ].join(' ')}'),
+      for (final s in it.swaps)
+        Shown('swap', _tagOfId[s.id] ?? '?${s.id}', 1, s.id,
+            '${s.id} ${cleaningDate(s.weekOn)} ${who(s.a)} and ${who(s.b)}'),
+    ];
+  }
 
   String _thanked(CurrentChore c) => [
         for (final m in c.marks ?? const <TimeDone>[])
@@ -628,11 +663,9 @@ class Life extends Surroundings {
         (await get(path)).rows;
 
     final at = 'group_id=$g';
-    final turns = [
-      for (final c
-          in await rows('/chores/current?$at${old ? '' : '&include=plan'}'))
-        CurrentChore.fromJson(c)
-    ];
+    final turns = ChoreService.readCurrentChores(
+        (await get('/chores/current?$at${old ? '' : '&include=plan,cleaning'}'))
+            .body);
     final dinners = [
       for (final m in await rows('/meal-plans?$at&from=${day(0)}'
           '&to=${day(days - 1)}&include=entries'))
@@ -652,6 +685,7 @@ class Life extends Surroundings {
       for (final b in await rows('/recurring-expenses?$at&limit=100'))
         ofBill(RecurringExpense.fromJson(b)),
       for (final c in turns) ...ofChore(c),
+      ...ofPlan(turns),
       for (final r in await rows('/recipes?$at&limit=100'))
         ofRecipe(Recipe.fromJson(r)),
       for (final m in dinners) ofMeal(m),
@@ -747,6 +781,21 @@ class Life extends Surroundings {
   /// server cannot know.
   @override
   void leaves(AppRun run, RequestOptions options, List<Uint8List>? body) {
+    // A cleaning plan's id, its areas' and a swap's are the phone's own, too.
+    if (options.method == 'PUT' &&
+        options.uri.path.contains('/cleaning-plans/')) {
+      _given.addAll(_uuid.allMatches(options.uri.path).map((m) => m[0]!));
+      final sent = _json(utf8.decode([for (final b in body ?? const []) ...b],
+          allowMalformed: true));
+      if (sent case {'areas': final List<dynamic> areas}) {
+        for (final a in areas.whereType<Map<String, dynamic>>()) {
+          _given.add('${a['id']}');
+          for (final p in a['parts'] as List<dynamic>? ?? const []) {
+            _given.add('${(p as Map)['id']}');
+          }
+        }
+      }
+    }
     if (options.method != 'POST' ||
         body == null ||
         !options.uri.path.endsWith('/cooks')) {
@@ -906,6 +955,8 @@ class Life extends Surroundings {
     (3, _tickSubtask),
     (1, _dropSubtask),
     (2, _thank),
+    (3, _keepCleaning),
+    (3, _doArea),
     (1, _deleteChore),
     (3, _addRecipe),
     (1, _renameRecipe),
@@ -1124,9 +1175,9 @@ class Life extends Surroundings {
   /// How much work a chore is, which an older server refuses.
   int? _effort(Thing t) => mix == Mix.old ? 1 + t.v % 3 : null;
 
-  Future<List<CurrentChore>> _chores(Seat s) async => [
+  Future<List<CurrentChore>> _chores(Seat s, {bool areas = false}) async => [
         for (final c in await s.current)
-          if (named(c.chore.name) != null) c
+          if (c.isArea == areas && named(c.chore.name) != null) c
       ];
 
   Future<bool> _renameChore(Seat s) async {
@@ -1199,14 +1250,19 @@ class Life extends Surroundings {
     return true;
   }
 
-  Future<List<(CurrentChore, ChoreSubtask)>> _subtasks(Seat s) async => [
-        for (final c in await _shared(s))
+  Future<List<(CurrentChore, ChoreSubtask)>> _subtasks(Seat s,
+          {bool areas = false}) async =>
+      [
+        for (final c in [
+          ...await _shared(s),
+          if (areas && !_untold(s)) ...await _chores(s, areas: true),
+        ])
           for (final part in c.subtasks ?? const <ChoreSubtask>[])
             if (named(part.title) != null) (c, part)
       ];
 
   Future<bool> _tickSubtask(Seat s) async {
-    final rows = await _subtasks(s);
+    final rows = await _subtasks(s, areas: true);
     if (rows.isEmpty) return false;
     final (c, part) = pick(rows);
     say(
@@ -1214,6 +1270,7 @@ class Life extends Surroundings {
         '${part.completed ? 'unticks' : 'ticks'} "${part.title}" of '
         '"${c.chore.name}"');
     _touch(named(part.title)!, s);
+    _touch(named(c.chore.name)!, s);
     await s.run.does(
         'ticking a subtask',
         () => s.chores.tickSubtaskOfflineFirst(
@@ -1251,6 +1308,229 @@ class Life extends Surroundings {
         'saying thanks',
         () => s.chores
             .thankOfflineFirst(c.chore, m.turnId!, thanks: thanks, me: s.me));
+    return true;
+  }
+
+  /// Chores a plan took in, which rest until it is stopped.
+  final Set<Thing> _resting = {};
+
+  /// What becomes of [thing], and of what is of it, is for the server to say.
+  void _unsettled(Thing thing) {
+    thing.unsure = true;
+    for (final part in things.values) {
+      if (part.links.containsValue(thing.tag)) part.unsure = true;
+    }
+  }
+
+  /// The cleaning plan is made, changed or stopped, or two people swap a
+  /// week of it.
+  Future<bool> _keepCleaning(Seat s) async {
+    if (_untold(s) || living.length < 2) return false;
+    final rows = await s.current, runs = cleaningPlanOf(rows);
+    if (runs == null) return _startPlan(s, rows);
+    final it = known(runs.id);
+    if (it == null) return false;
+    // Only what was not under way when somebody else changed the plan is
+    // sure to stay.
+    void shaken() {
+      turned(it, s);
+      for (final t in things.values) {
+        if (const {'area', 'swap'}.contains(t.kind) && !t.gone) turned(t, s);
+      }
+    }
+
+    switch (plan.nextInt(8)) {
+      case 0:
+        say(s, 'stops the cleaning plan ${it.tag}');
+        shaken();
+        for (final t in things.values) {
+          if (const {'area', 'swap'}.contains(t.kind)) ended(t, s);
+        }
+        ended(it, s);
+        _resting
+          ..forEach(_unsettled)
+          ..clear();
+        await s.run.does('stopping the cleaning plan',
+            () => s.chores.stopCleaningPlan(g, runs.id));
+      case < 4:
+        await _changePlan(s, rows, runs, shaken);
+      default:
+        await _swapWeek(s, runs);
+    }
+    return true;
+  }
+
+  /// An area nobody had, with two things to do in it.
+  DraftArea _newArea(Seat s) {
+    final t = born('a', s);
+    final parts = [
+      for (var i = 0; i < 2; i++) born('s', s)..links['chore'] = t.tag
+    ];
+    return DraftArea(
+        id: _idFor(t),
+        name: t.text,
+        parts: [for (final p in parts) DraftPart(_idFor(p), p.text)]);
+  }
+
+  /// An id the phone gives [t] itself.
+  String _idFor(Thing t) {
+    final id = const Uuid().v4();
+    _tagOfId[id] = t.tag;
+    return id;
+  }
+
+  Future<bool> _startPlan(Seat s, List<CurrentChore> rows) async {
+    // Somebody else has one, or had until now: whoever is second gets that.
+    final race = [
+      for (final t in things.values)
+        if (t.kind == 'plan' &&
+            (!t.gone || t.writers.any((w) => w != s.person.phone)))
+          t
+    ];
+    final draft = CleaningDraft.fresh(
+        groupId: g,
+        lang: 'en',
+        living: livingIds,
+        chores: rows,
+        today: DateTime.now());
+    draft
+      ..keep = true
+      ..share = plan.nextBool()
+      ..every = pick(const [1, 1, 2])
+      ..day = 1 + plan.nextInt(7);
+    final t = born('q', s);
+    draft.areas
+      ..clear()
+      ..addAll([
+        for (var i = 2 + plan.nextInt(3); i > 0; i--) _newArea(s),
+      ]);
+    if (race.isNotEmpty) {
+      for (final t in things.values) {
+        if (const {'plan', 'area', 'swap'}.contains(t.kind)) _unsettled(t);
+      }
+    }
+    final own = await _chores(s);
+    final takes = own.isEmpty || plan.nextInt(3) > 0 ? null : pick(own);
+    if (takes != null) {
+      final rests = named(takes.chore.name)!;
+      _touch(rests, s);
+      _unsettled(rests);
+      _resting.add(rests);
+    }
+    _tagOfId[draft.id] = t.tag;
+    say(
+        s,
+        'makes the cleaning plan ${t.tag} of '
+        '${draft.areas.map((a) => a.name).join(', ')}'
+        '${takes == null ? '' : ', which takes in "${takes.chore.name}"'}');
+    await s.run.does(
+        'making a cleaning plan',
+        () => s.chores.saveCleaningPlan(
+            g,
+            draft.id,
+            {
+              ...draft.request,
+              if (takes != null) 'takes': [takes.chore.id],
+            },
+            show: draft.show));
+    return true;
+  }
+
+  Future<void> _changePlan(Seat s, List<CurrentChore> rows, CleaningPlan runs,
+      void Function() shaken) async {
+    final draft = CleaningDraft.of(runs,
+        lang: 'en', living: livingIds, chores: rows, now: DateTime.now());
+    shaken();
+    final String what;
+    switch (plan.nextInt(4)) {
+      case 0 when draft.areas.length > 1:
+        final area = pick(draft.areas);
+        draft.remove(area);
+        if (named(area.name) case final t?) ended(t, s);
+        what = 'takes out ${area.name}';
+      case 1:
+        draft.share = !draft.share;
+        what = draft.share ? 'lets two share' : 'gives weeks off';
+      case 2:
+        draft.day = 1 + plan.nextInt(7);
+        what = 'swaps on day ${draft.day}';
+      default:
+        final area = _newArea(s);
+        draft.areas.add(area);
+        what = 'adds ${area.name}';
+    }
+    say(s, '$what in the cleaning plan');
+    if (known(runs.id)!.unsure) {
+      for (final a in draft.areas) {
+        if (known(a.id) case final t?) _unsettled(t);
+      }
+    }
+    if (!draft.changed) return;
+    await s.run.does(
+        'changing the cleaning plan',
+        () => s.chores
+            .saveCleaningPlan(g, runs.id, draft.request, show: draft.show));
+  }
+
+  Future<void> _swapWeek(Seat s, CleaningPlan runs) async {
+    final mine = [
+      for (final w in runs.swaps)
+        if (known(w.id) != null) w
+    ];
+    if (mine.isNotEmpty && plan.nextInt(3) == 0) {
+      final swap = pick(mine);
+      say(s, 'takes back the swap ${_id(swap.id)}');
+      ended(known(swap.id)!, s);
+      await s.run.does('taking back a swap',
+          () => s.chores.swapCleaningWeek(g, runs.id, swap, undo: true));
+      return;
+    }
+    final there = runs.people.where(livingIds.contains).toList();
+    if (there.length < 2) return;
+    final ahead = plan.nextInt(3);
+    final a = pick(there), b = pick([...there]..remove(a));
+    final week = ahead == 0 ? null : runs.week(ahead);
+    // Two with the week off have nothing to swap.
+    if (week != null &&
+        !week.holders.values.any((h) => h.contains(a) != h.contains(b))) {
+      return;
+    }
+    final t = born('w', s);
+    // The open week is rows, and what they are now depends on who was first;
+    // a plan that another came before takes its swaps along.
+    // One changed by somebody else since may have no such week any more.
+    final it = known(runs.id)!;
+    if (ahead == 0 || it.unsure || it.writers.any((w) => w != s.person.phone)) {
+      t.unsure = true;
+    }
+    final swap = CleaningSwap(
+        id: _idFor(t), weekOn: week?.on ?? runs.weekOn, a: a, b: b);
+    say(
+        s,
+        'swaps ${who(a)} and ${who(b)} in the week of '
+        '${cleaningDate(swap.weekOn)}: ${t.tag}');
+    await s.run.does(
+        'swapping a week', () => s.chores.swapCleaningWeek(g, runs.id, swap));
+  }
+
+  /// A week's turn at an area is done, or it is not after all.
+  Future<bool> _doArea(Seat s) async {
+    final rows = _untold(s)
+        ? const <CurrentChore>[]
+        : [
+            for (final c in await _chores(s, areas: true))
+              if (c.pendingAssignment != null) c
+          ];
+    if (rows.isEmpty) return false;
+    final c = pick(rows), done = c.pendingAssignment!.status == 'completed';
+    say(s, '${done ? 'takes back' : 'does'} "${c.chore.name}" this week');
+    _turnedWithSubtasks(named(c.chore.name)!, s);
+    await s.run.does(
+        'doing an area',
+        () => done
+            ? s.chores.undoOfflineFirst(c.chore.id,
+                groupId: g, turnId: c.pendingAssignment!.id)
+            : s.chores.completeOfflineFirst(c.chore.id, groupId: g));
     return true;
   }
 
@@ -2497,11 +2777,20 @@ class Life extends Surroundings {
     }
   }
 
-  Iterable<Thing> _about(String? id, String text) => {
-        things[_tagOfId[id]],
-        for (final m in _uuid.allMatches(text)) things[_tagOfId[m[0]]],
-        for (final m in _texts.allMatches(text)) things['${m[1]}${m[2]}'],
-      }.whereType<Thing>();
+  Iterable<Thing> _about(String? id, String text) {
+    final named = {
+      things[_tagOfId[id]],
+      for (final m in _uuid.allMatches(text)) things[_tagOfId[m[0]]],
+      for (final m in _texts.allMatches(text)) things['${m[1]}${m[2]}'],
+    }.whereType<Thing>();
+    return {
+      ...named,
+      // A tick is of its chore's turn, which somebody may have ended.
+      for (final t in named)
+        if (t.kind == 'subtask')
+          if (things[t.links['chore']] case final chore?) chore,
+    };
+  }
 
   static bool _changedUnder(Thing t) =>
       t.gone || t.unsure || t.raced || t.writers.length > 1;

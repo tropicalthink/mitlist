@@ -30,6 +30,9 @@ class _Server extends FakeChoreService {
   final calls = <String>[];
   bool offline = false;
 
+  /// The chores that went into the last plan saved.
+  Object? took;
+
   /// What the changes whose call starts with the key are answered with.
   final answers = <String, int>{};
   Object? chores = const <dynamic>[];
@@ -53,8 +56,10 @@ class _Server extends FakeChoreService {
 
   @override
   Future<void> saveCleaningPlan(String id, Map<String, dynamic> changes,
-          {String? idempotencyKey}) async =>
-      _write('save ${changes.keys.toList()..sort()}');
+      {String? idempotencyKey}) async {
+    _write('save ${changes.keys.toList()..sort()}');
+    took = changes['takes'];
+  }
 
   @override
   Future<void> stopCleaningPlan(String id, {String? idempotencyKey}) async =>
@@ -188,6 +193,38 @@ void main() {
     expect(server.calls, isEmpty);
     expect(await queued(),
         ['saveCleaningPlan', 'updateChoreSubtask', 'completeChore']);
+  });
+
+  // It was sent with the id only this phone knew, and refused for good: the
+  // whole plan was lost with a chore nobody has any more.
+  test('a chore made and deleted before it was sent does not go into it',
+      () async {
+    server.offline = true;
+    Future<String> made(String name) async => (await repo.createOfflineFirst(
+            CreateChoreRequest(groupId: _group, name: name)))
+        .chore
+        .id;
+    final gone = await made('Clean the kitchen'), stays = await made('Mop');
+    await repo.saveCleaningPlan(_group, _plan, _made(takes: [gone, stays]));
+    await repo.deleteOfflineFirst(gone, groupId: _group);
+    server
+      ..offline = false
+      ..createdChoreId = 'mop';
+    await repo.drainOutboxOnce();
+    expect(await queued(), isEmpty);
+    expect(server.took, ['mop']);
+  });
+
+  test('a plan waits for the chore that goes into it', () async {
+    server.offline = true;
+    final chore = await repo.createOfflineFirst(
+        const CreateChoreRequest(groupId: _group, name: 'Mop'));
+    await repo.saveCleaningPlan(_group, _plan, _made(takes: [chore.chore.id]));
+    // The server does not take the chore yet.
+    server.offline = false;
+    await repo.drainOutboxOnce();
+    expect(server.took, isNull);
+    expect(await queued(), ['createChore', 'saveCleaningPlan']);
   });
 
   test('what waits for a refused plan waits with it', () async {

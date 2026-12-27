@@ -2230,6 +2230,14 @@ class ChoreRepository {
   Future<void> _sendPlanOp(OutboxOp op, Map<String, dynamic> payload) async {
     final plan = payload['planId'] as String;
     if (await _waitsForPlan(op, plan)) return;
+    // A chore that goes into it and was made here goes first.
+    if (payload['request'] case {'takes': final List<dynamic> takes}) {
+      for (final id in takes) {
+        if (await _createQueued('createChore', '$id')) {
+          return holdOutboxOp(_db, op);
+        }
+      }
+    }
     final key = op.idempotencyKey;
     await _sendUnlessGone(
       op,
