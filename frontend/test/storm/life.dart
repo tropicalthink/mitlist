@@ -1481,8 +1481,10 @@ class Life extends Surroundings {
       final swap = pick(mine);
       say(s, 'takes back the swap ${_id(swap.id)}');
       ended(known(swap.id)!, s);
-      await s.run.does('taking back a swap',
-          () => s.chores.swapCleaningWeek(g, runs.id, swap, undo: true));
+      await s.run.does(
+          'taking back a swap',
+          () =>
+              s.chores.swapCleaningWeek(g, runs.id, swap.toJson(), undo: true));
       return;
     }
     final there = runs.people.where(livingIds.contains).toList();
@@ -1509,8 +1511,8 @@ class Life extends Surroundings {
         s,
         'swaps ${who(a)} and ${who(b)} in the week of '
         '${cleaningDate(swap.weekOn)}: ${t.tag}');
-    await s.run.does(
-        'swapping a week', () => s.chores.swapCleaningWeek(g, runs.id, swap));
+    await s.run.does('swapping a week',
+        () => s.chores.swapCleaningWeek(g, runs.id, swap.toJson()));
   }
 
   /// A week's turn at an area is done, or it is not after all.

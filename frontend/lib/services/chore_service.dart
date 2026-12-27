@@ -1,8 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import '../models/chore_models.dart';
-import '../models/cleaning_models.dart';
-import '../utils/cleaning_entries.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'group_id_validator.dart';
@@ -172,10 +170,10 @@ class ChoreService {
       _cleaning('DELETE', id, null, idempotencyKey);
 
   /// Has two people change places in one week of the plan, or takes that back.
-  Future<void> swapCleaningWeek(String planId, CleaningSwap swap,
+  Future<void> swapCleaningWeek(String planId, Map<String, dynamic> swap,
           {bool undo = false, String? idempotencyKey}) =>
-      _cleaning(undo ? 'DELETE' : 'PUT', '$planId/swaps/${swap.id}',
-          undo ? null : (swap.toJson()..remove('id')), idempotencyKey);
+      _cleaning(undo ? 'DELETE' : 'PUT', '$planId/swaps/${swap['id']}',
+          undo ? null : ({...swap}..remove('id')), idempotencyKey);
 
   Future<void> _cleaning(String method, String path, Map<String, dynamic>? body,
       String? idempotencyKey) async {

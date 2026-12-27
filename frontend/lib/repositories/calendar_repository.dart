@@ -400,6 +400,6 @@ class CalendarRepository {
 
   /// The chores tab's cached chores of [groupId]; none when unreadable.
   Future<List<CurrentChore>> _cachedChores(String groupId) async =>
-      ChoreRepository.read(
+      ChoreRepository.readKept(
           (await _db.getCurrentChoresOnce(groupId))?.choresJson);
 }

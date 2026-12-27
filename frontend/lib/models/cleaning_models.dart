@@ -8,10 +8,15 @@ import 'chore_models.dart';
 /// The plan of the household whose [chores] these are, null without one.
 CleaningPlan? cleaningPlanOf(Iterable<CurrentChore> chores) {
   for (final c in chores) {
-    if (c.cleaningPlan case final plan?) return plan;
+    if (c.cleaningPlanJson case final json?) {
+      return _read[json] ??= CleaningPlan.fromJson(json);
+    }
   }
   return null;
 }
+
+/// Read once for all who ask while the same chores are on screen.
+final _read = Expando<CleaningPlan>();
 
 /// A household's cleaning plan (plans/076) as the server tells it. Its areas
 /// are chores; who has them this week are their turns, and the weeks to come

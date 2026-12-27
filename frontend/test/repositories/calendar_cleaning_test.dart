@@ -81,10 +81,11 @@ void main() {
         home.groupId,
         plan.id,
         CleaningSwap(
-            id: 'bbbbbbbb-0000-4000-8000-000000000001',
-            weekOn: plan.swapsOn,
-            a: 'me',
-            b: 'ana'));
+                id: 'bbbbbbbb-0000-4000-8000-000000000001',
+                weekOn: plan.swapsOn,
+                a: 'me',
+                b: 'ana')
+            .toJson());
     expect(
         await lines(), ['-2.0 Kitchen, done', '5.0 Kitchen', '12.0 Kitchen']);
 

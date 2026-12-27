@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:uuid/uuid.dart';
 
 import '../models/chore_models.dart';
-import '../models/cleaning_models.dart';
 import '../services/api_error_mapper.dart';
 import '../services/chore_service.dart';
 import '../services/product_events.dart';
@@ -16,7 +15,7 @@ import '../services/sse_service.dart';
 import '../storage/app_database.dart';
 import '../utils/calendar_days.dart';
 import '../utils/chore_next_due.dart';
-import '../utils/cleaning_entries.dart';
+import '../utils/cleaning_part.dart';
 import '../utils/coalesced_refresh.dart';
 import 'list_repository.dart';
 import 'outbox_drainer.dart';
@@ -134,8 +133,21 @@ class ChoreRepository {
   // ---------------------------------------------------------------------------
 
   Stream<List<CurrentChore>> watchCurrentChores(String groupId) {
-    return _db.watchCurrentChores(groupId).map((row) => read(row?.choresJson));
+    final rows = _db.watchCurrentChores(groupId);
+    return (cleaningPart.here
+            ? rows
+            : rows.asyncMap<CurrentChoresCache?>((row) =>
+                _bringPlanPart(row?.choresJson)?.then((_) => row) ?? row))
+        .map((row) => _read(row?.choresJson));
   }
+
+  /// In a browser, fetches what a cleaning plan needs before chores kept as
+  /// [raw] with a plan among them are read; null when there is nothing to
+  /// wait for. Without it the plan shows as it was kept.
+  static Future<void>? _bringPlanPart(String? raw) =>
+      cleaningPart.here || raw == null || !raw.contains('"cleaning_plan":')
+          ? null
+          : cleaningPart.bring().catchError(reportSilentFailure);
 
   /// Whether this device ever heard what chores [groupId] has: until then an
   /// empty list is no answer.
@@ -144,7 +156,7 @@ class ChoreRepository {
 
   Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async {
     final row = await _db.getCurrentChoresOnce(groupId);
-    return read(row?.choresJson);
+    return readKept(row?.choresJson);
   }
 
   /// The cached chore [choreId] in [groupId], queued edits included, or null.
@@ -168,8 +180,16 @@ class ChoreRepository {
   Future<void> refreshCurrentChores(String groupId) async {
     await _answers.save(
       const [..._shownOpTypes, _widgetOpType],
-      () => ResponseCacheInterceptor.liveOnly(
-          () => _remote.listCurrentChores(groupId)),
+      () async {
+        final answer = await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listCurrentChores(groupId));
+        // Changes of the plan still on their way are laid over it below.
+        if (!cleaningPart.here &&
+            (await _pendingOps(_planOpTypes)).isNotEmpty) {
+          await cleaningPart.bring().catchError(reportSilentFailure);
+        }
+        return answer;
+      },
       (answer, asked) async {
         if (!_answers.takes('chores:$groupId', asked, answer: answer)) return;
         final entries = answer.map((c) => _encodeCurrentChore(c)).toList();
@@ -1004,15 +1024,7 @@ class ChoreRepository {
     }
 
     if (_planOpTypes.contains(type)) {
-      final plan = payload['planId'], swap = payload['swap'];
-      final now = DateTime.now();
-      return switch (type) {
-        _savePlanOpType => saveCleaningEntries(entries, payload, now),
-        'stopCleaningPlan' => stopCleaningEntries(entries, plan, now),
-        _ when swap is Map => swapCleaningEntries(entries, plan, swap,
-            undo: type == 'undoCleaningSwap'),
-        _ => false,
-      };
+      return cleaningPart.apply(entries, type, payload, DateTime.now());
     }
 
     final choreId = payload['choreId'];
@@ -1694,7 +1706,7 @@ class ChoreRepository {
     Map<String, dynamic>? kept;
     await _queuePlanOp(_savePlanOpType, groupId, planId,
         {'request': request, if (show.isNotEmpty) 'show': show},
-        before: (entries) => kept = keptOfCleaning(entries));
+        before: (entries) => kept = cleaningPart.kept(entries));
     return kept;
   }
 
@@ -1704,7 +1716,7 @@ class ChoreRepository {
       String groupId, String planId) async {
     Map<String, dynamic>? kept;
     await _queuePlanOp('stopCleaningPlan', groupId, planId, const {},
-        before: (entries) => kept = keptOfCleaning(entries));
+        before: (entries) => kept = cleaningPart.kept(entries));
     return kept;
   }
 
@@ -1713,12 +1725,13 @@ class ChoreRepository {
           String groupId, String planId, Map<String, dynamic> kept) =>
       saveCleaningPlan(groupId, planId, const {}, show: kept);
 
-  /// Has two people change places in one week of the plan, or takes that back.
+  /// Has two people change places in one week of the plan ([swap], a
+  /// `CleaningSwap` as the server takes it), or takes that back.
   Future<void> swapCleaningWeek(
-          String groupId, String planId, CleaningSwap swap,
+          String groupId, String planId, Map<String, dynamic> swap,
           {bool undo = false}) =>
       _queuePlanOp(undo ? 'undoCleaningSwap' : 'swapCleaningWeek', groupId,
-          planId, {'swap': swap.toJson()});
+          planId, {'swap': swap});
 
   Future<void> _queuePlanOp(
     String type,
@@ -1727,6 +1740,7 @@ class ChoreRepository {
     Map<String, dynamic> change, {
     void Function(List<dynamic> entries)? before,
   }) async {
+    if (!cleaningPart.here) await cleaningPart.bring();
     final opId = _uuid.v4();
     final payload = {...change, 'groupId': groupId, 'planId': planId};
     await _db.transaction(() async {
@@ -2249,7 +2263,7 @@ class ChoreRepository {
         ('stopCleaningPlan', _, _) =>
           _remote.stopCleaningPlan(plan, idempotencyKey: key),
         (final type, _, final Map swap) => _remote.swapCleaningWeek(
-            plan, CleaningSwap.fromJson(swap),
+            plan, swap.cast(),
             undo: type == 'undoCleaningSwap', idempotencyKey: key),
         // No body to send: nothing to do.
         _ => Future.value(),
@@ -2318,7 +2332,7 @@ class ChoreRepository {
   /// a phone the server could not tell that the last one ended.
   static List<dynamic> _ofThisWeek(List<dynamic> entries) {
     try {
-      turnCleaningOver(entries, DateTime.now());
+      cleaningPart.turnOver(entries, DateTime.now());
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
@@ -2336,7 +2350,12 @@ class ChoreRepository {
 
   /// The chores kept as [raw], the cleaning plan's open week the one it is
   /// now; none when unreadable.
-  static List<CurrentChore> read(String? raw) {
+  static Future<List<CurrentChore>> readKept(String? raw) async {
+    if (_bringPlanPart(raw) case final coming?) await coming;
+    return _read(raw);
+  }
+
+  static List<CurrentChore> _read(String? raw) {
     try {
       return _decodeList(raw)
           .whereType<Map>()
@@ -2387,7 +2406,7 @@ class ChoreRepository {
         if (c.subtasks case final subtasks?)
           'subtasks': [for (final s in subtasks) s.toJson()],
         if (c.subtasks != null && !c.sharesSubtasks) _ownSubtasksKey: true,
-        if (c.cleaningPlan case final plan?) 'cleaning_plan': plan.toJson(),
+        if (c.cleaningPlanJson case final plan?) 'cleaning_plan': plan,
       };
 
   /// An instant as UTC with its offset, so the cache reads back the same

@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../utils/cleaning_plan.dart';
-import 'cleaning_models.dart';
 
 class Chore {
   final String id;
@@ -485,9 +484,10 @@ class CurrentChore {
   /// is made, who made it, and a new turn starts with them all to do.
   final bool sharesSubtasks;
 
-  /// The household's cleaning plan, beside the first of its areas alone
-  /// ([cleaningPlanOf]): the plan comes with the chores and is kept with them.
-  final CleaningPlan? cleaningPlan;
+  /// The household's cleaning plan as the server tells it, beside the first of
+  /// its areas alone ([putCleaningPlan]): it comes with the chores and is kept
+  /// with them. Read it with `cleaningPlanOf`.
+  final Map<String, dynamic>? cleaningPlanJson;
 
   /// An area of the cleaning plan, not a chore of its own.
   bool get isArea => chore.cleaningPlanId != null;
@@ -594,7 +594,7 @@ class CurrentChore {
         offer: offer,
         subtasks: subtasks ?? this.subtasks,
         sharesSubtasks: sharesSubtasks,
-        cleaningPlan: cleaningPlan,
+        cleaningPlanJson: cleaningPlanJson,
       );
 
   const CurrentChore({
@@ -610,7 +610,7 @@ class CurrentChore {
     this.offer,
     this.subtasks,
     this.sharesSubtasks = false,
-    this.cleaningPlan,
+    this.cleaningPlanJson,
   });
 
   factory CurrentChore.fromJson(Map<String, dynamic> json) => CurrentChore(
@@ -657,12 +657,27 @@ class CurrentChore {
         },
         sharesSubtasks:
             json['subtasks'] is List && json['own_subtasks'] != true,
-        cleaningPlan: switch (json['cleaning_plan']) {
-          final Map<dynamic, dynamic> plan =>
-            CleaningPlan.fromJson(plan.cast<String, dynamic>()),
+        cleaningPlanJson: switch (json['cleaning_plan']) {
+          final Map<dynamic, dynamic> plan => plan.cast<String, dynamic>(),
           _ => null,
         },
       );
+}
+
+/// Keeps [plan] with the raw [entries] of a household's chores, beside the
+/// first of its areas; null for none.
+void putCleaningPlan(List<dynamic> entries, Map<dynamic, dynamic>? plan) {
+  for (final e in entries) {
+    if (e is Map) e.remove('cleaning_plan');
+  }
+  for (final area in plan?['areas'] as List? ?? const []) {
+    for (final e in entries) {
+      if (area is Map && e is Map && (e['chore'] as Map)['id'] == area['id']) {
+        e['cleaning_plan'] = plan;
+        return;
+      }
+    }
+  }
 }
 
 /// One time a chore was done: by whom, on which day.

@@ -165,7 +165,7 @@ class ChoreActions {
   Future<bool> swap(CleaningPlan plan, DateTime on, String a, String b) async {
     final swap = CleaningSwap(id: const Uuid().v4(), weekOn: on, a: a, b: b);
     final ok = await _write(
-        (repo) => repo.swapCleaningWeek(groupId, plan.id, swap),
+        (repo) => repo.swapCleaningWeek(groupId, plan.id, swap.toJson()),
         failed: (l) => l.planFailed);
     if (!ok || !context.mounted) return ok;
     final other = people.isMe(a)
@@ -177,8 +177,8 @@ class ChoreActions {
       other == null
           ? _l10n.planSwapped(people.called(_l10n, a), people.called(_l10n, b))
           : _l10n.planSwappedYou(people.called(_l10n, other)),
-      () => unawaited(_write(
-          (repo) => repo.swapCleaningWeek(groupId, plan.id, swap, undo: true))),
+      () => unawaited(_write((repo) =>
+          repo.swapCleaningWeek(groupId, plan.id, swap.toJson(), undo: true))),
     );
     return true;
   }

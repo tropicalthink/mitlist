@@ -9,6 +9,8 @@ import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/utils/calendar_days.dart';
+import 'package:mitlist/utils/cleaning_part.dart';
+import 'package:mitlist/utils/cleaning_part_deferred.dart' as web;
 import 'package:mitlist/utils/cleaning_plan.dart';
 
 import '../support/fakes.dart';
@@ -66,9 +68,9 @@ class _Server extends FakeChoreService {
       _write('stop');
 
   @override
-  Future<void> swapCleaningWeek(String planId, CleaningSwap swap,
+  Future<void> swapCleaningWeek(String planId, Map<String, dynamic> swap,
           {bool undo = false, String? idempotencyKey}) async =>
-      _write('${undo ? 'unswap' : 'swap'} ${swap.a} ${swap.b}');
+      _write('${undo ? 'unswap' : 'swap'} ${swap['a']} ${swap['b']}');
 
   @override
   Future<ChoreSubtask> updateSubtask(String subtaskId,
@@ -90,6 +92,21 @@ class _Server extends FakeChoreService {
           DateTime? completedAt,
           String? idempotencyKey}) async =>
       _write('done $id $assignmentId');
+}
+
+class _Unreachable implements CleaningPart {
+  @override
+  bool get here => false;
+  @override
+  Future<void> bring() async => throw Exception('no network');
+  @override
+  void turnOver(List<dynamic> entries, DateTime now) {}
+  @override
+  bool apply(List<dynamic> entries, String type, Map<String, dynamic> payload,
+          DateTime now) =>
+      false;
+  @override
+  Map<String, dynamic>? kept(List<dynamic> entries) => null;
 }
 
 Map<String, dynamic> _made({int on = -2, int swaps = 5, List<String>? takes}) =>
@@ -275,6 +292,60 @@ void main() {
     expect(server.calls.last, 'tick $_stove ${turn(_day(-2))}');
   });
 
+  group('in a browser, where it is fetched first,', () {
+    /// As a page that was just opened: nothing of it is there.
+    void openPage() => cleaningPart = web.makeCleaningPart();
+    final phone = cleaningPart;
+    tearDown(() => cleaningPart = phone);
+
+    test('nobody without a plan waits for it', () async {
+      openPage();
+      server.chores = [_chore('bins')];
+      await repo.refreshCurrentChores(_group);
+      expect(await repo.watchCurrentChores(_group).first, hasLength(1));
+      expect(await chores(), hasLength(1));
+      expect(cleaningPart.here, isFalse);
+    });
+
+    test('a plan that is kept brings it, and its week is the one it is now',
+        () async {
+      await repo.saveCleaningPlan(_group, _plan, _made(on: -9, swaps: -2));
+      await db.customStatement('DELETE FROM outbox_ops');
+      openPage();
+      final shown = await repo.watchCurrentChores(_group).first;
+      expect(cleaningPlanOf(shown)!.weekOn, _day(-2));
+      expect(cleaningPart.here, isTrue);
+      openPage();
+      expect((await plan())!.weekOn, _day(-2));
+    });
+
+    test('a change still on its way shows over what the server says', () async {
+      await repo.saveCleaningPlan(_group, _plan, _made());
+      openPage();
+      await repo.refreshCurrentChores(_group);
+      expect(
+          await who(), {'Kitchen': 'ana', 'Bathroom': 'ben', 'Floors': 'cem'});
+    });
+
+    test('the first plan of a household is made with it', () async {
+      openPage();
+      await repo.saveCleaningPlan(_group, _plan, _made());
+      expect((await plan())!.areas, hasLength(3));
+      openPage();
+      expect(await repo.stopCleaningPlan(_group, _plan), isNotNull);
+      expect(await plan(), isNull);
+    });
+
+    test('one that cannot be fetched leaves the chores readable', () async {
+      await repo.saveCleaningPlan(_group, _plan, _made());
+      cleaningPart = _Unreachable();
+      expect(await repo.watchCurrentChores(_group).first, hasLength(3));
+      expect((await plan())!.areas, hasLength(3));
+      await expectLater(repo.stopCleaningPlan(_group, _plan), throwsException);
+      expect(await queued(), ['saveCleaningPlan']);
+    });
+  });
+
   test('a tick of last week is not one of this week', () async {
     await repo.saveCleaningPlan(_group, _plan, _made());
     final area = await kitchen();
@@ -311,14 +382,14 @@ void main() {
   test('two change places this week, and back', () async {
     await repo.saveCleaningPlan(_group, _plan, _made());
     final swap = CleaningSwap(id: 's1', weekOn: _day(-2), a: 'ana', b: 'ben');
-    await repo.swapCleaningWeek(_group, _plan, swap);
+    await repo.swapCleaningWeek(_group, _plan, swap.toJson());
     expect(await who(), {'Kitchen': 'ben', 'Bathroom': 'ana', 'Floors': 'cem'});
-    await repo.swapCleaningWeek(_group, _plan, swap, undo: true);
+    await repo.swapCleaningWeek(_group, _plan, swap.toJson(), undo: true);
     expect(await who(), {'Kitchen': 'ana', 'Bathroom': 'ben', 'Floors': 'cem'});
 
     final later = CleaningSwap(id: 's2', weekOn: _day(5), a: 'dee', b: 'cem');
     final before = (await plan())!.week(1);
-    await repo.swapCleaningWeek(_group, _plan, later);
+    await repo.swapCleaningWeek(_group, _plan, later.toJson());
     final after = (await plan())!.week(1);
     expect(after.of('dee'), before.of('cem'));
     expect(after.of('cem'), before.of('dee'));

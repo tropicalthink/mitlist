@@ -23,19 +23,6 @@ CleaningPlan? cleaningPlanIn(List<dynamic> entries) {
   return null;
 }
 
-/// Keeps [plan] with [entries], beside the first of its areas; null for none.
-void putCleaningPlan(List<dynamic> entries, Map<dynamic, dynamic>? plan) {
-  for (final e in entries) {
-    if (e is Map) e.remove(_planKey);
-  }
-  for (final area in plan?['areas'] as List? ?? const []) {
-    final entry = area is Map ? _entry(entries, area['id']) : null;
-    if (entry == null) continue;
-    entry[_planKey] = plan;
-    return;
-  }
-}
-
 Map<dynamic, dynamic>? _entry(List<dynamic> entries, Object? chore) {
   for (final e in entries) {
     if (e is Map && e['chore'] is Map && (e['chore'] as Map)['id'] == chore) {
@@ -43,6 +30,20 @@ Map<dynamic, dynamic>? _entry(List<dynamic> entries, Object? chore) {
     }
   }
   return null;
+}
+
+/// Lays a change of the plan that is still on its way, an outbox op of [type],
+/// over [entries]. False when there was nothing to do.
+bool applyCleaningOp(List<dynamic> entries, String type,
+    Map<String, dynamic> payload, DateTime now) {
+  final plan = payload['planId'];
+  return switch ((type, payload['swap'])) {
+    ('saveCleaningPlan', _) => saveCleaningEntries(entries, payload, now),
+    ('stopCleaningPlan', _) => stopCleaningEntries(entries, plan, now),
+    (_, final Map swap) => swapCleaningEntries(entries, plan, swap,
+        undo: type == 'undoCleaningSwap'),
+    _ => false,
+  };
 }
 
 /// Opens the week that has begun by [now] where the kept one is over: last

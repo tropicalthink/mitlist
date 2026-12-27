@@ -67,6 +67,9 @@ void main() {
     'lib/services/scan/scan_engine.dart',
     'lib/services/scan/web/scan_worker.dart',
     'lib/utils/recipe_inference.dart',
+    // What a cleaning plan does to the kept chores (utils/cleaning_part.dart).
+    'lib/utils/cleaning_entries.dart',
+    'lib/models/cleaning_models.dart',
     // Home screen widgets, which no browser has.
     'lib/screens/you/widgets_screen.dart',
     'lib/widgets/home_widget_preview.dart',
