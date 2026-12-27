@@ -9366,6 +9366,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get memberClaimAction => 'C’était moi';
 
   @override
+  String get activityCleaningStarted => 'Planning de ménage créé';
+
+  @override
+  String get activityCleaningChanged => 'Planning de ménage modifié';
+
+  @override
+  String get activityCleaningStopped => 'Planning de ménage arrêté';
+
+  @override
+  String activityCleaningSwapped(String day, String person) {
+    return 'Semaine du $day échangée avec $person';
+  }
+
+  @override
+  String activityCleaningSwappedYou(String day) {
+    return 'Semaine du $day échangée avec toi';
+  }
+
+  @override
   String get memberClaimTakeBack => 'Annuler';
 
   @override

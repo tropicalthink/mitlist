@@ -130,7 +130,8 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
           _EntityOption(id: l.id, label: l.name),
       ]),
       _LinkSection('chore', [
-        for (final c in chores.take(20))
+        for (final c
+            in chores.where((c) => c.chore.restsInPlan == null).take(20))
           _EntityOption(id: c.chore.id, label: c.chore.name),
       ]),
       _LinkSection('expense', [

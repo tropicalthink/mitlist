@@ -6,12 +6,12 @@ import '../models/activity_models.dart';
 import 'api_client.dart';
 
 /// What this app asks of the household feed (GET /activity and GET /home):
-/// who left (D-55), deleted expenses, payments, ticks, chore turns changed
-/// and pinned notes, with runs merged into one line (plans/069). An older
-/// server ignores what it does not know.
+/// who left (D-55), deleted expenses, payments, ticks, chore turns changed,
+/// pinned notes and the cleaning plan (plans/076), with runs merged into one
+/// line (plans/069). An older server ignores what it does not know.
 const activityFeedInclude = 'member_left,expense_deleted,settlements,'
     'list_item_checked,chore_turns,pinwall_post_created,household,grouped,'
-    'member_merge';
+    'member_merge,cleaning_plan';
 
 class ActivityService {
   final Dio _dio;

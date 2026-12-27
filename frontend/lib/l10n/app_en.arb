@@ -11341,6 +11341,39 @@
     "description": "Household settings: on a guest's row, say that guest account was you, on another phone (\"That was me\", D-83)",
     "placeholders": {}
   },
+  "activityCleaningStarted": "Made a cleaning plan",
+  "@activityCleaningStarted": {
+    "description": "Home feed: the person made the household a cleaning plan"
+  },
+  "activityCleaningChanged": "Changed the cleaning plan",
+  "@activityCleaningChanged": {
+    "description": "Home feed: the person changed the household's cleaning plan"
+  },
+  "activityCleaningStopped": "Stopped the cleaning plan",
+  "@activityCleaningStopped": {
+    "description": "Home feed: the person stopped the household's cleaning plan"
+  },
+  "activityCleaningSwapped": "Swapped the week of {day} with {person}",
+  "@activityCleaningSwapped": {
+    "description": "Home feed: the person and another member swap their areas of the cleaning plan for the week that begins on day",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCleaningSwappedYou": "Swapped the week of {day} with you",
+  "@activityCleaningSwappedYou": {
+    "description": "Home feed: the person and the reader swap their areas of the cleaning plan for the week that begins on day",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "memberClaimTakeBack": "Take back",
   "@memberClaimTakeBack": {
     "description": "Household settings: withdraw your own \"That was me\"",

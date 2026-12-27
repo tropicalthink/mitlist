@@ -9340,6 +9340,25 @@ class AppLocalizationsNl extends AppLocalizations {
   String get memberClaimAction => 'Dat was ik';
 
   @override
+  String get activityCleaningStarted => 'Schoonmaakrooster gemaakt';
+
+  @override
+  String get activityCleaningChanged => 'Schoonmaakrooster gewijzigd';
+
+  @override
+  String get activityCleaningStopped => 'Schoonmaakrooster gestopt';
+
+  @override
+  String activityCleaningSwapped(String day, String person) {
+    return 'Week van $day geruild met $person';
+  }
+
+  @override
+  String activityCleaningSwappedYou(String day) {
+    return 'Week van $day geruild met jou';
+  }
+
+  @override
   String get memberClaimTakeBack => 'Intrekken';
 
   @override

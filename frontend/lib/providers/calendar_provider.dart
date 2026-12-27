@@ -9,6 +9,7 @@ import '../services/calendar_service.dart';
 import '../services/sse_service.dart';
 import '../services/tabs_ahead.dart';
 import '../utils/live_events.dart';
+import 'external_calendar_provider.dart' show currentUserIdProvider;
 import 'list_provider.dart' show appDatabaseProvider, sseServiceProvider;
 
 final calendarServiceProviderAsync =
@@ -29,7 +30,13 @@ final calendarRepositoryProvider =
     FutureProvider<CalendarRepository>((ref) async {
   final db = ref.watch(appDatabaseProvider);
   final service = await ref.read(calendarServiceProviderAsync.future);
-  final repo = CalendarRepository(db: db, remote: service);
+  final repo = CalendarRepository(
+    db: db,
+    remote: service,
+    currentUserId: () => ref.read(currentUserIdProvider).valueOrNull,
+  );
+  // Known by the time a window is read.
+  ref.listen(currentUserIdProvider, (_, __) {});
   // A housemate's shared calendar changed: cached windows must stop showing
   // what they may no longer share, also while the calendar is not open.
   final sub = ref.read(sseServiceProvider).events.listen((event) {

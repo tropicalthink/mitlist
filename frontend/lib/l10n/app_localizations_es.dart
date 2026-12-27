@@ -9340,6 +9340,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get memberClaimAction => 'Era yo';
 
   @override
+  String get activityCleaningStarted => 'Plan de limpieza creado';
+
+  @override
+  String get activityCleaningChanged => 'Plan de limpieza cambiado';
+
+  @override
+  String get activityCleaningStopped => 'Plan de limpieza terminado';
+
+  @override
+  String activityCleaningSwapped(String day, String person) {
+    return 'Semana del $day cambiada con $person';
+  }
+
+  @override
+  String activityCleaningSwappedYou(String day) {
+    return 'Semana del $day cambiada contigo';
+  }
+
+  @override
   String get memberClaimTakeBack => 'Retirar';
 
   @override

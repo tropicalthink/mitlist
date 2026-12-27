@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, ScrollCacheExtent, ScrollDirection;
@@ -13,6 +14,7 @@ import '../../moments/line_ink.dart';
 import '../../moments/moment_director.dart';
 import '../../moments/pieces/ink_marker.dart';
 import '../../models/calendar_models.dart';
+import '../../models/cleaning_models.dart';
 import '../../models/meal_plan_models.dart';
 import '../../models/group_models.dart';
 import '../../providers/calendar_provider.dart';
@@ -48,6 +50,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../money/receipt_scan.dart';
+import '../../sheets/area_week_sheet.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../sheets/chore_turn_sheet.dart';
 import '../../utils/chore_turn.dart';
@@ -1479,7 +1482,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     switch (event.type) {
       case CalendarEventType.chore:
         if (event.chore case final chore?) {
-          unawaited(_openChore(chore.choreId, event.groupId));
+          unawaited(_openChore(chore, event));
         }
       // Routes inside the shell: the calendar sits over it, and a push from
       // here would build a second shell (test/structure/no_push_tab_roots).
@@ -1515,24 +1518,44 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   /// The chore's turn, as on the Chores tab. A chore this device does not
   /// know (yet) opens the tab itself.
-  Future<void> _openChore(String choreId, String groupId) async {
+  Future<void> _openChore(CalendarChore turn, CalendarEvent event) async {
+    final groupId = event.groupId;
     final repo = await ref.read(choreRepositoryProvider.future);
-    final chore = await repo.getCachedChore(groupId, choreId);
+    final chores = await repo.getCurrentChoresOnce(groupId);
+    final id = repo.resolveId(turn.choreId);
+    final chore =
+        chores.firstWhereOrNull((c) => repo.resolveId(c.chore.id) == id);
     final members = await ref
         .read(boardMembersProvider(groupId).future)
         .onError((_, __) => const []);
     if (!mounted) return;
     if (chore == null) return context.goNamed('chores');
+    final people = ChorePeople.of(members, me: _meId);
+    // The days the chore is on may have changed.
+    void changed() {
+      if (mounted) ref.invalidate(calendarEventsProvider);
+    }
+
+    if (cleaningPlanOf(chores) case final plan? when chore.isArea) {
+      // The household's date of the day that line stands on.
+      final on = plan.today(event.date.add(const Duration(hours: 12)));
+      return openAreaWeek(
+        context,
+        ref,
+        groupId: groupId,
+        area: chore.chore,
+        people: people,
+        on: on.isAfter(plan.weekOn) ? on : null,
+        afterChange: changed,
+      );
+    }
     await openChoreTurn(
       context,
       ref,
       groupId: groupId,
       turn: ChoreTurn.of(chore, me: _meId, now: DateTime.now()),
-      people: ChorePeople.of(members, me: _meId),
-      // The days the chore is on may have changed.
-      afterChange: () {
-        if (mounted) ref.invalidate(calendarEventsProvider);
-      },
+      people: people,
+      afterChange: changed,
     );
   }
 }

@@ -14367,6 +14367,36 @@ abstract class AppLocalizations {
   /// **'That was me'**
   String get memberClaimAction;
 
+  /// Home feed: the person made the household a cleaning plan
+  ///
+  /// In en, this message translates to:
+  /// **'Made a cleaning plan'**
+  String get activityCleaningStarted;
+
+  /// Home feed: the person changed the household's cleaning plan
+  ///
+  /// In en, this message translates to:
+  /// **'Changed the cleaning plan'**
+  String get activityCleaningChanged;
+
+  /// Home feed: the person stopped the household's cleaning plan
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped the cleaning plan'**
+  String get activityCleaningStopped;
+
+  /// Home feed: the person and another member swap their areas of the cleaning plan for the week that begins on day
+  ///
+  /// In en, this message translates to:
+  /// **'Swapped the week of {day} with {person}'**
+  String activityCleaningSwapped(String day, String person);
+
+  /// Home feed: the person and the reader swap their areas of the cleaning plan for the week that begins on day
+  ///
+  /// In en, this message translates to:
+  /// **'Swapped the week of {day} with you'**
+  String activityCleaningSwappedYou(String day);
+
   /// Household settings: withdraw your own "That was me"
   ///
   /// In en, this message translates to:

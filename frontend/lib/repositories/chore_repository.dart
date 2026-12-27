@@ -134,9 +134,7 @@ class ChoreRepository {
   // ---------------------------------------------------------------------------
 
   Stream<List<CurrentChore>> watchCurrentChores(String groupId) {
-    return _db
-        .watchCurrentChores(groupId)
-        .map((row) => _decode(row?.choresJson));
+    return _db.watchCurrentChores(groupId).map((row) => read(row?.choresJson));
   }
 
   /// Whether this device ever heard what chores [groupId] has: until then an
@@ -146,7 +144,7 @@ class ChoreRepository {
 
   Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async {
     final row = await _db.getCurrentChoresOnce(groupId);
-    return _decode(row?.choresJson);
+    return read(row?.choresJson);
   }
 
   /// The cached chore [choreId] in [groupId], queued edits included, or null.
@@ -2328,7 +2326,9 @@ class ChoreRepository {
     }
   }
 
-  List<CurrentChore> _decode(String? raw) {
+  /// The chores kept as [raw], the cleaning plan's open week the one it is
+  /// now; none when unreadable.
+  static List<CurrentChore> read(String? raw) {
     try {
       return _decodeList(raw)
           .whereType<Map>()

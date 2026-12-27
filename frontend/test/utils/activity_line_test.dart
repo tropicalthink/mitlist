@@ -166,6 +166,26 @@ void main() {
           'Handed Bins to you');
     });
 
+    test('the cleaning plan made, changed, stopped, and a week swapped', () {
+      String line(String type, [Map<String, dynamic> more = const {}]) =>
+          formatActivityLine(
+              ev(type, {'entity_type': 'cleaning_plan', 'title': '', ...more}),
+              en,
+              currentUserId: 'u1');
+      expect(line('cleaning_plan_started'), 'Made a cleaning plan');
+      expect(line('cleaning_plan_changed'), 'Changed the cleaning plan');
+      expect(line('cleaning_plan_stopped'), 'Stopped the cleaning plan');
+      final swap = {
+        'due_at': DateTime.utc(2026, 12, 21).toIso8601String(),
+        'target_user_id': 'u2',
+        'target_user_name': 'Alex Chen',
+      };
+      expect(line('cleaning_plan_swapped', swap),
+          'Swapped the week of Dec 21 with Alex Chen');
+      expect(line('cleaning_plan_swapped', {...swap, 'target_user_id': 'u1'}),
+          'Swapped the week of Dec 21 with you');
+    });
+
     test('a pinned note shows its start', () {
       expect(
           formatActivityLine(

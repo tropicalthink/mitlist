@@ -89,6 +89,20 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
         return l10n.activityHandedOnChoreToYou(name ?? '');
       }
       return l10n.activityHandedOnChore(name ?? '', other());
+    case 'cleaning_plan_started':
+      return l10n.activityCleaningStarted;
+    case 'cleaning_plan_changed':
+      return l10n.activityCleaningChanged;
+    case 'cleaning_plan_stopped':
+      return l10n.activityCleaningStopped;
+    case 'cleaning_plan_swapped':
+      final on = a.dueAt;
+      if (on == null) return l10n.activityCleaningChanged;
+      // A date of the household's, at midnight UTC.
+      final day = DateFormat.MMMd(l10n.localeName).format(on.toUtc());
+      return a.targetUserId != null && a.targetUserId == currentUserId
+          ? l10n.activityCleaningSwappedYou(day)
+          : l10n.activityCleaningSwapped(day, target());
     case 'pinwall_post_created':
       final text = name?.trim();
       return text != null && text.isNotEmpty

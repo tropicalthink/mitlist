@@ -1,11 +1,17 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
+
 import '../models/calendar_models.dart';
 import '../models/chore_models.dart';
+import '../models/cleaning_models.dart';
 import '../services/calendar_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
+import '../utils/chore_day.dart' show dateOnly;
 import '../utils/chore_next_due.dart';
+import '../utils/cleaning_calendar.dart';
+import 'chore_repository.dart';
 import 'meal_plan_repository.dart';
 import 'outbox_drainer.dart';
 import 'server_answers.dart';
@@ -26,13 +32,16 @@ import '../utils/silent_failure.dart';
 class CalendarRepository {
   final AppDatabase _db;
   final CalendarService _remote;
+  final String? Function()? _currentUserId;
   late final _answers = ServerAnswers(_db);
 
   CalendarRepository({
     required AppDatabase db,
     required CalendarService remote,
+    String? Function()? currentUserId,
   })  : _db = db,
-        _remote = remote;
+        _remote = remote,
+        _currentUserId = currentUserId;
 
   /// Stable cache key for a window. Dates only — the calendar API is
   /// day-granular, so two requests for the same days must share a row.
@@ -228,6 +237,16 @@ class CalendarRepository {
     'rescheduleChore',
     // A home screen widget's request; its chore Done counts like the app's.
     'widgetRequest',
+    ..._cleaningOpTypes,
+  ];
+
+  /// Changes of the cleaning plan, whose areas the calendar shows week by
+  /// week (plans/076).
+  static const _cleaningOpTypes = [
+    'saveCleaningPlan',
+    'stopCleaningPlan',
+    'swapCleaningWeek',
+    'undoCleaningSwap',
   ];
 
   /// [events] with the chore changes still in the outbox laid over them, in
@@ -249,11 +268,26 @@ class CalendarRepository {
     final doneAt = <String, DateTime>{};
     final skippedLast = <String>{};
     final movedTo = <String, DateTime>{};
+    final chores = await _cachedChores(groupId);
+    final areas = {
+      for (final c in chores)
+        if (c.isArea) c.chore.id,
+    };
+    var cleaning = false;
     for (final op in await _db.getOutboxOpsByTypes(_choreOpTypes)) {
       // Malformed ops are the drainer's problem.
       final payload = _decodeMap(op.payloadJson);
+      if (_cleaningOpTypes.contains(op.type)) {
+        cleaning |= payload?['groupId'] == groupId &&
+            outboxChangeShows(op, madeHere: false);
+        continue;
+      }
       final id = payload?['choreId'];
       if (id is! String) continue;
+      if (areas.contains(id)) {
+        cleaning = true;
+        continue;
+      }
       // Refused, a change waits in the sync sheet; the chore stays as the
       // server holds it.
       if (!outboxChangeShows(op, madeHere: id.startsWith('local-'))) continue;
@@ -278,10 +312,13 @@ class CalendarRepository {
           if (due != null) movedTo[id] = due.toLocal();
       }
     }
-    if (deleted.isEmpty && done.isEmpty && movedTo.isEmpty) return events;
-
     final first = DateTime(from.year, from.month, from.day);
     final last = DateTime(to.year, to.month, to.day);
+    if (cleaning) {
+      events = _withOwnCleaning(events, chores, first: first, last: last);
+    }
+    if (deleted.isEmpty && done.isEmpty && movedTo.isEmpty) return events;
+
     final out = <CalendarEvent>[];
     for (final e in events) {
       final id = e.type == CalendarEventType.chore ? e.chore?.choreId : null;
@@ -309,7 +346,7 @@ class CalendarRepository {
     }
     if (done.isEmpty) return out;
 
-    for (final entry in await _cachedChores(groupId)) {
+    for (final entry in chores) {
       final id = entry.chore.id;
       final at = doneAt[id];
       if (!done.contains(id) || deleted.contains(id) || at == null) continue;
@@ -340,18 +377,29 @@ class CalendarRepository {
     return out;
   }
 
-  /// The chores tab's cached chores of [groupId]; none when unreadable.
-  Future<List<CurrentChore>> _cachedChores(String groupId) async {
-    try {
-      final raw = (await _db.getCurrentChoresOnce(groupId))?.choresJson;
-      final decoded = raw == null || raw.isEmpty ? null : jsonDecode(raw);
-      if (decoded is! List) return const [];
-      return [
-        for (final e in decoded)
-          if (e is Map) CurrentChore.fromJson(e.cast<String, dynamic>()),
-      ];
-    } catch (_) {
-      return const [];
-    }
+  /// [events] with the reader's areas from this week on as this device has
+  /// the cleaning plan, a change still on its way included.
+  List<CalendarEvent> _withOwnCleaning(
+      List<CalendarEvent> events, List<CurrentChore> chores,
+      {required DateTime first, required DateTime last}) {
+    final me = _currentUserId?.call() ??
+        events
+            .firstWhereOrNull((e) => e.chore?.cleaningPlanId != null)
+            ?.chore
+            ?.userId;
+    if (me == null) return events;
+    final plan = cleaningPlanOf(chores);
+    return [
+      for (final e in events)
+        if (e.chore?.cleaningPlanId == null ||
+            (plan != null && dateOnly(e.date).isBefore(plan.weekOn)))
+          e,
+      ...cleaningWeeksOf(me, chores, first: first, last: last),
+    ];
   }
+
+  /// The chores tab's cached chores of [groupId]; none when unreadable.
+  Future<List<CurrentChore>> _cachedChores(String groupId) async =>
+      ChoreRepository.read(
+          (await _db.getCurrentChoresOnce(groupId))?.choresJson);
 }
