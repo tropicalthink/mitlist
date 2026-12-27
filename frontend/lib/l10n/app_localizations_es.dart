@@ -483,9 +483,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get choreCreationMoreOptions => 'Más opciones';
-
-  @override
   String get choreCreationAssignLabel => 'Quién';
 
   @override
@@ -514,20 +511,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get choreCreationAssignHintRandom =>
       'Elige a alguien al azar cada vez.';
-
-  @override
-  String get choreCreationLogWhenDone => 'Anotar cuándo se hace, sin tachar';
-
-  @override
-  String get choreCreationLogWhenDoneHelper =>
-      'Registra la fecha sin marcarla como completada. Ideal para tareas de las que quieras un historial.';
-
-  @override
-  String get choreCreationRollOver => 'Aplazar si no se hace';
-
-  @override
-  String get choreCreationRollOverHelper =>
-      'Si nadie la hace, pasa a la siguiente vez en lugar de quedarse esperando.';
 
   @override
   String get choreCreationNotesHint =>

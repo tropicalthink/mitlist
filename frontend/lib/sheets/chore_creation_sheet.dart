@@ -72,7 +72,7 @@ const List<_Rhythm> _usualRhythms = [
 
 /// What can be said differently in the sentence, each with its choices over
 /// the button.
-enum _Blank { often, day, who, order, zone, effort, more }
+enum _Blank { often, day, who, order, zone, effort }
 
 /// What is written by hand under it.
 enum _Writing { parts, supplies, notes }
@@ -202,8 +202,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
 
   /// How the turn moves on between several people.
   String _order = 'round-robin';
-  bool _trackDateOnly = false;
-  bool _rollover = false;
   String? _zone;
 
   /// A zone is being named over the button.
@@ -305,8 +303,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     // One that was never put on a day is not put on one by an edit.
     _daysSet = chore.frequency == 'weekly';
     _days.addAll(chore.periodConfig);
-    _trackDateOnly = chore.trackDateOnly;
-    _rollover = chore.rollover;
     _zone = (chore.category ?? '').isEmpty ? null : chore.category;
     _effort = chore.effort;
     _supplies.addAll(chore.supplies);
@@ -564,8 +560,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       periodInterval: _rhythm.interval,
       periodConfig: _weekdays,
       startDate: _existing?.startDate,
-      trackDateOnly: _trackDateOnly,
-      rollover: _rollover,
+      trackDateOnly: _existing?.trackDateOnly ?? false,
+      rollover: _existing?.rollover ?? false,
       assignmentType: _assignmentType,
       // Empty = whole household; one id = a fixed owner; several = the
       // rotation pool. The backend's rotation state honors this subset.
@@ -1114,8 +1110,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         frequency: plan.frequency,
         periodInterval: plan.periodInterval,
         periodConfig: plan.periodConfig,
-        trackDateOnly: plan.trackDateOnly,
-        rollover: plan.rollover,
         assignmentType: plan.assignmentType,
         assignmentConfig: plan.assignmentConfig,
         supplies: plan.supplies,
@@ -1174,8 +1168,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
 
   /// The backend's PATCH replaces name, schedule and assignment wholesale
   /// rather than merging, so the full chore is sent back, including what this
-  /// sheet doesn't edit (rotation type, start date), echoed unchanged so it
-  /// survives the round trip.
+  /// sheet doesn't edit (rotation type, start date, what only older apps ask),
+  /// echoed unchanged so it survives the round trip.
   static UpdateChoreRequest _asSaved(Chore chore) => UpdateChoreRequest(
         name: chore.name,
         // Empty means cleared: a missing field keeps the old one.
@@ -1423,9 +1417,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     );
   }
 
-  Widget _blank(_Blank blank, String what, String words, {Key? key}) =>
-      KeyedSubtree(
-        key: key ?? _blanks[blank],
+  Widget _blank(_Blank blank, String what, String words) => KeyedSubtree(
+        key: _blanks[blank],
         child: SentenceBlank(
           key: ValueKey('chore-blank-${blank.name}'),
           what: what,
@@ -1474,26 +1467,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
             if (effort)
               _blank(_Blank.effort, l10n.choreEffortLabel,
                   choreEffortLabel(l10n, _effort ?? 2)),
-          ]),
-        ),
-      if (_rollover)
-        _line(
-          'rollover',
-          SentenceLine(blanks: [
-            _blank(_Blank.more, l10n.choreCreationMoreOptions,
-                l10n.choreCreationRollOver),
-          ]),
-        ),
-      if (_trackDateOnly)
-        _line(
-          'log',
-          SentenceLine(blanks: [
-            _blank(
-              _Blank.more,
-              l10n.choreCreationMoreOptions,
-              l10n.choreCreationLogWhenDone,
-              key: _rollover ? const ValueKey('chore-blank-log') : null,
-            ),
           ]),
         ),
     ];
@@ -1687,21 +1660,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                 }),
               ),
           ]),
-        _Blank.more => _rowsOf([
-            ChoiceRow(
-              title: l10n.choreCreationRollOver,
-              hint: l10n.choreCreationRollOverHelper,
-              chosen: _rollover,
-              onTap: () => _choose(() => _rollover = !_rollover, close: false),
-            ),
-            ChoiceRow(
-              title: l10n.choreCreationLogWhenDone,
-              hint: l10n.choreCreationLogWhenDoneHelper,
-              chosen: _trackDateOnly,
-              onTap: () =>
-                  _choose(() => _trackDateOnly = !_trackDateOnly, close: false),
-            ),
-          ]),
         null => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1777,10 +1735,6 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         add(l10n.choreCreationZoneLabel, () => _toggle(_Blank.zone)),
       if (_shared && !(_existing == null ? _effortChosen : _effort != null))
         add(l10n.choreEffortLabel, () => _toggle(_Blank.effort)),
-      AppChip(
-        label: l10n.choreCreationMoreOptions,
-        onSelected: (_) => _toggle(_Blank.more),
-      ),
     ]);
   }
 

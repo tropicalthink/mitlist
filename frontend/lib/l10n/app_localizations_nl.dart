@@ -484,9 +484,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get choreCreationMoreOptions => 'Meer opties';
-
-  @override
   String get choreCreationAssignLabel => 'Wie';
 
   @override
@@ -516,21 +513,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get choreCreationAssignHintRandom =>
       'Kiest elke keer willekeurig iemand.';
-
-  @override
-  String get choreCreationLogWhenDone =>
-      'Noteren wanneer gedaan, niet afvinken';
-
-  @override
-  String get choreCreationLogWhenDoneHelper =>
-      'Legt de datum vast zonder het af te vinken. Handig als je wilt bijhouden wanneer iets gedaan is.';
-
-  @override
-  String get choreCreationRollOver => 'Doorschuiven als het blijft liggen';
-
-  @override
-  String get choreCreationRollOverHelper =>
-      'Komt niemand eraan toe, dan schuift het door naar de volgende keer in plaats van te blijven liggen.';
 
   @override
   String get choreCreationNotesHint =>

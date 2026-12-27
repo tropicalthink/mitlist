@@ -382,10 +382,6 @@
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
   },
-  "choreCreationMoreOptions": "Más opciones",
-  "@choreCreationMoreOptions": {
-    "description": "Toggle to show more chore options"
-  },
   "choreCreationAssignLabel": "Quién",
   "@choreCreationAssignLabel": {
     "description": "Label for assignee selector"
@@ -421,22 +417,6 @@
   "choreCreationAssignHintRandom": "Elige a alguien al azar cada vez.",
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
-  },
-  "choreCreationLogWhenDone": "Anotar cuándo se hace, sin tachar",
-  "@choreCreationLogWhenDone": {
-    "description": "Toggle to log without marking complete"
-  },
-  "choreCreationLogWhenDoneHelper": "Registra la fecha sin marcarla como completada. Ideal para tareas de las que quieras un historial.",
-  "@choreCreationLogWhenDoneHelper": {
-    "description": "Helper text for log-only toggle"
-  },
-  "choreCreationRollOver": "Aplazar si no se hace",
-  "@choreCreationRollOver": {
-    "description": "Toggle for roll-over behavior"
-  },
-  "choreCreationRollOverHelper": "Si nadie la hace, pasa a la siguiente vez en lugar de quedarse esperando.",
-  "@choreCreationRollOverHelper": {
-    "description": "Helper text for roll-over toggle"
   },
   "choreCreationNotesHint": "Notas (opcional): pasos, recordatorios, lo que sea útil",
   "@choreCreationNotesHint": {

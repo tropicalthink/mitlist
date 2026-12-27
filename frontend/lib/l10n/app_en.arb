@@ -563,10 +563,6 @@
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
   },
-  "choreCreationMoreOptions": "More options",
-  "@choreCreationMoreOptions": {
-    "description": "Toggle to show more chore options"
-  },
   "choreCreationAssignLabel": "Who",
   "@choreCreationAssignLabel": {
     "description": "Label for assignee selector"
@@ -602,22 +598,6 @@
   "choreCreationAssignHintRandom": "Picks someone at random each time.",
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
-  },
-  "choreCreationLogWhenDone": "Log when done, don't tick off",
-  "@choreCreationLogWhenDone": {
-    "description": "Toggle to log without marking complete"
-  },
-  "choreCreationLogWhenDoneHelper": "Records the date without marking it complete. Good for tasks you want a history of.",
-  "@choreCreationLogWhenDoneHelper": {
-    "description": "Helper text for log-only toggle"
-  },
-  "choreCreationRollOver": "Roll over if missed",
-  "@choreCreationRollOver": {
-    "description": "Toggle for roll-over behavior"
-  },
-  "choreCreationRollOverHelper": "If nobody gets to it, it moves on to its next day instead of waiting.",
-  "@choreCreationRollOverHelper": {
-    "description": "Helper text for roll-over toggle"
   },
   "choreCreationNotesHint": "Notes (optional): steps, reminders, anything useful",
   "@choreCreationNotesHint": {
