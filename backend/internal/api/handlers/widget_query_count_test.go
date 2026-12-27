@@ -72,8 +72,9 @@ func TestWidgetSnapshot_QueryBudget(t *testing.T) {
 	t.Logf("widget snapshot statements: %d", db.n.Load())
 	// What belongs to what is asked for at once rather than one after the
 	// other: a few statements more, far fewer trips to the database (the
-	// ceilings in cmd/api hold those).
-	require.LessOrEqual(t, db.n.Load(), int64(11))
+	// ceilings in cmd/api hold those). One of them asks whether the cleaning
+	// plan's week is over, so that no widget shows last week as this week.
+	require.LessOrEqual(t, db.n.Load(), int64(12))
 }
 
 // The snapshot shows a list's first open items in list order, skipping ticked
