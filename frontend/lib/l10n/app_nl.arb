@@ -382,10 +382,6 @@
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
   },
-  "choreCreationMoreOptions": "Meer opties",
-  "@choreCreationMoreOptions": {
-    "description": "Toggle to show more chore options"
-  },
   "choreCreationAssignLabel": "Wie",
   "@choreCreationAssignLabel": {
     "description": "Label for assignee selector"
@@ -421,22 +417,6 @@
   "choreCreationAssignHintRandom": "Kiest elke keer willekeurig iemand.",
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
-  },
-  "choreCreationLogWhenDone": "Noteren wanneer gedaan, niet afvinken",
-  "@choreCreationLogWhenDone": {
-    "description": "Toggle to log without marking complete"
-  },
-  "choreCreationLogWhenDoneHelper": "Legt de datum vast zonder het af te vinken. Handig als je wilt bijhouden wanneer iets gedaan is.",
-  "@choreCreationLogWhenDoneHelper": {
-    "description": "Helper text for log-only toggle"
-  },
-  "choreCreationRollOver": "Doorschuiven als het blijft liggen",
-  "@choreCreationRollOver": {
-    "description": "Toggle for roll-over behavior"
-  },
-  "choreCreationRollOverHelper": "Komt niemand eraan toe, dan schuift het door naar de volgende keer in plaats van te blijven liggen.",
-  "@choreCreationRollOverHelper": {
-    "description": "Helper text for roll-over toggle"
   },
   "choreCreationNotesHint": "Notities (optioneel): stappen, herinneringen, alles wat nuttig is",
   "@choreCreationNotesHint": {

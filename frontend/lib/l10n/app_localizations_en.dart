@@ -478,9 +478,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get choreCreationMoreOptions => 'More options';
-
-  @override
   String get choreCreationAssignLabel => 'Who';
 
   @override
@@ -510,20 +507,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get choreCreationAssignHintRandom =>
       'Picks someone at random each time.';
-
-  @override
-  String get choreCreationLogWhenDone => 'Log when done, don\'t tick off';
-
-  @override
-  String get choreCreationLogWhenDoneHelper =>
-      'Records the date without marking it complete. Good for tasks you want a history of.';
-
-  @override
-  String get choreCreationRollOver => 'Roll over if missed';
-
-  @override
-  String get choreCreationRollOverHelper =>
-      'If nobody gets to it, it moves on to its next day instead of waiting.';
 
   @override
   String get choreCreationNotesHint =>

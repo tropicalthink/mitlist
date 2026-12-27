@@ -633,14 +633,31 @@ void main() {
       expect((await save(tester)).supplies, isNull);
     });
 
-    testWidgets('what is seldom changed is behind "More options"',
+    testWidgets('what only an older app asks for is left as it is',
         (tester) async {
-      await open(tester, editing: rhythmChore('c', 'Tidy the shed'));
-      await tap(tester, find.text(l10n.choreCreationMoreOptions));
-      await tap(tester, find.text(l10n.choreCreationRollOver).last);
+      final chore = rhythmChore('c', 'Tidy the shed').chore;
+      await open(
+        tester,
+        editing: CurrentChore(
+          chore: Chore(
+            id: 'c',
+            groupId: chore.groupId,
+            name: chore.name,
+            rotationType: 'none',
+            frequency: 'weekly',
+            trackDateOnly: true,
+            rollover: true,
+            isActive: true,
+            createdAt: chore.createdAt,
+            updatedAt: chore.updatedAt,
+          ),
+          dueStatus: 'later',
+          assignedToMe: false,
+        ),
+      );
       final to = await save(tester);
       expect(to.rollover, isTrue);
-      expect(to.trackDateOnly, isFalse);
+      expect(to.trackDateOnly, isTrue);
     });
   });
 

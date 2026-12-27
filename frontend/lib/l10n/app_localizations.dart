@@ -836,12 +836,6 @@ abstract class AppLocalizations {
   /// **'{zone} will no longer be offered when adding a chore. Chores already in it keep it.'**
   String choreCreationRemoveZoneBody(String zone);
 
-  /// Toggle to show more chore options
-  ///
-  /// In en, this message translates to:
-  /// **'More options'**
-  String get choreCreationMoreOptions;
-
   /// Label for assignee selector
   ///
   /// In en, this message translates to:
@@ -895,30 +889,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Picks someone at random each time.'**
   String get choreCreationAssignHintRandom;
-
-  /// Toggle to log without marking complete
-  ///
-  /// In en, this message translates to:
-  /// **'Log when done, don\'t tick off'**
-  String get choreCreationLogWhenDone;
-
-  /// Helper text for log-only toggle
-  ///
-  /// In en, this message translates to:
-  /// **'Records the date without marking it complete. Good for tasks you want a history of.'**
-  String get choreCreationLogWhenDoneHelper;
-
-  /// Toggle for roll-over behavior
-  ///
-  /// In en, this message translates to:
-  /// **'Roll over if missed'**
-  String get choreCreationRollOver;
-
-  /// Helper text for roll-over toggle
-  ///
-  /// In en, this message translates to:
-  /// **'If nobody gets to it, it moves on to its next day instead of waiting.'**
-  String get choreCreationRollOverHelper;
 
   /// Placeholder for chore notes field
   ///

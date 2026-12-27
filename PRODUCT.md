@@ -28,7 +28,7 @@ Its face is a red squirrel. The name, read as German, means "with a trick", and 
 ## Design Principles
 
 1. **Disappear into the task.** The UI clears the path. One solid orange button per screen; everything else is outline or ghost. States are obvious, nothing competes for attention.
-2. **Calm, not loud.** Sentence case everywhere. The heavy 2px border marks the primary button and at most one highlight card per screen; repeated things (expenses, chores, notifications, ingredients) are plain rows divided by hairlines. Monospace only for money. Square containers, rounded chips and toggles.
+2. **Calm, not loud.** Sentence case everywhere. The heavy 2px border marks the primary button and at most one highlight card per screen; repeated things (expenses, chores, notifications, ingredients) are plain rows divided by hairlines. Money in the text font, its figures of one width; no monospace. Square containers, rounded chips and toggles.
 3. **Decoration only where people are not reading or acting.** Warmth comes from copy, empty states and the colour system. Cork, tape and pins stay on the pinwall board.
 4. **What's due, clearly.** Overdue chores, outstanding balances and unpurchased list items are scannable at a glance: about 16 list items fit on a phone screen, a household uses first names, and a screen opens on what needs attention.
 5. **Short sessions, reliable state.** Users open the app mid-errand or while cooking. State persists, offline works, interactions are snappy.
