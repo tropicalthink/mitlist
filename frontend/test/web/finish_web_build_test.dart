@@ -385,7 +385,8 @@ void main() {
         '${[
           for (var i = 1; i < 120; i++) '["Noto Sans $i","sans/$i.woff2"]',
         ].join(',')}],$sets,$ranges];\n');
-    expect(html, contains("window.mitlistFaces = [[], '', ''];"));
+    expect(html, contains(
+            "window.mitlistFaces = [[['Noto Sans Symbols', '']], '', ''];"));
     final app = File(
             '${web.path}/${RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!}')
         .readAsStringSync();

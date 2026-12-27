@@ -418,7 +418,8 @@ String _joinParts(
 
 /// [main] without the engine's tables of Google's faces (font_fallback_data.dart),
 /// and the script that puts them where it now looks: `mitlistFaces`, which
-/// index.html starts out empty.
+/// index.html starts out empty but for the one face that Flutter 3.44 wants to
+/// find as it starts.
 (String, String) _withoutGooglesFaces(String main) {
   final list = RegExp(
           r'([\w$]+\.[\w$]+)\(\[((?:(?:new )?[\w$]+\.[\w$]+\("Noto [^"]*","[^"]*"\),?){100,})\]')
@@ -574,7 +575,7 @@ String _askForFiles(String code, String engine, String faces,
     files = ${jsonEncode([code, ...firstFonts])};
     window.mitlistFonts = {first: '$_firstFonts.json', whole: 'FontManifest.json'};
   }
-  window.mitlistFaces = [[], '', ''];
+  window.mitlistFaces = [[['Noto Sans Symbols', '']], '', ''];
   window.mitlistEngine = new Promise(function (done) {
     var script = document.createElement('script');
     script.src = ours ? ${jsonEncode(engine)} : ${jsonEncode(faces)};
