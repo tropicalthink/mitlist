@@ -23,6 +23,19 @@ CleaningPlan? cleaningPlanIn(List<dynamic> entries) {
   return null;
 }
 
+/// Keeps [plan] with [entries], beside the first of its areas; null for none.
+void putCleaningPlan(List<dynamic> entries, Map<dynamic, dynamic>? plan) {
+  for (final e in entries) {
+    if (e is Map) e.remove(_planKey);
+  }
+  for (final area in plan?['areas'] as List? ?? const []) {
+    final entry = area is Map ? _entry(entries, area['id']) : null;
+    if (entry == null) continue;
+    entry[_planKey] = plan;
+    return;
+  }
+}
+
 Map<dynamic, dynamic>? _entry(List<dynamic> entries, Object? chore) {
   for (final e in entries) {
     if (e is Map && e['chore'] is Map && (e['chore'] as Map)['id'] == chore) {

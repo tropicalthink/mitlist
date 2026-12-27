@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import '../models/chore_models.dart';
@@ -142,7 +143,7 @@ class ChoreService {
   }
 
   /// The household's chores as the server answers them, its cleaning plan
-  /// beside the first of its areas.
+  /// beside one of its areas.
   static List<CurrentChore> readCurrentChores(Object? answer) {
     final (chores, plan) = switch (answer) {
       final List<dynamic> chores => (chores, null),
@@ -155,7 +156,11 @@ class ChoreService {
     final entries = [
       for (final c in chores.whereType<Map>()) c.cast<String, dynamic>()
     ];
-    if (plan is Map) putCleaningPlan(entries, plan);
+    if (plan is Map) {
+      entries.firstWhereOrNull((e) =>
+          (e['chore'] as Map)['cleaning_plan_id'] !=
+          null)?['cleaning_plan'] = plan;
+    }
     return [for (final e in entries) CurrentChore.fromJson(e)];
   }
 

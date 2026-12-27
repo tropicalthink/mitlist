@@ -67,6 +67,8 @@ void main() {
     'lib/services/scan/scan_engine.dart',
     'lib/services/scan/web/scan_worker.dart',
     'lib/utils/recipe_inference.dart',
+    // Every chore there is, in five languages.
+    'lib/utils/chore_catalog.dart',
     // What a cleaning plan does to the kept chores (utils/cleaning_part.dart).
     'lib/utils/cleaning_entries.dart',
     'lib/models/cleaning_models.dart',

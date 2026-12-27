@@ -1690,76 +1690,6 @@ class ChoreRepository {
     _afterLocalWrite(chore.groupId);
   }
 
-  // ---------------------------------------------------------------------------
-  // The cleaning plan
-  // ---------------------------------------------------------------------------
-
-  /// Makes the household's cleaning plan [planId] or changes it: [request] as
-  /// the server takes it, and in [show] what the server knows by itself (who
-  /// is away, when the week ends there).
-  Future<Map<String, dynamic>?> saveCleaningPlan(
-    String groupId,
-    String planId,
-    Map<String, dynamic> request, {
-    Map<String, dynamic> show = const {},
-  }) async {
-    Map<String, dynamic>? kept;
-    await _queuePlanOp(_savePlanOpType, groupId, planId,
-        {'request': request, if (show.isNotEmpty) 'show': show},
-        before: (entries) => kept = cleaningPart.kept(entries));
-    return kept;
-  }
-
-  /// Stops the plan. The answer starts it again ([startCleaningPlanAgain]);
-  /// null when there was none.
-  Future<Map<String, dynamic>?> stopCleaningPlan(
-      String groupId, String planId) async {
-    Map<String, dynamic>? kept;
-    await _queuePlanOp('stopCleaningPlan', groupId, planId, const {},
-        before: (entries) => kept = cleaningPart.kept(entries));
-    return kept;
-  }
-
-  /// Takes a stop back: the plan, its areas and who has them are as they were.
-  Future<void> startCleaningPlanAgain(
-          String groupId, String planId, Map<String, dynamic> kept) =>
-      saveCleaningPlan(groupId, planId, const {}, show: kept);
-
-  /// Has two people change places in one week of the plan ([swap], a
-  /// `CleaningSwap` as the server takes it), or takes that back.
-  Future<void> swapCleaningWeek(
-          String groupId, String planId, Map<String, dynamic> swap,
-          {bool undo = false}) =>
-      _queuePlanOp(undo ? 'undoCleaningSwap' : 'swapCleaningWeek', groupId,
-          planId, {'swap': swap});
-
-  Future<void> _queuePlanOp(
-    String type,
-    String groupId,
-    String planId,
-    Map<String, dynamic> change, {
-    void Function(List<dynamic> entries)? before,
-  }) async {
-    if (!cleaningPart.here) await cleaningPart.bring();
-    final opId = _uuid.v4();
-    final payload = {...change, 'groupId': groupId, 'planId': planId};
-    await _db.transaction(() async {
-      await _patchCache(groupId, (entries) {
-        before?.call(entries);
-        return _applyChoreOp(entries, type, payload);
-      });
-      await _db.enqueueOutbox(
-        id: opId,
-        type: type,
-        payload: payload,
-        idempotencyKey: '$type:$opId',
-        entityType: 'cleaningPlan',
-        entityId: planId,
-      );
-    });
-    _afterLocalWrite(groupId);
-  }
-
   /// Whether [op] must wait for a change of the cleaning plan queued before
   /// it: one of plan [id], or one that makes [id], an area or a part of one.
   /// Sent ahead of it, the server would not know what [op] is about.
@@ -2412,4 +2342,75 @@ class ChoreRepository {
   /// An instant as UTC with its offset, so the cache reads back the same
   /// moment even after the device's time zone changes.
   static String? _utc(DateTime? t) => t?.toUtc().toIso8601String();
+}
+
+/// The household's cleaning plan. Beside the class, as only the Chores tab
+/// changes it: a browser then loads this with that tab, not with the first
+/// screen.
+extension CleaningPlanWrites on ChoreRepository {
+  /// Makes the household's cleaning plan [planId] or changes it: [request] as
+  /// the server takes it, and in [show] what the server knows by itself (who
+  /// is away, when the week ends there).
+  Future<Map<String, dynamic>?> saveCleaningPlan(
+    String groupId,
+    String planId,
+    Map<String, dynamic> request, {
+    Map<String, dynamic> show = const {},
+  }) async {
+    Map<String, dynamic>? kept;
+    await _queuePlanOp(ChoreRepository._savePlanOpType, groupId, planId,
+        {'request': request, if (show.isNotEmpty) 'show': show},
+        before: (entries) => kept = cleaningPart.kept(entries));
+    return kept;
+  }
+
+  /// Stops the plan. The answer starts it again ([startCleaningPlanAgain]);
+  /// null when there was none.
+  Future<Map<String, dynamic>?> stopCleaningPlan(
+      String groupId, String planId) async {
+    Map<String, dynamic>? kept;
+    await _queuePlanOp('stopCleaningPlan', groupId, planId, const {},
+        before: (entries) => kept = cleaningPart.kept(entries));
+    return kept;
+  }
+
+  /// Takes a stop back: the plan, its areas and who has them are as they were.
+  Future<void> startCleaningPlanAgain(
+          String groupId, String planId, Map<String, dynamic> kept) =>
+      saveCleaningPlan(groupId, planId, const {}, show: kept);
+
+  /// Has two people change places in one week of the plan ([swap], a
+  /// `CleaningSwap` as the server takes it), or takes that back.
+  Future<void> swapCleaningWeek(
+          String groupId, String planId, Map<String, dynamic> swap,
+          {bool undo = false}) =>
+      _queuePlanOp(undo ? 'undoCleaningSwap' : 'swapCleaningWeek', groupId,
+          planId, {'swap': swap});
+
+  Future<void> _queuePlanOp(
+    String type,
+    String groupId,
+    String planId,
+    Map<String, dynamic> change, {
+    void Function(List<dynamic> entries)? before,
+  }) async {
+    if (!cleaningPart.here) await cleaningPart.bring();
+    final opId = _uuid.v4();
+    final payload = {...change, 'groupId': groupId, 'planId': planId};
+    await _db.transaction(() async {
+      await _patchCache(groupId, (entries) {
+        before?.call(entries);
+        return _applyChoreOp(entries, type, payload);
+      });
+      await _db.enqueueOutbox(
+        id: opId,
+        type: type,
+        payload: payload,
+        idempotencyKey: '$type:$opId',
+        entityType: 'cleaningPlan',
+        entityId: planId,
+      );
+    });
+    _afterLocalWrite(groupId);
+  }
 }

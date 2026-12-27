@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/cleaning_models.dart';
+import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/calendar_repository.dart';
 import 'package:mitlist/services/calendar_service.dart';
 

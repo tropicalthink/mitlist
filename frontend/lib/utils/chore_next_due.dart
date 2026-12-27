@@ -1,6 +1,5 @@
 import '../models/chore_models.dart';
 import 'calendar_days.dart';
-import 'chore_catalog.dart';
 
 /// When the turn after one finished at [from] falls due, by the server's own
 /// rule (`choreschedule.NextDueForRule`): the interval, the chosen weekdays,
@@ -33,7 +32,19 @@ bool _justDone(Chore chore, DateTime done, DateTime due) =>
 bool isCollected(Chore chore) =>
     chore.frequency == 'weekly' &&
     chore.periodConfig.isNotEmpty &&
-    ChoreCatalog.guess(chore.name)?.kind?.id == 'bins';
+    chore.name.toLowerCase().split(_betweenWords).any(_collectedWords.contains);
+
+/// The server's own words and its way to part them (`choreschedule.Collected`),
+/// so both keep the same chores to their day. Not asked of `ChoreCatalog`: the
+/// first screen needs this, and the catalogue is a big table.
+final _betweenWords = RegExp("[ \\-/,'’]");
+const _collectedWords = {
+  'bin', 'bins', 'trash', 'garbage', 'rubbish', 'müll', 'abfall', //
+  'mülltonne', 'mülleimer', 'biomüll', 'restmüll', 'hausmüll', 'biotonne',
+  'tonne', 'compost', 'kompost', 'wheelie', 'gft', 'vuilnis', 'afval', 'kliko',
+  'poubelle', 'poubelles', 'ordures', 'basura', 'recycling', 'altpapier',
+  'papiermüll', 'reciclaje',
+};
 
 DateTime? _dueAfter(DateTime from, Chore chore) {
   final interval = chore.periodInterval <= 0 ? 1 : chore.periodInterval;
