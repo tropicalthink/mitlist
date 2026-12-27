@@ -90,7 +90,7 @@ func insertingChore(chore *models.Chore) trip.Statement {
 const choreColumns = `c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
 	c.period_interval, c.period_config, c.start_date, c.track_date_only, c.rollover,
 	c.assignment_type, c.assignment_config, c.is_active, c.supplies, c.category, c.effort, c.created_at, c.updated_at,
-	c.plan_id, c.rests_in`
+	c.plan_id, CASE WHEN NOT c.is_active THEN c.rests_in END`
 
 func choreFields(c *models.Chore) []any {
 	return []any{
@@ -184,7 +184,7 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 				c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
 				c.period_interval, c.period_config, c.start_date, c.track_date_only, c.rollover,
 				c.assignment_type, c.assignment_config, c.is_active, c.supplies, c.category, c.effort, c.created_at, c.updated_at,
-				c.plan_id, c.rests_in,
+				c.plan_id, CASE WHEN NOT c.is_active THEN c.rests_in END AS rests_in,
 				pa.id AS pa_id, pa.chore_id AS pa_chore_id, pa.user_id AS pa_user_id, pa.status AS pa_status,
 				pa.due_date AS pa_due_date, pa.assigned_at AS pa_assigned_at, pa.completed_at AS pa_completed_at,
 				pa.skip_reason AS pa_skip_reason, pa.handed_from AS pa_handed_from, pa.handed_reason AS pa_handed_reason,
@@ -660,7 +660,8 @@ func (r *ChoreRepository) UpdateChore(ctx context.Context, chore *models.Chore) 
 		SET name = $1, description = $2, rotation_type = $3, frequency = $4,
 			period_interval = $5, period_config = $6, start_date = $7,
 			track_date_only = $8, rollover = $9, assignment_type = $10,
-			assignment_config = ` + byTheirNamesNow("$11", "chores.group_id") + `, is_active = $12, supplies = $13, category = $14, effort = $15, updated_at = NOW()
+			assignment_config = ` + byTheirNamesNow("$11", "chores.group_id") + `, is_active = $12, supplies = $13, category = $14, effort = $15, updated_at = NOW(),
+			rests_in = CASE WHEN is_active = $12 THEN rests_in END -- whoever puts it away or takes it up again says so
 		WHERE id = $16
 		RETURNING updated_at, assignment_config
 	`
