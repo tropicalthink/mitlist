@@ -296,6 +296,21 @@ func (s *soul) chore(name, frequency string, first time.Time, turns ...*soul) {
 		"period_config": days, "track_date_only": true, "rollover": true, "is_active": true, "supplies": []string{}, "assignment_type": "round-robin", "assignment_config": who}).field("id")
 }
 
+// plansCleaning makes a cleaning plan (plans/076) that swaps on a day of this
+// week; the chore it is made from goes into it.
+func (s *soul) plansCleaning(swaps time.Time, takes string, areas ...string) {
+	var all []m
+	for i, name := range areas {
+		all = append(all, m{"id": uuid.NewString(), "name": name, "position": i})
+	}
+	var people []string
+	for _, p := range s.h.people {
+		people = append(people, p.id)
+	}
+	s.do("PUT", "/cleaning-plans/"+uuid.NewString(), m{"group_id": s.h.id, "every_weeks": 1, "share": false, "everyone": true, "people": people,
+		"week_on": s.h.wk.w.now().In(s.h.zone).Format(time.DateOnly), "swaps_on": swaps.Format(time.DateOnly), "areas": all, "takes": []string{s.h.chores[takes]}})
+}
+
 // doesChores finishes the turns that are theirs and due by tonight.
 func (s *soul) doesChores() (done int) {
 	var current []struct {

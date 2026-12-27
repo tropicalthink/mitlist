@@ -48,8 +48,8 @@ type planSeen struct {
 			Active bool    `json:"is_active"`
 		}
 		Pending *struct {
-			UserID string  `json:"user_id"`
-			WeekOn *string `json:"week_on"`
+			UserID string   `json:"user_id"`
+			WeekOn *string  `json:"week_on"`
 			Shared []string `json:"shared_with"`
 		} `json:"pending_assignment"`
 	}

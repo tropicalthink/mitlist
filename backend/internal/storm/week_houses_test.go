@@ -64,7 +64,12 @@ func (wk *week) flatmates() {
 	h.on(1, "22:45", func() { tom.pays("Pizza", 2700) })
 	h.on(1, "23:50", func() { lea.adds("Groceries", "Tofu", "Nudeln") })
 	h.on(2, "13:00", func() { tom.shops("Groceries", 1930) })
-	h.on(2, "19:30", func() { mia.doesChores(); mia.settles(tom, 1200) })
+	// The bathroom was a chore of its own for a day.
+	h.on(2, "19:30", func() {
+		mia.doesChores()
+		mia.settles(tom, 1200)
+		mia.plansCleaning(h.moment(5, 0, 0), "Bathroom", "Kitchen", "Bathroom", "Hall")
+	})
 	h.on(2, "21:10", func() { tom.answers(mia, "confirm") }) // the last anyone sees of Tom
 	h.on(3, "17:00", func() { lea.adds("Groceries", "Bananen", "Joghurt", "Reis", "Linsen") })
 	h.on(3, "17:20", func() { mia.adds("Groceries", "Eggs") })

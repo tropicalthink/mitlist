@@ -68,6 +68,9 @@ var musts = []must{
 	// Their own turn, on its morning; a reminder at its time; Monday's week.
 	{"flatmates", "Lea", "push", []string{"Deine Aufgabe"}, anyDay, "09:00", "09:05"},
 	{"couple", "Anna", "push", []string{"Deine Aufgabe", "Spülmaschine"}, anyDay, "09:00", "09:05"},
+	// The morning of the swap, in one push with whatever else is theirs.
+	{"flatmates", "Mia", "push", []string{"Yours from today:"}, 5, "09:00", "09:05"},
+	{"flatmates", "Lea", "push", []string{"Ab heute bei dir:"}, 5, "09:00", "09:05"},
 	{"couple", "Ben", "push", []string{"Klempner anrufen"}, 7, "08:30", "08:35"},
 	{"family", "Carmen", "push", []string{"Casa Ruiz"}, 7, "09:00", "09:20"},
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
@@ -124,7 +125,7 @@ func (w cleaningWorld) daysLater(t *testing.T, days int) {
 		ID, Area uuid.UUID
 		On       time.Time
 	}
-	rows, err := testDB.Query(ctx, `SELECT id, chore_id, week_on FROM chore_assignments WHERE week_on IS NOT NULL`)
+	rows, err := testDB.Query(ctx, `SELECT id, chore_id, week_on FROM chore_assignments WHERE week_on IS NOT NULL ORDER BY week_on`)
 	require.NoError(t, err)
 	turns, err := pgx.CollectRows(rows, pgx.RowToStructByPos[turn])
 	require.NoError(t, err)
@@ -384,6 +385,88 @@ func TestCleaning_PeopleComeAndGo(t *testing.T) {
 	for _, area := range []uuid.UUID{w.kitchen, w.bathroom, w.floors} {
 		assert.NotEqual(t, dave.ID, got.who(t, area))
 	}
+}
+
+// "That was me": the lost guest's area, place in the order, swaps and ticks are
+// the claimer's, whether or not they had a place of their own.
+func TestCleaning_TwoPeopleWhoAreOne(t *testing.T) {
+	for _, both := range []bool{true, false} {
+		w := newCleaningWorld(t)
+		if !both {
+			body := w.whole()
+			body["everyone"], body["people"] = false, []uuid.UUID{w.alice.ID, w.bob.ID}
+			w.save(t, body, http.StatusNoContent)
+			w.daysLater(t, 7) // a change counts from the next swap on
+		}
+		first := w.read(t)
+		counters := first.chore(t, w.kitchen).PendingAssignment
+		w.as(w.bob).tick(t, w.counters, counters.ID, http.StatusOK)
+		w.ask(t, http.MethodPut, "/swaps/"+uuid.NewString(), map[string]any{"week_on": first.Plan.SwapsOn, "a": w.alice.ID, "b": w.bob.ID}, http.StatusNoContent)
+
+		claims := claimWorld{
+			seniorityWorld: seniorityWorld{group: w.group, alice: w.alice, bob: w.bob, carol: w.carol},
+			svc:            services.NewMemberClaimService(repositories.NewMemberClaimRepository(testDB), newTestFinanceRepo(), newTestGroupRepo()),
+		}
+		claims.claims = chi.NewRouter()
+		claims.claims.Use(testAuthMiddleware)
+		claims.claims.Route("/api/v1", NewMemberClaimHandler(claims.svc).RegisterRoutes)
+		claims.setGuest(t, w.bob, 3*time.Hour)
+		require.Equal(t, http.StatusCreated, claims.claim(t, generateTestToken(w.carol.ID), w.bob).code)
+		require.Equal(t, http.StatusNoContent, claims.confirm(t, w.tok, w.bob).code)
+
+		one := map[uuid.UUID]bool{w.alice.ID: true, w.carol.ID: true}
+		for week := range 4 {
+			got := w.read(t)
+			assert.ElementsMatch(t, []uuid.UUID{w.alice.ID, w.carol.ID}, got.Plan.People, "both %v, week %d", both, week)
+			for _, area := range []uuid.UUID{w.kitchen, w.bathroom, w.floors} {
+				c := got.chore(t, area)
+				assert.True(t, one[got.who(t, area)], "both %v, week %d", both, week)
+				assert.True(t, one[*c.NextAssigneeUserID], "both %v, week %d", both, week)
+				if week == 0 && first.who(t, area) != w.bob.ID {
+					assert.Equal(t, first.who(t, area), got.who(t, area), "nobody else's week changes")
+				}
+			}
+			for _, s := range got.Plan.Swaps {
+				assert.NotContains(t, []uuid.UUID{s.A, s.B}, w.bob.ID)
+			}
+			if week == 0 {
+				parts := got.chore(t, w.kitchen).Subtasks
+				at := slices.IndexFunc(parts, func(p models.ChorePart) bool { return p.ID == w.counters })
+				require.NotNil(t, parts[at].TickedBy)
+				assert.Equal(t, w.carol.ID, *parts[at].TickedBy)
+			}
+			w.daysLater(t, 7)
+		}
+	}
+}
+
+// Somebody deletes their account, or everything of the household goes: the
+// plan goes on without them, or goes with it.
+func TestCleaning_AnAccountIsDeleted(t *testing.T) {
+	w := newCleaningWorld(t)
+	w.as(w.bob).ask(t, http.MethodPut, "/swaps/"+uuid.NewString(), map[string]any{"week_on": awayDay(5), "a": w.alice.ID, "b": w.bob.ID}, http.StatusNoContent)
+	auth, _ := newAuthRouter(t)
+	requireStatus(t, execRequest(t, auth, http.MethodDelete, "/api/v1/auth/me", nil, generateTestToken(w.bob.ID)), http.StatusNoContent)
+	for range 3 {
+		got := w.read(t)
+		assert.ElementsMatch(t, []uuid.UUID{w.alice.ID, w.carol.ID}, got.Plan.People)
+		for _, area := range []uuid.UUID{w.kitchen, w.bathroom, w.floors} {
+			assert.NotEqual(t, w.bob.ID, got.who(t, area))
+			assert.NotEqual(t, w.bob.ID, *got.chore(t, area).NextAssigneeUserID)
+		}
+		w.daysLater(t, 7)
+	}
+
+	requireStatus(t, execRequest(t, auth, http.MethodDelete, "/api/v1/auth/me", nil, generateTestToken(w.carol.ID)), http.StatusNoContent)
+	got := w.read(t)
+	assert.Equal(t, []uuid.UUID{w.alice.ID}, got.Plan.People)
+	assert.Equal(t, w.alice.ID, got.who(t, w.kitchen), "one person has it all")
+
+	groups, _ := newGroupRouter(t)
+	requireStatus(t, execRequest(t, groups, http.MethodDelete, "/api/v1/groups/"+w.group.ID.String(), nil, w.tok), http.StatusNoContent)
+	var left int
+	require.NoError(t, testDB.QueryRow(context.Background(), "SELECT (SELECT count(*) FROM cleaning_plans) + (SELECT count(*) FROM cleaning_swaps)").Scan(&left))
+	assert.Zero(t, left)
 }
 
 // A change leaves this week as it is; an area taken out is gone at once, one
