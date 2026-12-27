@@ -613,6 +613,10 @@ func (c *Cleaning) become(to models.CleaningPlanChanges) {
 	}
 	if to.SwapsOn != nil {
 		c.swaps = *to.SwapsOn
+		// Said on a phone that was offline until after that day.
+		for today := choreschedule.Day(c.Now()); len(c.areas) > 0 && !c.swaps.After(today); {
+			c.swaps = c.swaps.AddDate(0, 0, 7)
+		}
 	}
 	if to.People != nil {
 		people := []uuid.UUID{}

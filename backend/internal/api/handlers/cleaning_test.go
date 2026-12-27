@@ -303,6 +303,17 @@ func TestCleaning_ManyWeeksLater(t *testing.T) {
 }
 
 // What was ticked without a connection belongs to the week it was ticked in.
+func TestCleaning_ASwapDayThatArrivesLate(t *testing.T) {
+	w := newCleaningWorld(t)
+	w.daysLater(t, 6)
+	before := w.read(t)
+	// Said on a phone that was offline while the week ended.
+	w.save(t, map[string]any{"swaps_on": awayDay(-2)}, http.StatusNoContent)
+	got := w.read(t)
+	assert.Equal(t, awayDay(5), got.Plan.SwapsOn)
+	assert.Equal(t, before.who(t, w.kitchen), got.who(t, w.kitchen), "the running week stays as it is")
+}
+
 func TestCleaning_TicksThatArriveLate(t *testing.T) {
 	w := newCleaningWorld(t)
 	first := w.read(t)
