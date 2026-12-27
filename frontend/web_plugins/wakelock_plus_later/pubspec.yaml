@@ -1,0 +1,11 @@
+name: wakelock_plus_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: wakelock_plus
+    platforms:
+      web:
+        pluginClass: WakelockPlusLater
+        fileName: wakelock_plus_later.dart

@@ -24,8 +24,12 @@ import '../utils/other_tabs.dart';
 import '../widgets/household_tab_title.dart';
 import '../widgets/shell_trailing_actions.dart';
 import 'rest_of_app.dart';
+import 'web_plugins.dart';
 
-RestOfApp theRest() => const TheRest();
+RestOfApp theRest() {
+  registerWebPlugins();
+  return const TheRest();
+}
 
 class TheRest implements RestOfApp {
   const TheRest();

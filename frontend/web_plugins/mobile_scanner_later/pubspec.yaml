@@ -1,0 +1,11 @@
+name: mobile_scanner_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: mobile_scanner
+    platforms:
+      web:
+        pluginClass: MobileScannerLater
+        fileName: mobile_scanner_later.dart

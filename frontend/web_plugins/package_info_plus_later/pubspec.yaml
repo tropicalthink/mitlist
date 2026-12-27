@@ -1,0 +1,11 @@
+name: package_info_plus_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: package_info_plus
+    platforms:
+      web:
+        pluginClass: PackageInfoPlusLater
+        fileName: package_info_plus_later.dart

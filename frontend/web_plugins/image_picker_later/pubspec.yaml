@@ -1,0 +1,11 @@
+name: image_picker_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: image_picker
+    platforms:
+      web:
+        pluginClass: ImagePickerLater
+        fileName: image_picker_later.dart

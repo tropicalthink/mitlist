@@ -1,0 +1,11 @@
+name: camera_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: camera
+    platforms:
+      web:
+        pluginClass: CameraLater
+        fileName: camera_later.dart

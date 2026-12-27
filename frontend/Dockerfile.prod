@@ -16,6 +16,7 @@ COPY pubspec.yaml pubspec.lock ./
 # arrive with `COPY . .` below, which keeps the dependency layer cacheable
 # across ordinary code changes.
 COPY third_party/onnxruntime/pubspec.yaml ./third_party/onnxruntime/pubspec.yaml
+COPY web_plugins/ ./web_plugins/
 RUN flutter pub get
 # The Drift web worker needs only its own folder and package:drift, so it
 # compiles here, cached with the dependencies, instead of after every source

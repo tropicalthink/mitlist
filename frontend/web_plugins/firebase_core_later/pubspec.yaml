@@ -1,0 +1,11 @@
+name: firebase_core_later
+publish_to: 'none'
+environment:
+  sdk: ^3.6.1
+flutter:
+  plugin:
+    implements: firebase_core_web
+    platforms:
+      web:
+        pluginClass: FirebaseCoreLater
+        fileName: firebase_core_later.dart
