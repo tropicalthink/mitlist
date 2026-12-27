@@ -86,6 +86,10 @@ GET /api/v1/chores/{id} | 200 chore (unasked 403) -> chores:read | 200 chore -> 
 PATCH /api/v1/chores/{id} | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/chores | 200 chore (unasked 403) -> chores:read | 200 chore (unasked 400) -> member guest | 401 -> deleted signed-out | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
 POST /api/v1/chores | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+DELETE /api/v1/cleaning-plans/{id}/swaps/{swap_id} | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+PUT /api/v1/cleaning-plans/{id}/swaps/{swap_id} | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+DELETE /api/v1/cleaning-plans/{id} | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+PUT /api/v1/cleaning-plans/{id} | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 DELETE /api/v1/collections/{id}/recipes/{recipe_id} | let through -> recipes:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/collections/{id}/recipes | 200 recipe (unasked 403) -> recipes:read | 200 recipe -> member guest | 401 -> deleted signed-out | 403 -> others
 POST /api/v1/collections/{id}/recipes | let through -> recipes:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others

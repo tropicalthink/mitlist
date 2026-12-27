@@ -34,7 +34,7 @@ import (
 var tellTale = []struct{ kind, word string }{
 	{"household", "home sweet home"}, {"names", "AlphaSecretOwner"}, {"names", "AlphaSecretMember"},
 	{"list", "AlphaSecret list"}, {"lines", "AlphaSecret oat milk"}, {"lines", "AlphaSecret eggs"}, {"lines", "AlphaSecret leek"}, {"lines", "AlphaSecret bread"},
-	{"chore", "AlphaSecret bins"}, {"chore", "AlphaSecret rinse"}, {"chore", "AlphaSecret weekly reset"},
+	{"chore", "AlphaSecret bins"}, {"chore", "AlphaSecret rinse"}, {"chore", "AlphaSecret weekly reset"}, {"chore", "AlphaSecret kitchen area"},
 	{"money", "AlphaSecret groceries"}, {"money", "AlphaSecret rent"}, {"money", "AlphaSecret shop"}, {"money", "AlphaSecret trip"}, {"own-money", "AlphaSecret pizza we shared"},
 	{"recipe", "AlphaSecret carrot soup"}, {"recipe", "AlphaSecret soup"}, {"private-recipe", "AlphaSecret private stew"}, {"cookbook", "AlphaSecret cookbook"},
 	{"meal", "AlphaSecret from sunday"}, {"meal", "AlphaSecret pizza place"}, {"note", "AlphaSecret pinned"},

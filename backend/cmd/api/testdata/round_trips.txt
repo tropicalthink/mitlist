@@ -59,6 +59,10 @@
  2 DELETE /chores/{id}/turns/{turn_id}/thanks
  2 PUT /chores/{id}/turns/{turn_id}/thanks
  2 POST /chores/{id}/undo
+ 2 DELETE /cleaning-plans/{id}
+ 2 PUT /cleaning-plans/{id}
+ 2 DELETE /cleaning-plans/{id}/swaps/{swap_id}
+ 2 PUT /cleaning-plans/{id}/swaps/{swap_id}
  1 GET /collections
  2 POST /collections
  2 DELETE /collections/{id}

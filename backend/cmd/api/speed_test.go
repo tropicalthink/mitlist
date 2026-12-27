@@ -355,7 +355,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	get("/recurring-expenses", inG+page)
 	get("/recurring-expenses/{id}", "")
 	get("/chores", inG+page)
-	get("/chores/current", inG+"&limit=100&offset=0&due_soon_days=7&include=handoffs,plan")
+	get("/chores/current", inG+"&limit=100&offset=0&due_soon_days=7&include=handoffs,plan,cleaning")
 	get("/chores/load", inG+"&days=30")
 	get("/chores/away", inG+"&include=ended")
 	get("/chores/{id}", "")
@@ -623,6 +623,19 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	add("DELETE /chores/away", inG, nil, func() {
 		make1("PUT", "/chores/away", map[string]any{"group_id": g, "starts_on": local.AddDate(0, 0, 10).Format("2006-01-02"), "ends_on": local.AddDate(0, 0, 12).Format("2006-01-02")}, h.ownerTok)
 	})
+	// The cleaning plan, made with the household.
+	startPlan := func() { make1("PUT", "/cleaning-plans/"+h.ids["plan"], map[string]any{"group_id": g}, h.ownerTok) }
+	swap := func() any {
+		return map[string]any{"week_on": local.AddDate(0, 0, 7).Format("2006-01-02"), "a": h.owner.String(), "b": h.member.String()}
+	}
+	newSwap := func() { startPlan(); h.ids["swap"] = uuid.NewString() }
+	add("PUT /cleaning-plans/{id}", "", func() any { n++; return map[string]any{"group_id": g, "share": n%2 == 0} }, startPlan)
+	add("PUT /cleaning-plans/{id}/swaps/{swap_id}", "", swap, newSwap)
+	add("DELETE /cleaning-plans/{id}/swaps/{swap_id}", "", nil, func() {
+		newSwap()
+		make1("PUT", "/cleaning-plans/"+h.ids["plan"]+"/swaps/"+h.ids["swap"], swap(), h.ownerTok)
+	})
+	add("DELETE /cleaning-plans/{id}", "", nil, startPlan)
 	template := func() any {
 		return map[string]any{"group_id": g, "name": uniq("weekly reset"), "frequency": "weekly", "rotation_type": "rotate", "period_interval": 1, "assignment_type": "round_robin"}
 	}

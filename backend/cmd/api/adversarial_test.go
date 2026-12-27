@@ -358,6 +358,14 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	must("place list", "PUT", v1+"/lists/"+l+"/section", map[string]any{"section_id": h.ids["section"]}, h.ownerTok)
 	must("stay", "PUT", v1+"/groups/"+g+"/members/"+h.member.String()+"/stay", map[string]any{"leaves_on": day(60)}, h.ownerTok)
 	must("away", "PUT", v1+"/chores/away", map[string]any{"group_id": g, "starts_on": day(10), "ends_on": day(12)}, h.memTk)
+	h.ids["plan"], h.ids["area"], h.ids["swap"] = uuid.NewString(), uuid.NewString(), uuid.NewString()
+	must("cleaning plan", "PUT", v1+"/cleaning-plans/"+h.ids["plan"], map[string]any{
+		"group_id": g, "every_weeks": 1, "share": false, "everyone": true, "people": []string{h.owner.String(), h.member.String()},
+		"week_on": day(0), "swaps_on": day(7), "areas": []map[string]any{
+			{"id": h.ids["area"], "name": label + " kitchen area", "position": 0, "parts": []map[string]any{{"id": uuid.NewString(), "title": label + " worktops", "position": 0}}},
+			{"id": uuid.NewString(), "name": label + " bathroom area", "position": 1},
+		}}, h.ownerTok)
+	must("cleaning swap", "PUT", v1+"/cleaning-plans/"+h.ids["plan"]+"/swaps/"+h.ids["swap"], map[string]any{"week_on": day(7), "a": h.owner.String(), "b": h.member.String()}, h.ownerTok)
 	must("list opened", "POST", v1+"/lists/"+l+"/notifications/opened", nil, h.memTk)
 	must("list follow", "PUT", v1+"/lists/"+l+"/notifications/follow", map[string]any{"notify": false}, h.ownerTok)
 	must("shopping now", "PUT", v1+"/shopping/now", map[string]any{"group_id": g, "list_ids": []string{l}}, h.memTk)
@@ -431,6 +439,7 @@ func (h *household) fill(pattern string) (string, bool) {
 			"meal-plans": "meal_plan", "posts": "post", "collections": "collection", "groups": "group",
 			"members": "member", "invites": "code", "cooks": "cook",
 			"sections": "section", "connections": "connection", "calendars": "calendar",
+			"cleaning-plans": "plan", "swaps": "swap",
 		}[prev]
 		switch param {
 		case "item_id":
