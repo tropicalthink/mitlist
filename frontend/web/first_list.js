@@ -73,11 +73,11 @@
   var words = WORDS[page.language];
   // The staples' pictures (utils/item_glyph.dart), in the order above.
   var STAPLES = ["🥛", "🍞", "🥚", "🧈", "🍌", "☕"];
-  // The app's faces; tool/finish_web_build.dart puts the build's own
-  // addresses here.
-  var FACES = {text: 'assets/assets/fonts/InterVariable.ttf',
-    title: 'assets/assets/fonts/SpaceGrotesk.ttf',
-    picture: 'assets/assets/fonts/NotoEmoji-ItemIcons.ttf'};
+  // Cuts of the app's faces, which it draws its first list with too;
+  // tool/finish_web_build.dart puts the build's own addresses here.
+  var FACES = {text: 'fonts/first/InterVariable.ttf',
+    title: 'fonts/first/SpaceGrotesk.ttf',
+    picture: 'fonts/first/NotoEmoji-ItemIcons.ttf'};
 
   var query = new URLSearchParams(location.search);
   if (!/^\/(home|welcome)?$/.test(location.pathname) || location.hash.length > 1 ||

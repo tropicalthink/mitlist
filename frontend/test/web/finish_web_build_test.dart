@@ -80,7 +80,7 @@ void main() {
     };
     put(
         'main.dart.js',
-        '$app;names("/known_words.txt");$faces;x={deferredLibraryParts:{${[
+        '$app;names("/known_words.txt");fonts("FontManifest.json");$faces;x={deferredLibraryParts:{${[
           for (final name in [
             for (final l in ['de', 'en', 'es', 'fr', 'nl']) ...[l, 'words_$l'],
             'rest',
@@ -120,6 +120,7 @@ void main() {
           },
         ]));
     put('fonts/InterVariable.ttf', 'the cut');
+    put('fonts/first/InterVariable.ttf', 'the first letters');
     finishWebBuild(web, apiBase: 'https://api.example.org', webApp: webApp);
   }
 
@@ -175,7 +176,8 @@ void main() {
     expect(html, contains('mitlistFirstList'));
     final faces = RegExp(r"'/(a/[^']+\.ttf)'").allMatches(html);
     expect(faces, hasLength(3));
-    expect(File('${web.path}/${faces.first[1]}').readAsStringSync(), 'the cut');
+    expect(File('${web.path}/${faces.first[1]}').readAsStringSync(),
+        'the first letters');
     expect(File('${web.path}/first_list.js').existsSync(), isFalse);
     expect(
         web.listSync(recursive: true).whereType<File>().where((f) =>
@@ -232,8 +234,12 @@ void main() {
     // The app names the same files, in the places it had them.
     final named = RegExp(r'deferredPartUris:(\[.*?\])').firstMatch(app)![1]!;
     expect((jsonDecode(named) as List).where((f) => f == ''), hasLength(2));
-    expect((jsonDecode(named) as List).toSet().difference({''}),
-        {for (final files in asked.values) ...files}..remove(words));
+    expect(
+        (jsonDecode(named) as List).toSet().difference({''}),
+        {
+          for (final MapEntry(key: part, value: files) in asked.entries)
+            if (part != 'fonts') ...files,
+        }..remove(words));
   });
 
   test('a first visit fetches the rest of the app once the first list stands',
@@ -363,7 +369,7 @@ void main() {
     build();
     final html = page();
     final [engine, tables] =
-        RegExp(r'script\.src = draws\(\) \? "/([^"]+)" : "/([^"]+)"')
+        RegExp(r'script\.src = ours \? "/([^"]+)" : "/([^"]+)"')
             .firstMatch(html)!
             .groups([1, 2]);
     expect(engine, startsWith('js/engine.'));
@@ -422,6 +428,43 @@ void main() {
     final manifest = named(page()).firstWhere((f) => f.endsWith('.json'));
     expect(File('${web.path}/$manifest').readAsStringSync(),
         contains('"family":"Roboto"'));
+  });
+
+  test('a first visit starts with small cuts of the fonts, the rest follows',
+      () {
+    build();
+    final html = page();
+    final [whole, first] = [
+      for (final m in RegExp(r'files = (\[[^\]]*\])').allMatches(html))
+        (jsonDecode(m[1]!) as List).cast<String>(),
+    ];
+    expect(first.first, whole.first, reason: 'the app');
+    expect(
+        html,
+        contains("window.mitlistFonts = {first: 'FirstFonts.json', "
+            "whole: 'FontManifest.json'};"));
+    final [list, cut] = first.sublist(1);
+    expect(list, endsWith('/FirstFonts.json'));
+    expect(File('${web.path}$cut').readAsStringSync(), 'the first letters');
+    final fonts =
+        jsonDecode(File('${web.path}$list').readAsStringSync()) as List;
+    expect(fonts.map((f) => (f as Map)['family']), ['Inter', 'Roboto']);
+    final folder = list.substring(0, list.lastIndexOf('/'));
+    for (final {'fonts': List files} in fonts.cast<Map>()) {
+      expect('$folder/${(files.single as Map)['asset']}', cut);
+    }
+    final app = File(
+            '${web.path}/${RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!}')
+        .readAsStringSync();
+    expect(
+        app,
+        contains('fonts((self.mitlistFonts?mitlistFonts.first:'
+            '"FontManifest.json"))'));
+    // With the rest of the app, by lib/first/whole_fonts_web.dart.
+    final asked =
+        jsonDecode(RegExp(r'var PARTS = (\{.*?\});').firstMatch(html)![1]!)
+            as Map;
+    expect(asked['fonts'], whole.sublist(1));
   });
 
   test('a folder moves to another disk too, as Docker builds need', () {

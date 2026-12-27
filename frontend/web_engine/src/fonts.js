@@ -76,11 +76,14 @@ const load = (font, bytes) => {
   return name;
 };
 
-/// Flutter hands over all fonts again whenever one is added.
+/// Flutter hands over all fonts again whenever one is added. A second one for a
+/// family takes the place of the first (a first visit begins with cuts of them);
+/// what was laid out with that keeps it until it is laid out again.
 export const register = (bytes, family) => {
-  const known = families.get(family);
-  if (known && known.bytes.byteLength === bytes.byteLength) return;
+  const seen = families.get(family)?.seen ?? new Set();
+  if (seen.has(bytes.byteLength)) return;
   const font = read(bytes);
+  font.seen = seen.add(bytes.byteLength);
   font.bytes = bytes;
   font.name = load(font, bytes);
   font.variants = {};

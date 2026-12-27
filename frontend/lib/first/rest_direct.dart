@@ -7,3 +7,5 @@ import 'the_rest.dart';
 RestOfApp? get restOfApp => theRest();
 
 Future<RestOfApp> loadRest(Locale locale) async => theRest();
+
+Future<void> loadThings() async {}

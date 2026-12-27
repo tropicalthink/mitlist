@@ -148,7 +148,7 @@
       link.rel = 'preload';
       link.as = /\.js$/.test(file) ? 'script' : 'fetch';
       if (link.as === 'fetch') link.crossOrigin = 'anonymous';
-      link.href = '/js/' + file;
+      link.href = (file[0] === '/' ? '' : '/js/') + file;
       document.head.appendChild(link);
     });
   }
@@ -161,6 +161,7 @@
     if (!shared.firstList) fetchRest();
   });
   function fetchRest() {
+    if (window.mitlistFonts) fetchParts('fonts');
     fetchParts('rest');
     fetchParts('words_' + language);
   }

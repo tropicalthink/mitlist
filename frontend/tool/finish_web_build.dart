@@ -132,6 +132,9 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   String named(String code) =>
       _replaceOnce(code, '"/known_words.txt"', '"/js/$words"');
   main = named(main);
+  // A first visit starts with small cuts of the fonts (_askForFiles).
+  main = _replaceOnce(main, '"FontManifest.json"',
+      '(self.mitlistFonts?mitlistFonts.first:"FontManifest.json")');
   final scanner = at('scan_worker.dart.js');
   scanner.writeAsStringSync(named(scanner.readAsStringSync()));
   main = _joinParts(main, parts, (name, code) {
@@ -209,14 +212,18 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
         '})();',
   ).replaceAll(RegExp(r'^//# sourceMappingURL=.*$', multiLine: true), '');
 
-  final fonts = {
-    'FontManifest.json',
-    for (final family in (jsonDecode(
-            at('$assets/assets/FontManifest.json').readAsStringSync()) as List)
-        .cast<Map<String, dynamic>>())
-      for (final font in (family['fonts'] as List).cast<Map<String, dynamic>>())
-        font['asset'] as String,
-  };
+  List<String> fontsOf(String manifest) => {
+        manifest,
+        for (final family
+            in (jsonDecode(at('$assets/assets/$manifest').readAsStringSync())
+                    as List)
+                .cast<Map<String, dynamic>>())
+          for (final font
+              in (family['fonts'] as List).cast<Map<String, dynamic>>())
+            font['asset'] as String,
+      }.map((font) => '/$assets/assets/${Uri.encodeFull(font)}').toList();
+  final fonts = fontsOf('FontManifest.json');
+  early['fonts'] = fonts;
 
   var html = at('index.html').readAsStringSync();
   // The page has the comments a reader of the source needs; a visitor's
@@ -243,20 +250,18 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   html = _replaceOnce(
     html,
     '<link rel="manifest"',
-    '<script>${_inline(_askForFiles('/$mainJs', '/$engine', '/$faceTables', [
-          for (final font in fonts) '/$assets/assets/${Uri.encodeFull(font)}',
-        ]))}</script>\n  <link rel="manifest"',
+    '<script>${_inline(_askForFiles('/$mainJs', '/$engine', '/$faceTables', fonts, fontsOf('$_firstFonts.json')))}</script>\n  <link rel="manifest"',
   );
   final invitePage = _replaceOnce(at('invite_page.js').readAsStringSync(),
       'var PARTS = {};', 'var PARTS = ${jsonEncode(early)};');
   html = _replaceOnce(html, '<script src="invite_page.js"></script>',
       '<script>${_inline(invitePage)}</script>');
   var firstList = at('first_list.js').readAsStringSync();
-  if (!firstList.contains("'assets/assets/fonts/")) {
+  if (!firstList.contains("'fonts/first/")) {
     throw StateError('first_list.js names no fonts');
   }
   firstList = firstList.replaceAll(
-      "'assets/assets/fonts/", "'/$assets/assets/assets/fonts/");
+      "'fonts/first/", "'/$assets/assets/assets/fonts/first/");
   html = _replaceOnce(html, '<script src="first_list.js"></script>',
       '<script>${_inline(firstList)}</script>');
   html = _replaceOnce(
@@ -475,23 +480,31 @@ Map<String, List<String>> _partsFor(String main, List<String> libraries) {
   };
 }
 
+/// The list of the fonts a first visit starts with, beside FontManifest.json.
+const _firstFonts = 'FirstFonts';
+
 /// Puts the web's cuts of the text faces in place of the full ones, and names
 /// one of them Roboto: the engine otherwise fetches its own from Google
-/// before the first frame, for text that names no face.
+/// before the first frame, for text that names no face. Then the smaller cuts
+/// the first list is drawn with, and which they are.
 void _useWebFonts(Directory web) {
   final cuts = Directory('${web.path}/fonts');
   final manifestFile = File('${web.path}/assets/FontManifest.json');
   final manifest = (jsonDecode(manifestFile.readAsStringSync()) as List)
       .cast<Map<String, dynamic>>();
-  if (cuts.existsSync()) {
-    for (final cut in cuts.listSync().whereType<File>()) {
-      final full =
-          File('${web.path}/assets/assets/fonts/${cut.uri.pathSegments.last}');
-      if (!full.existsSync()) throw StateError('${cut.path} replaces nothing');
-      cut.copySync(full.path);
-    }
-    cuts.deleteSync(recursive: true);
+  if (!cuts.existsSync()) throw StateError('no fonts of the web in the build');
+  for (final cut in cuts.listSync().whereType<File>()) {
+    final full =
+        File('${web.path}/assets/assets/fonts/${cut.uri.pathSegments.last}');
+    if (!full.existsSync()) throw StateError('${cut.path} replaces nothing');
+    cut.copySync(full.path);
   }
+  const first = 'assets/fonts/first';
+  Directory('${web.path}/assets/$first').createSync(recursive: true);
+  for (final cut in Directory('${cuts.path}/first').listSync().cast<File>()) {
+    cut.copySync('${web.path}/assets/$first/${cut.uri.pathSegments.last}');
+  }
+  cuts.deleteSync(recursive: true);
   final inter = manifest.firstWhere((f) => f['family'] == 'Inter');
   manifest
     ..removeWhere((f) => f['family'] == 'Roboto')
@@ -499,6 +512,18 @@ void _useWebFonts(Directory web) {
   final roboto = File('${web.path}/assets/fonts/fallback/Roboto-Regular.ttf');
   if (roboto.existsSync()) roboto.deleteSync();
   manifestFile.writeAsStringSync(jsonEncode(manifest));
+  File('${web.path}/assets/$_firstFonts.json').writeAsStringSync(jsonEncode([
+    for (final {'family': family, 'fonts': List fonts} in manifest)
+      for (final font in fonts.cast<Map<String, dynamic>>())
+        if ('$first/${(font['asset'] as String).split('/').last}' case final cut
+            when File('${web.path}/assets/$cut').existsSync())
+          {
+            'family': family,
+            'fonts': [
+              {...font, 'asset': cut},
+            ],
+          },
+  ]));
 }
 
 String _replaceOnce(String text, String from, String to) {
@@ -525,11 +550,12 @@ String _attribute(String value) =>
 /// own engine (24 KB, web_engine/README.md), or CanvasKit (1.5 MB) where a
 /// browser lacks something ours cannot do without, on index_canvaskit.html, or
 /// when ours did not come.
-String _askForFiles(
-        String code, String engine, String faces, List<String> fonts) =>
+String _askForFiles(String code, String engine, String faces,
+        List<String> fonts, List<String> firstFonts) =>
     '''
 (function () {
-  var asked, files = ${jsonEncode([code, ...fonts])};
+  var asked, signedIn = true;
+  try { signedIn = localStorage.getItem('flutter.user_data') !== null; } catch (_) {}
   function draws() {
     try {
       if (document.querySelector('meta[name="mitlist-engine"]')) return false;
@@ -540,10 +566,18 @@ String _askForFiles(
       return false;
     }
   }
+  // The first list is drawn with small cuts of the fonts; the whole ones come
+  // with the rest of the app (lib/first/whole_fonts.dart). CanvasKit cannot
+  // change a font for another.
+  var ours = draws(), files = ${jsonEncode([code, ...fonts])};
+  if (ours && !signedIn) {
+    files = ${jsonEncode([code, ...firstFonts])};
+    window.mitlistFonts = {first: '$_firstFonts.json', whole: 'FontManifest.json'};
+  }
   window.mitlistFaces = [[], '', ''];
   window.mitlistEngine = new Promise(function (done) {
     var script = document.createElement('script');
-    script.src = draws() ? ${jsonEncode(engine)} : ${jsonEncode(faces)};
+    script.src = ours ? ${jsonEncode(engine)} : ${jsonEncode(faces)};
     script.onload = script.onerror = function () { done(); };
     document.head.appendChild(script);
   });
@@ -567,8 +601,6 @@ String _askForFiles(
     asked();
   };
   mitlistFiles.asked = new Promise(function (now) { asked = now; });
-  var signedIn = true;
-  try { signedIn = localStorage.getItem('flutter.user_data') !== null; } catch (_) {}
   if (signedIn) mitlistFiles(); else setTimeout(mitlistFiles, 1000);
 })();
 ''';

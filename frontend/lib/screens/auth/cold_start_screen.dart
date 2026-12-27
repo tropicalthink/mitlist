@@ -18,7 +18,6 @@ import '../../services/first_list_items.dart';
 import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../services/words/display_lang.dart';
-import '../../services/words/known_words.dart' show loadKnownWords;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/app_update.dart' show reloadIfAppUpdated;
@@ -118,7 +117,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _composer.addListener(_onComposerText);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      loadKnownWords().then((_) => _wordsHere(), onError: (_) {
+      loadThings().then((_) => _wordsHere(), onError: (_) {
         // They come with the rest of the app (_bringRest).
       });
       if (_page case final page?) return page.ready();
