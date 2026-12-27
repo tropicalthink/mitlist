@@ -4,7 +4,7 @@
 -- rests until it stops (rests_in). The open week is a turn per area (week_on,
 -- shared_with), the weeks to come are worked out from the order of people.
 -- The new columns are empty, so their foreign keys are added NOT VALID.
-SET lock_timeout = '60s';
+SET lock_timeout = '2s';
 CREATE TABLE IF NOT EXISTS cleaning_plans (
     id UUID PRIMARY KEY,
     group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
