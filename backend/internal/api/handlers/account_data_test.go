@@ -69,6 +69,8 @@ var householdContent = map[string]bool{
 	"chore_turn_changes.assignee_after":    true, // the household feed
 	"chore_turn_changes.assignee_before":   true,
 	"chore_turn_changes.changed_by":        true,
+	"cleaning_plans.created_by":            true, // who set the household's plan up (plans/076)
+	"cleaning_swaps.created_by":            true,
 	"collections.user_id":                  true, // only cookbooks shared with a household
 	"corrections.user_id":                  true,
 	"expense_deletions.deleted_by":         true, // the household feed
@@ -169,6 +171,11 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	// A turn passed to the housemate while the account was away (plans/072).
 	exec(`INSERT INTO chore_assignments (chore_id, user_id, status, handed_from, handed_reason) VALUES ($1, $2, 'pending', $3, 'away')`, chore, v, u)
 	exec(`INSERT INTO chore_turn_changes (group_id, chore_id, kind, changed_by, assignee_before, assignee_after) VALUES ($1, $2, 'handed_on', $3, $3, $3)`, g, chore, u)
+	// The household's cleaning plan (plans/076); who leaves its rota when an
+	// account goes is TestCleaning_AnAccountIsDeleted's.
+	plan := uuid.New()
+	exec(`INSERT INTO cleaning_plans (id, group_id, people, week_on, swaps_on, created_by) VALUES ($1, $2, ARRAY[$3, $4]::uuid[], CURRENT_DATE, CURRENT_DATE + 7, $3)`, plan, g, u, v)
+	exec(`INSERT INTO cleaning_swaps (id, plan_id, week_on, a, b, created_by) VALUES ($1, $2, CURRENT_DATE, $3, $4, $3)`, uuid.New(), plan, u, v)
 	exec(`INSERT INTO recipes (id, user_id, title, visibility) VALUES ($1, $2, 'Secret soup', 'private')`, f.privateRecipe, u)
 	exec(`INSERT INTO recipes (id, user_id, group_id, title, visibility) VALUES ($1, $2, $3, 'Shared stew', 'household')`, f.sharedRecipe, u, g)
 	exec(`INSERT INTO recipes (id, user_id, title, visibility) VALUES ($1, $2, 'Housemate pie', 'private')`, f.housemateRecipe, v)

@@ -324,9 +324,9 @@ void main() {
 
     Future<List<String>> thanks() async => (await bath()).marks!.last.thanks;
 
-    Future<void> thank(bool yes) async => repo.thankOfflineFirst(
-        (await bath()).chore, 'bath-turn-1',
-        thanks: yes, me: 'ana');
+    Future<void> thank(bool yes) async =>
+        repo.thankOfflineFirst((await bath()).chore, 'bath-turn-1',
+            thanks: yes, me: 'ana');
 
     test('show at once and arrive once', () async {
       server.offline = true;

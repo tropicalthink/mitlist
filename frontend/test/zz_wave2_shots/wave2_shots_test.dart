@@ -182,10 +182,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: RepaintBoundary(
           key: key,
-          child: Builder(builder: (context) {
-            l10n = AppLocalizations.of(context)!;
-            return home;
-          }),
+          child: home,
         ),
       );
 
