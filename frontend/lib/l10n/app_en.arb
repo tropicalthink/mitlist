@@ -9435,6 +9435,18 @@
       }
     }
   },
+  "choreToastGivenDrag": "{chore}: {name} takes it. Next time you can drag it onto {name}.",
+  "@choreToastGivenDrag": {
+    "description": "As choreToastGiven, said once: the chore stood in the note, where it can be dragged onto a housemate.",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "choreToastTaken": "{chore}: you take it",
   "@choreToastTaken": {
     "description": "Toast: the reader took a housemate's turn",
@@ -12849,7 +12861,7 @@
   },
   "choreNoteThanks": "{name} says thanks for {chores}",
   "@choreNoteThanks": {
-    "description": "A housemate has thanked the reader for a chore they did; a small drawn heart stands after it, so no full stop.",
+    "description": "A housemate has thanked the reader for a chore they did; an acorn stands after it, so no full stop.",
     "placeholders": {
       "name": {
         "type": "String"
@@ -12883,13 +12895,9 @@
       }
     }
   },
-  "choreNoteHint": "Tap to cross off. Drag to hand over. Hold for more.",
-  "@choreNoteHint": {
-    "description": "Under the note until the person has crossed off their first chore."
-  },
-  "choreNoteHintAlone": "Tap to cross off. Hold for more.",
-  "@choreNoteHintAlone": {
-    "description": "The same for somebody who lives alone."
+  "choreNoteTapHint": "Tap it when it’s done.",
+  "@choreNoteTapHint": {
+    "description": "Under the note, to somebody who has never crossed a chore off: gone after their first, or after three visits."
   },
   "choreThanks": "Thanks",
   "@choreThanks": {
@@ -12897,7 +12905,7 @@
   },
   "choreThanksFor": "Thank {name} for {chore}",
   "@choreThanksFor": {
-    "description": "What a screen reader calls the heart of a done chore.",
+    "description": "What a screen reader calls the acorn beside a done chore, which a press gives.",
     "placeholders": {
       "name": {
         "type": "String"
@@ -12968,7 +12976,7 @@
   },
   "choreThanksFrom": "Thanks from {names}",
   "@choreThanksFrom": {
-    "description": "For a screen reader: the hearts on a chore the reader did. {names} is a list of first names.",
+    "description": "For a screen reader: the acorn on a chore the reader did. {names} is a list of first names.",
     "placeholders": {
       "names": {
         "type": "String"

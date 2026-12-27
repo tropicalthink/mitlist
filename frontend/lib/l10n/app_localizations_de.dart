@@ -7886,6 +7886,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String choreToastGivenDrag(String chore, String name) {
+    return '$chore: $name übernimmt. Nächstes Mal kannst du es auf $name ziehen.';
+  }
+
+  @override
   String choreToastTaken(String chore) {
     return '$chore: du übernimmst';
   }
@@ -10441,11 +10446,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get choreNoteHint =>
-      'Tippen zum Abhaken. Ziehen zum Weitergeben. Halten für mehr.';
-
-  @override
-  String get choreNoteHintAlone => 'Tippen zum Abhaken. Halten für mehr.';
+  String get choreNoteTapHint => 'Antippen, wenn es erledigt ist.';
 
   @override
   String get choreThanks => 'Danke';

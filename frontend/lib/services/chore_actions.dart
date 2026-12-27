@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/chore_models.dart';
@@ -14,10 +15,12 @@ import '../repositories/chore_repository.dart';
 import '../repositories/list_repository.dart';
 import '../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../utils/chore_day.dart';
+import '../utils/chore_hints.dart';
 import '../utils/chore_next_due.dart';
 import '../utils/chore_turn.dart';
 import '../utils/chore_words.dart';
 import '../utils/friendly_error.dart';
+import '../utils/loaded_prefs.dart';
 import '../utils/silent_failure.dart';
 import '../widgets/app_toast.dart';
 
@@ -123,15 +126,27 @@ class ChoreActions {
   static DateTime? nextTime(ChoreTurn turn, DateTime now) =>
       nextChoreDue(now, turn.chore, turnDue: turn.due);
 
-  /// The turn goes to [to]; the reader taking it is `to == me`.
-  Future<void> give(ChoreTurn turn, String to) async {
+  /// The turn goes to [to]; the reader taking it is `to == me`. Given in a
+  /// sheet while it stands in the note ([canDrag]), the toast says once that
+  /// it can be dragged there.
+  Future<void> give(ChoreTurn turn, String to, {bool canDrag = false}) async {
     final from = turn.holder;
     final ok = await _write((repo) => repo.handTurnOfflineFirst(turn.id, to,
         groupId: groupId, me: people.me));
-    if (!ok || !context.mounted) return;
+    if (!ok) return;
+    final me = people.me;
+    final tells = canDrag &&
+        me != null &&
+        !people.isMe(to) &&
+        ChoreHints.takeDrag(
+            loadedPrefs ?? await SharedPreferences.getInstance(), me);
+    if (!context.mounted) return;
+    final name = people.called(_l10n, to);
     final said = people.isMe(to)
         ? _l10n.choreToastTaken(turn.name)
-        : _l10n.choreToastGiven(turn.name, people.called(_l10n, to));
+        : tells
+            ? _l10n.choreToastGivenDrag(turn.name, name)
+            : _l10n.choreToastGiven(turn.name, name);
     if (from == null || from.isEmpty) {
       AppToast.success(context, said);
       return;

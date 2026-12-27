@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/screens/chores/chore_rows.dart';
+import 'package:mitlist/moments/pieces/given_acorn.dart';
 import 'package:mitlist/utils/chore_day.dart' show dateOnly;
+import 'package:mitlist/utils/chore_hints.dart';
 import 'package:mitlist/utils/chore_turn.dart' show doneNow;
 import 'package:mitlist/widgets/day_heading.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/chores_harness.dart';
 
@@ -292,15 +295,41 @@ void main() {
       expect(calls(), ['complete bins']);
     });
 
-    testWidgets('the hint is there until it was done once', (tester) async {
+    testWidgets('how it is done is said until they did it once',
+        (tester) async {
+      final hint = find.text(h.l10n.choreNoteTapHint);
       await open(tester, three());
-      expect(find.text(h.l10n.choreNoteHint), findsOneWidget);
+      expect(hint, findsOneWidget);
       await tester.tap(h.mark('bins'));
+      await tester.pump();
+      expect(hint, findsNothing);
       await h.rest(tester);
-      expect(find.text(h.l10n.choreNoteHint), findsNothing);
+      expect(hint, findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(ChoreHints.showsTap(prefs, 'me'), isFalse, reason: 'for good');
+      expect(ChoreHints.showsTap(prefs, theoId), isTrue, reason: 'per person');
+    });
+
+    testWidgets('or for three visits, and only with something to do',
+        (tester) async {
+      final hint = find.text(h.l10n.choreNoteTapHint);
+      // Nothing of theirs: it is not said, and no visit is used up.
+      await open(tester, [rhythmChore('hall', 'Hall', who: theoId)]);
+      expect(hint, findsNothing);
+      for (final (seen, said) in [(0, true), (2, true), (3, false)]) {
+        await tester.pumpWidget(const SizedBox());
+        await open(tester, three(), prefs: {'chore_tap_hint:me': seen});
+        expect(hint, said ? findsOneWidget : findsNothing, reason: '$seen');
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getInt('chore_tap_hint:me'), said ? seen + 1 : seen);
+      }
+      // Another of their devices has crossed one off: this one knows.
       await tester.pumpWidget(const SizedBox());
-      await open(tester, three(), prefs: {'chore_note_used': true});
-      expect(find.text(h.l10n.choreNoteHint), findsNothing);
+      await open(tester, [
+        ...three(),
+        rhythmChore('beds', 'Beds', due: 3, did: [('me', 4)]),
+      ]);
+      expect(hint, findsNothing);
     });
   });
 
@@ -534,7 +563,27 @@ void main() {
       await finger.up();
       await h.settle(tester);
       expect(calls(), isEmpty);
-      expect(find.text(h.l10n.choreNoteHintAlone), findsOneWidget);
+    });
+
+    testWidgets('given in the sheet, the drag is told once', (tester) async {
+      Future<void> give(String id) async {
+        await tester.longPress(h.mark(id));
+        await h.settle(tester);
+        final to = find.bySemanticsLabel(h.l10n.choreTurnTakesBy('Theo'));
+        await tester.ensureVisible(to);
+        await tester.tap(to);
+        await h.settle(tester);
+      }
+
+      await open(tester, [
+        rhythmChore('bins', 'Bins'),
+        rhythmChore('hall', 'Hall'),
+      ]);
+      await give('bins');
+      expect(find.text(h.l10n.choreToastGivenDrag('Bins', 'Theo')),
+          findsOneWidget);
+      await give('hall');
+      expect(find.text(h.l10n.choreToastGiven('Hall', 'Theo')), findsOneWidget);
     });
   });
 
@@ -593,8 +642,9 @@ void main() {
       await tester.tap(find.text(h.l10n.choreThanks));
       await h.settle(tester);
       expect(calls(), ['thank t1']);
-      expect(h.haptics, hasLength(1), reason: 'the pen, no toast');
+      expect(h.haptics, hasLength(1), reason: 'as it lands, no toast');
       expect(find.text(h.l10n.choreThanks), findsNothing);
+      expect(find.byType(GivenAcorn), findsOneWidget);
     });
 
     testWidgets('and in Done lately, where it is taken back too',
@@ -610,12 +660,12 @@ void main() {
       expect(find.text(h.l10n.choreDidForYou('Theo')), findsOneWidget);
       expect(find.bySemanticsLabel(h.l10n.choreThanksFrom('Theo')),
           findsOneWidget);
-      final heart =
+      final acorn =
           find.bySemanticsLabel(h.l10n.choreThanksFor('Theo', 'Hall'));
-      expect(heart, findsOneWidget, reason: 'nobody thanks themselves');
-      await tester.tap(heart);
+      expect(acorn, findsOneWidget, reason: 'nobody thanks themselves');
+      await tester.tap(acorn);
       await h.settle(tester);
-      await tester.tap(heart);
+      await tester.tap(acorn);
       await h.settle(tester);
       expect(calls(), ['thank t1', 'unthank t1']);
     });
@@ -681,7 +731,8 @@ void main() {
       await tester.tap(find.bySemanticsLabel(h.l10n.choreTurnTakesBy('Theo')));
       await h.settle(tester);
       expect(calls(), ['hand bins $theoId']);
-      expect(find.text(h.l10n.choreToastGiven('Bins', 'Theo')), findsOneWidget);
+      expect(find.text(h.l10n.choreToastGivenDrag('Bins', 'Theo')),
+          findsOneWidget);
     });
 
     testWidgets('somebody did it already', (tester) async {

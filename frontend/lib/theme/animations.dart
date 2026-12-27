@@ -88,6 +88,10 @@ class MitlistAnimations {
   // A housemate's first name beside their mark, for a moment.
   static const Duration inkArrivalName = Duration(milliseconds: 1800);
 
+  // An acorn given in thanks, from the hand to its place: long enough to
+  // follow with the eyes, over before the next thing is read.
+  static const Duration throwAcross = Duration(milliseconds: 460);
+
   // "That was me" re-inks a guest's marks: the guest's ink holds this long
   // first, so the change is seen happening.
   static const Duration reInkHold = Duration(milliseconds: 500);

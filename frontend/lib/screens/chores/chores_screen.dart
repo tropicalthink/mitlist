@@ -38,6 +38,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/chore_catalog.dart';
 import '../../utils/chore_day.dart';
+import '../../utils/chore_hints.dart';
 import '../../utils/chore_next_due.dart';
 import '../../utils/chore_note.dart';
 import '../../utils/chore_starter.dart';
@@ -145,8 +146,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   NoteThanks? _thanks;
   Timer? _thanksGo;
 
-  /// The person has crossed something off before: no more hints.
-  bool _knowsHow = false;
+  /// Whether this visit says how a chore is crossed off: null until there is
+  /// one to cross off.
+  bool? _tapHint;
+  SharedPreferences? _prefs;
 
   /// The name a chore made here keeps in the note once the server gives it
   /// another: the same words, not new ones.
@@ -228,17 +231,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
 
   bool _tabLoadStarted = false;
 
-  static const _knowsHowKey = 'chore_note_used';
-
   @override
   void initState() {
     super.initState();
     withPrefs((prefs) {
-      final knows = prefs.getBool(_knowsHowKey) ?? false;
-      if (!mounted || knows == _knowsHow) return;
-      loadedPrefs == null
-          ? setState(() => _knowsHow = knows)
-          : _knowsHow = knows;
+      if (!mounted) return;
+      loadedPrefs == null ? setState(() => _prefs = prefs) : _prefs = prefs;
     });
     _life = AppLifecycleListener(onResume: () {
       if (mounted) setState(() {});
@@ -287,6 +285,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         _awayBackLine = null;
         _thanksGo?.cancel();
         _thanks = null;
+        _tapHint = null;
         _open = null;
         _about = null;
         // With nothing there yet the few to press stay.
@@ -704,7 +703,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       _here[id] = doneNow(row, by: who, now: DateTime.now());
     });
     _rewriteSoon();
-    _learned();
+    if (_people.isMe(who)) _learned();
     final ok = await _actions.done(
       turn,
       by: by,
@@ -716,9 +715,30 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
 
   /// The person knows how it goes: the hint has done its job.
   void _learned() {
-    if (_knowsHow) return;
-    _knowsHow = true;
-    withPrefs((prefs) => unawaited(prefs.setBool(_knowsHowKey, true)));
+    _tapHint = false;
+    if ((_prefs, _myUserId) case (final prefs?, final me?)) {
+      ChoreHints.tapKnown(prefs, me);
+    }
+  }
+
+  /// Whether the note says how a chore is crossed off: to somebody who has
+  /// one and never did, on any of their devices, for a few visits.
+  bool _saysHow(ChoreNote note) {
+    final prefs = _prefs, me = _myUserId;
+    if (prefs == null || me == null || !onScreen) return false;
+    final any = note.paragraphs.any((p) =>
+        p.part == NotePart.mine &&
+        p.chores.any((c) => c.turn != null && !_crossed.containsKey(c.id)));
+    if (!any) return false;
+    return _tapHint ??= () {
+      if (!ChoreHints.showsTap(prefs, me)) return false;
+      if (_current.any((c) => c.marks?.any((m) => m.by == me) ?? false)) {
+        ChoreHints.tapKnown(prefs, me);
+        return false;
+      }
+      ChoreHints.tapShown(prefs, me);
+      return true;
+    }();
   }
 
   /// Taken back: the pen's line runs back the way it came, or, once the note
@@ -796,6 +816,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       _here[chore.id] = _shown(row).handedTo(to, me: _myUserId);
       if (_open == chore.id) _open = null;
     });
+    if ((_prefs, _myUserId) case (final prefs?, final me?)) {
+      ChoreHints.dragKnown(prefs, me);
+    }
     await _actions.give(turn, to);
     await _settle(chore.id);
   }
@@ -813,6 +836,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       turn: turn,
       people: _people,
       onDone: ({by}) => _done(id, by: by),
+      canDrag: _named.contains(id),
     );
   }
 
@@ -842,7 +866,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   Future<void> _thank(List<DoneTurn> done, bool thanks) async {
     final me = _myUserId;
     if (me == null) return;
-    // Given, the heart's own pen is felt.
+    // Given, the acorn is felt as it lands.
     if (!thanks) MomentDirector.of(context).touch();
     try {
       final repo = await ref.read(choreRepositoryProvider.future);
@@ -1647,8 +1671,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
 
   Widget _note(AppLocalizations l10n, ChoreNote note, List<ChoreTurn> turns) {
     final open = turns.firstWhereOrNull((t) => t.id == _open);
-    final live = note.paragraphs
-        .any((p) => p.chores.any((c) => c.turn != null && c.done == null));
     return ChoreNoteView(
       note: note,
       people: _people,
@@ -1675,11 +1697,11 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         if (_people.living.isNotEmpty)
           if (_ask(turns, l10n) case final ask?) ask,
         if (_suggests) _starting(l10n),
-        if (live && !_knowsHow)
+        if (_saysHow(note))
           Padding(
             padding: const EdgeInsets.only(top: MitlistSpacing.space3),
             child: Text(
-              _people.together ? l10n.choreNoteHint : l10n.choreNoteHintAlone,
+              l10n.choreNoteTapHint,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),

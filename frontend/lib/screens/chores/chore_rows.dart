@@ -4,13 +4,14 @@ import 'package:intl/intl.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/chore_models.dart';
 import '../../moments/line_ink.dart';
-import '../../moments/pieces/ink_heart.dart';
+import '../../moments/pieces/given_acorn.dart';
 import '../../moments/pieces/ink_strike_text.dart';
 import '../../theme/spacing.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/chore_turn.dart';
 import '../../utils/chore_words.dart';
 import '../../widgets/app_tap.dart';
+import '../../widgets/brand/brand_mark.dart';
 import '../../widgets/member_badge.dart';
 import 'chore_lines.dart';
 
@@ -155,8 +156,8 @@ List<DoneTurn> doneLately(
     });
 }
 
-/// Who did it, for whom, and a heart: given with a press on what somebody
-/// else did, shown on what the reader did.
+/// Who did it, for whom, and an acorn: given with a press for what somebody
+/// else did, shown on what the reader was thanked for.
 class ChoreDoneRow extends StatelessWidget {
   const ChoreDoneRow({
     super.key,
@@ -189,7 +190,7 @@ class ChoreDoneRow extends StatelessWidget {
             : mine
                 ? l10n.choreYouDidFor(people.called(l10n, other))
                 : l10n.choreDidFor(by, people.called(l10n, other));
-    final hearts = [
+    final thankful = [
       for (final id in time.thanks)
         if (!people.isMe(id) && people.names[id] != null) id,
     ];
@@ -245,102 +246,76 @@ class ChoreDoneRow extends StatelessWidget {
               ),
             ),
           ),
-          if (mine && hearts.isNotEmpty)
+          if (mine && thankful.isNotEmpty)
             Semantics(
               label: l10n.choreThanksFrom([
-                for (final id in hearts) people.called(l10n, id)
+                for (final id in thankful) people.called(l10n, id)
               ].join(', ')),
-              child: ExcludeSemantics(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: MitlistSpacing.sm),
-                  child: Row(
-                    children: [
-                      for (final id in hearts.take(3))
-                        InkHeart(
-                          size: MitlistSpacing.space4 + MitlistSpacing.space0_5,
-                          ink: _inkOf(theme, id),
-                        ),
-                      if (hearts.length > 3)
-                        Text(
-                          ' +${hearts.length - 3}',
-                          style:
-                              theme.textTheme.bodySmall?.copyWith(color: muted),
-                        ),
-                    ],
-                  ),
+              child: const SizedBox.square(
+                dimension: MitlistSpacing.space11,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: GivenAcorn(),
                 ),
               ),
             ),
           if (onThanks case final thank? when !mine)
-            _HeartButton(
+            _AcornButton(
               label: l10n.choreThanksFor(by, done.turn.name),
               given: time.thanks.any((id) => people.isMe(id)),
-              ink: _inkOf(theme, people.me),
               onTap: thank,
             ),
         ],
       ),
     );
   }
-
-  LineInk _inkOf(ThemeData theme, String? id) => LineInk.of(
-        makerId: id,
-        meId: people.me,
-        roster: people.names.keys,
-        former: people.former,
-        theme: theme,
-      );
 }
 
-/// The heart beside what somebody did: an outline, drawn over in the
-/// reader's ink with a press.
-class _HeartButton extends StatefulWidget {
-  const _HeartButton({
+/// The acorn beside what somebody did: pale until a press gives it, and a
+/// second one takes it back.
+class _AcornButton extends StatefulWidget {
+  const _AcornButton({
     required this.label,
     required this.given,
-    required this.ink,
     required this.onTap,
   });
 
   final String label;
   final bool given;
-  final LineInk ink;
   final ValueChanged<bool> onTap;
 
   @override
-  State<_HeartButton> createState() => _HeartButtonState();
+  State<_AcornButton> createState() => _AcornButtonState();
 }
 
-class _HeartButtonState extends State<_HeartButton> {
-  /// Given here: the pen draws it.
-  bool _writes = false;
+class _AcornButtonState extends State<_AcornButton> {
+  /// Given here: it hops. One given before is simply there.
+  bool _hops = false;
 
   @override
-  Widget build(BuildContext context) {
-    final empty = LineInk(
-      hand: widget.ink.hand,
-      ink: Theme.of(context).colorScheme.outline,
-    );
-    return AppTap(
-      label: widget.label,
-      checked: widget.given,
-      onTap: () {
-        setState(() => _writes = !widget.given);
-        widget.onTap(!widget.given);
-      },
-      child: SizedBox.square(
-        dimension: MitlistSpacing.space11,
-        child: Stack(
-          // Its edge on the line's, as the badges and hearts of other rows.
-          alignment: Alignment.centerRight,
-          children: [
-            InkHeart(ink: empty),
-            if (widget.given) InkHeart(ink: widget.ink, writes: _writes),
-          ],
+  Widget build(BuildContext context) => AppTap(
+        label: widget.label,
+        checked: widget.given,
+        onTap: () {
+          setState(() => _hops = !widget.given);
+          widget.onTap(!widget.given);
+        },
+        child: SizedBox.square(
+          dimension: MitlistSpacing.space11,
+          child: Align(
+            // Its edge on the line's, as the badges of other rows.
+            alignment: Alignment.centerRight,
+            child: !widget.given
+                ? BrandAcorn(
+                    size: GivenAcorn.side,
+                    ink: Theme.of(context).colorScheme.outline,
+                  )
+                : _hops
+                    ? const GivenAcorn.thrown()
+                    : const GivenAcorn(),
+          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _Row extends StatelessWidget {

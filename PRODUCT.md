@@ -16,7 +16,7 @@ Shared household coordination for lists, money, chores, and recipes. mitlist red
 
 Direct, warm, practical, calm. No corporate polish, no gamification. The interface is quiet so the household's lists, chores and money are the loudest thing on screen: one strong orange, a brand face for titles, plain readable text for everything else. It feels like a shared notebook that works.
 
-Its face is a red squirrel. The name, read as German, means "with a trick", and a squirrel that is being watched only pretends to bury its acorn and carries it off behind its back. The line is "The trick to living together." The squirrel is the icon, and inside the app it stands in three places only: the welcome screen, About, and one long wait. It never speaks, and it never decorates an empty or error state. The name is always written mitlist: lowercase, one word. The drawings and their rules are in `brand/README.md`.
+Its face is a red squirrel. The name, read as German, means "with a trick", and a squirrel that is being watched only pretends to bury its acorn and carries it off behind its back. The line is "The trick to living together." The squirrel is the icon, and inside the app it stands in three places only: the welcome screen, About, and one long wait. It never speaks, and it never decorates an empty or error state. An acorn means one thing everywhere: something given in thanks. One goes to a housemate for a chore they did, one stands beside the name of somebody who supports mitlist. Acorns are never added up or compared. The name is always written mitlist: lowercase, one word. The drawings and their rules are in `brand/README.md`.
 
 ## Anti-references
 

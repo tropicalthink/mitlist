@@ -7849,6 +7849,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String choreToastGivenDrag(String chore, String name) {
+    return '$chore: $name neemt het over. De volgende keer kun je het naar $name slepen.';
+  }
+
+  @override
   String choreToastTaken(String chore) {
     return '$chore: jij neemt het over';
   }
@@ -10408,11 +10413,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get choreNoteHint =>
-      'Tik om af te strepen. Sleep om door te geven. Houd vast voor meer.';
-
-  @override
-  String get choreNoteHintAlone => 'Tik om af te strepen. Houd vast voor meer.';
+  String get choreNoteTapHint => 'Tik erop als het klaar is.';
 
   @override
   String get choreThanks => 'Bedankt';

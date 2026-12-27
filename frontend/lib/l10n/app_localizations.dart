@@ -12389,6 +12389,12 @@ abstract class AppLocalizations {
   /// **'{chore}: {name} takes it'**
   String choreToastGiven(String chore, String name);
 
+  /// As choreToastGiven, said once: the chore stood in the note, where it can be dragged onto a housemate.
+  ///
+  /// In en, this message translates to:
+  /// **'{chore}: {name} takes it. Next time you can drag it onto {name}.'**
+  String choreToastGivenDrag(String chore, String name);
+
   /// Toast: the reader took a housemate's turn
   ///
   /// In en, this message translates to:
@@ -15699,7 +15705,7 @@ abstract class AppLocalizations {
   /// **'Everyone else has nothing today.'**
   String get choreNoteOthersFree;
 
-  /// A housemate has thanked the reader for a chore they did; a small drawn heart stands after it, so no full stop.
+  /// A housemate has thanked the reader for a chore they did; an acorn stands after it, so no full stop.
   ///
   /// In en, this message translates to:
   /// **'{name} says thanks for {chores}'**
@@ -15717,17 +15723,11 @@ abstract class AppLocalizations {
   /// **'{count} more'**
   String choreNoteMore(int count);
 
-  /// Under the note until the person has crossed off their first chore.
+  /// Under the note, to somebody who has never crossed a chore off: gone after their first, or after three visits.
   ///
   /// In en, this message translates to:
-  /// **'Tap to cross off. Drag to hand over. Hold for more.'**
-  String get choreNoteHint;
-
-  /// The same for somebody who lives alone.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to cross off. Hold for more.'**
-  String get choreNoteHintAlone;
+  /// **'Tap it when it’s done.'**
+  String get choreNoteTapHint;
 
   /// Button after "Ana did Clean the bathroom.": thanks her for it.
   ///
@@ -15735,7 +15735,7 @@ abstract class AppLocalizations {
   /// **'Thanks'**
   String get choreThanks;
 
-  /// What a screen reader calls the heart of a done chore.
+  /// What a screen reader calls the acorn beside a done chore, which a press gives.
   ///
   /// In en, this message translates to:
   /// **'Thank {name} for {chore}'**
@@ -15783,7 +15783,7 @@ abstract class AppLocalizations {
   /// **'You, for {other}'**
   String choreYouDidFor(String other);
 
-  /// For a screen reader: the hearts on a chore the reader did. {names} is a list of first names.
+  /// For a screen reader: the acorn on a chore the reader did. {names} is a list of first names.
   ///
   /// In en, this message translates to:
   /// **'Thanks from {names}'**

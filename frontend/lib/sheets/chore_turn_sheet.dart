@@ -42,6 +42,7 @@ Future<void> openChoreTurn(
   Future<void> Function({String? by})? onDone,
   VoidCallback? beforeChange,
   VoidCallback? afterChange,
+  bool canDrag = false,
 }) async {
   final actions = ChoreActions(context, ref, groupId: groupId, people: people);
   final repo = await ref.read(choreRepositoryProvider.future);
@@ -94,7 +95,7 @@ Future<void> openChoreTurn(
           onDone: (by) => then(() =>
               onDone != null ? onDone(by: by) : actions.done(now, by: by)),
           onMove: (day) => change(() => actions.move(now, day)),
-          onGive: (to) => change(() => actions.give(now, to)),
+          onGive: (to) => change(() => actions.give(now, to, canDrag: canDrag)),
           onSupply: (supply) => actions.addSupply(now.chore, supply),
           onUndo: () => change(() => actions.undoLast(now,
               turnId: now.current.lastTurnId, announce: true)),

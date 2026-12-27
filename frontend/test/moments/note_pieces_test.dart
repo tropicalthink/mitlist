@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/moments/line_ink.dart';
-import 'package:mitlist/moments/pieces/ink_heart.dart';
+import 'package:mitlist/moments/pieces/given_acorn.dart';
 import 'package:mitlist/moments/pieces/ink_marker.dart';
 import 'package:mitlist/moments/pieces/ink_stroke.dart';
 import 'package:mitlist/moments/pieces/marked_words.dart';
 import 'package:mitlist/moments/pieces/re_ink.dart';
 import 'package:mitlist/moments/pieces/word_flow.dart';
+import 'package:mitlist/widgets/brand/brand_mark.dart';
 
 import 'support.dart';
 
@@ -295,25 +297,48 @@ void main() {
   });
 
   for (final mode in PieceMode.values) {
-    testWidgets('the heart is written once and rests (${mode.name})',
+    testWidgets('an acorn lands where it stays, felt once (${mode.name})',
         (tester) async {
-      await pumpPiece(
-        tester,
-        Builder(
-          builder: (context) => InkHeart(
-            writes: true,
-            ink: LineInk.of(
-              makerId: 'sam',
-              meId: 'lea',
-              roster: const ['sam', 'lea'],
-              theme: Theme.of(context),
-            ),
-          ),
-        ),
-        mode: mode,
-      );
+      final felt = <String>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          felt.add('${call.arguments}');
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      Offset at() => tester.getTopLeft(find.byType(BrandAcorn));
+
+      await pumpPiece(tester, const GivenAcorn(), mode: mode);
+      final home = at();
       await tester.pumpAndSettle();
-      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(felt, isEmpty, reason: 'one given before is simply there');
+
+      await pumpPiece(
+          tester, GivenAcorn.thrown(from: home + const Offset(80, 0)),
+          mode: mode);
+      await tester.pump();
+      if (mode == PieceMode.reduced) {
+        expect(at(), home);
+      } else {
+        await tester.pump(const Duration(milliseconds: 230));
+        expect(at().dy, lessThan(home.dy - 20), reason: 'over, not across');
+        expect(at().dx, greaterThan(home.dx + 20));
+        expect(felt, isEmpty);
+      }
+      await tester.pumpAndSettle();
+      expect(at(), home);
+      expect(felt, hasLength(1));
+
+      // One somebody gives the reader is seen, not felt (D-84).
+      felt.clear();
+      await tester.pumpWidget(const SizedBox());
+      await pumpPiece(tester, const GivenAcorn.dropped(), mode: mode);
+      await tester.pumpAndSettle();
+      expect(at(), home);
+      expect(felt, isEmpty);
       expect(tester.takeException(), isNull);
     });
   }

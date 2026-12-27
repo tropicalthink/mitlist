@@ -10,7 +10,7 @@ import 'package:flutter/semantics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/moment_director.dart';
-import '../../moments/pieces/ink_heart.dart';
+import '../../moments/pieces/given_acorn.dart';
 import '../../moments/pieces/ink_marker.dart';
 import '../../moments/pieces/marked_words.dart';
 import '../../moments/pieces/word_flow.dart';
@@ -22,6 +22,7 @@ import '../../theme/typography.dart';
 import '../../utils/chore_note.dart';
 import '../../utils/chore_words.dart';
 import '../app_tap.dart';
+import '../brand/brand_mark.dart';
 import '../motion_size.dart';
 import 'chore_faces.dart';
 
@@ -593,12 +594,6 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
               pieces: notePieces(l10n, paragraph.sentences.single, people),
               style: style,
               name: _named(style),
-              ink: LineInk.of(
-                makerId: paragraph.sentences.single.who,
-                meId: people.me,
-                roster: people.names.keys,
-                theme: theme,
-              ),
             ),
           ),
         ));
@@ -688,12 +683,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
               child: _Thanks(
                 name: people.called(l10n, sentence.who),
                 thanked: thanked,
-                ink: LineInk.of(
-                  makerId: people.me,
-                  meId: people.me,
-                  roster: people.names.keys,
-                  theme: theme,
-                ),
+                size: MediaQuery.textScalerOf(context).scale(style.fontSize!),
                 onTap: () => widget.onThanks!(open),
               ),
             ),
@@ -879,20 +869,18 @@ class _Plain extends StatelessWidget {
       ExcludeSemantics(child: Text(text, style: style));
 }
 
-/// "Ana says thanks for Water the plants", and a heart behind it. Nothing in
-/// it can be pressed, so nothing is marked.
+/// "Ana says thanks for Water the plants", and the acorn it comes with.
+/// Nothing in it can be pressed, so nothing is marked.
 class _Thanked extends StatelessWidget {
   const _Thanked({
     required this.pieces,
     required this.style,
     required this.name,
-    required this.ink,
   });
 
   final List<NotePiece> pieces;
   final TextStyle style;
   final TextStyle name;
-  final LineInk ink;
 
   @override
   Widget build(BuildContext context) => Text.rich(
@@ -913,10 +901,9 @@ class _Thanked extends StatelessWidget {
           const TextSpan(text: '\u00a0'),
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: InkHeart(
-              writes: true,
-              delay: const Duration(milliseconds: 400),
-              ink: ink,
+            child: GivenAcorn.dropped(
+              size: MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+                  1.15,
             ),
           ),
         ]),
@@ -964,18 +951,21 @@ class _More extends StatelessWidget {
   }
 }
 
-/// "Thanks" after what somebody did, and the heart it leaves.
+/// "Thanks" after what somebody did, with an acorn to give: pressed, the
+/// acorn goes over and stays behind what they did.
 class _Thanks extends StatefulWidget {
   const _Thanks({
     required this.name,
     required this.thanked,
-    required this.ink,
+    required this.size,
     required this.onTap,
   });
 
   final String name;
   final bool thanked;
-  final LineInk ink;
+
+  /// How large the sentence is written.
+  final double size;
   final VoidCallback onTap;
 
   @override
@@ -983,14 +973,17 @@ class _Thanks extends StatefulWidget {
 }
 
 class _ThanksState extends State<_Thanks> {
-  /// The heart is drawn when it is given here, and simply there when the
-  /// note is opened again.
-  late final bool _there;
+  final _acorn = GlobalKey();
 
-  @override
-  void initState() {
-    super.initState();
-    _there = widget.thanked;
+  /// Where the acorn left the button when it was given here; one given
+  /// before is simply there.
+  Offset? _from;
+
+  void _hand() {
+    if (_acorn.currentContext?.findRenderObject() case final RenderBox box) {
+      _from = box.localToGlobal(Offset.zero);
+    }
+    widget.onTap();
   }
 
   @override
@@ -1000,12 +993,15 @@ class _ThanksState extends State<_Thanks> {
     if (widget.thanked) {
       return Semantics(
         label: l10n.choreThanks,
-        child: InkHeart(ink: widget.ink, writes: !_there),
+        child: switch (_from) {
+          final from? => GivenAcorn.thrown(size: widget.size * 1.1, from: from),
+          null => GivenAcorn(size: widget.size * 1.1),
+        },
       );
     }
     return AppTap(
       label: '${l10n.choreThanks}, ${widget.name}',
-      onTap: widget.onTap,
+      onTap: _hand,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
         child: Center(
@@ -1022,10 +1018,17 @@ class _ThanksState extends State<_Thanks> {
                 horizontal: MitlistSpacing.space3,
                 vertical: MitlistSpacing.space1 + MitlistSpacing.space0_5,
               ),
-              child: Text(
-                l10n.choreThanks,
-                style: theme.textTheme.labelLarge!
-                    .copyWith(color: MitlistTones.of(context).primaryText),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: MitlistSpacing.space1 + MitlistSpacing.space0_5,
+                children: [
+                  BrandAcorn(key: _acorn, size: widget.size * 0.9),
+                  Text(
+                    l10n.choreThanks,
+                    style: theme.textTheme.labelLarge!
+                        .copyWith(color: MitlistTones.of(context).primaryText),
+                  ),
+                ],
               ),
             ),
           ),
