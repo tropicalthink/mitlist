@@ -24,6 +24,7 @@ import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/first_list_page.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/guest_check.dart';
+import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:mitlist/utils/loaded_prefs.dart';
 import 'package:mitlist/widgets/list/list_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -206,7 +207,11 @@ Future<_Setup> _pump(
   bool inBrowser = false,
   Exception? refusal,
   FirstListPage? page,
+  Future<void>? answers,
 }) async {
+  // Before the server answered, the welcome shows nothing yet: the list drawn
+  // before the app had its pages stands on its own.
+  final first = answers == null ? const WelcomeScreen() : ColdStartScreen();
   await tester.binding.setSurfaceSize(const Size(360, 780));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final auth = _Auth()..refusal = refusal;
@@ -215,7 +220,10 @@ Future<_Setup> _pump(
   final container = ProviderContainer(overrides: [
     coldStartWaitsProvider.overrideWithValue(inBrowser),
     firstListPageProvider.overrideWithValue(page),
-    serverProvidersAnswerProvider.overrideWith((ref) async => server),
+    serverProvidersAnswerProvider.overrideWith((ref) async {
+      await answers;
+      return server;
+    }),
     authServiceProviderAsync.overrideWith((ref) async => auth),
     groupServiceProviderAsync.overrideWith((ref) async => groups),
     listRepositoryProvider.overrideWith((ref) async => lists),
@@ -229,7 +237,7 @@ Future<_Setup> _pump(
       GoRoute(
         path: '/welcome',
         name: 'welcome',
-        builder: (c, s) => const WelcomeScreen(),
+        builder: (c, s) => first,
       ),
       for (final name in ['signup', 'login'])
         GoRoute(
@@ -749,6 +757,42 @@ void main() {
       await _end(tester);
     });
   }
+
+  testWidgets(
+      'Invite code pressed before the server answered says once what a code '
+      'looks like', (tester) async {
+    final answers = Completer<void>();
+    await _pump(tester,
+        server: {'guest_start': true, 'guest': true, 'spoken_invites': true},
+        answers: answers.future);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(JoinHouseholdSheet), findsNothing);
+
+    answers.complete();
+    await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(find.textContaining('Codes look like'), findsNothing);
+    }
+    expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    expect(find.textContaining('The four letters'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('a server that never answers does not hold the invite sheet',
+      (tester) async {
+    await _pump(tester,
+        server: {'guest_start': true}, answers: Completer<void>().future);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    await _end(tester);
+  });
 
   testWidgets('a server without guest_start keeps the account-first welcome',
       (tester) async {

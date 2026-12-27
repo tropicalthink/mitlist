@@ -398,7 +398,10 @@ class ColdStartHousehold implements ColdStartWork {
 
   @override
   Future<void> haveInvite(BuildContext context) async {
+    if (_asking) return;
     _draft.update(() => _draft.paused = true);
+    await _serverKnown();
+    if (!context.mounted) return;
     await JoinHouseholdSheet.show(context, signedIn: false);
     if (!context.mounted) return;
     // Back without a code: the list goes on making itself. With one, the app
@@ -413,21 +416,46 @@ class ColdStartHousehold implements ColdStartWork {
   }
 
   @override
-  void signIn(BuildContext context) => _leaveFor(context, 'login');
+  void signIn(BuildContext context) => _leaveFor(context, () => 'login');
 
   /// An account keeps the list: onboarding puts the lines on its first one.
   /// Without passwords a new account is made by Google or Apple, on the
   /// sign-in page.
   @override
   void createAccount(BuildContext context) {
-    final password =
-        _app.read(oauthProvidersProvider).valueOrNull?.password ?? true;
-    _leaveFor(context, password ? 'signup' : 'login');
+    _leaveFor(context, () {
+      final password =
+          _app.read(oauthProvidersProvider).valueOrNull?.password ?? true;
+      return password ? 'signup' : 'login';
+    });
   }
 
-  void _leaveFor(BuildContext context, String page) {
+  Future<void> _leaveFor(BuildContext context, String Function() page) async {
+    if (_asking) return;
     _draft.update(() => _draft.paused = true);
+    if (!_app.read(oauthProvidersProvider).hasValue) await _serverKnown();
+    if (!context.mounted) return;
     unawaited(ColdStartLines.disown());
-    context.goNamed(page);
+    context.goNamed(page());
+  }
+
+  bool _asking = false;
+
+  /// What the invite sheet and the sign-in page say depends on what the server
+  /// can do. Who pressed before the whole app was there is the first to ask,
+  /// and waits a moment for the answer rather than see the words change.
+  Future<void> _serverKnown() async {
+    if (_app.read(serverFeaturesProvider).hasValue) return;
+    _asking = true;
+    try {
+      await Future.wait<Object?>([
+        _app.read(serverFeaturesProvider.future),
+        _app.read(oauthProvidersProvider.future),
+      ]).timeout(const Duration(seconds: 1));
+    } catch (_) {
+      // No answer: they open as they do without a connection.
+    } finally {
+      _asking = false;
+    }
   }
 }
